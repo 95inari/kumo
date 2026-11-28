@@ -11,6 +11,7 @@ import { useApp } from "../lib/app";
 import { Spinner, toast } from "../components/ui";
 import { bindBoard, boardInitialData, type BoardSync } from "./sync";
 import { watchConnection, type NetState, type NetStatus, type NetWatch } from "./connection";
+import { canWriteAccess, parseRoomAccess, requestRecheck } from "../lib/roomAccess";
 import { BoardOverlay } from "./ui/BoardOverlay";
 import { ConnectionBanner } from "./ui/ConnectionBanner";
 import { BoardHistory } from "./ui/BoardHistory";
@@ -40,10 +41,15 @@ export default function BoardEditor({
 }) {
   const { me, theme } = useApp();
   const queryClient = useQueryClient();
-  /** 開いている間にサーバーから伝えられた権限（ページの情報を読み直すまでの間、こちらを使う） */
-  const [accessNow, setAccessNow] = useState<"view" | "edit" | null>(null);
-  useEffect(() => setAccessNow(null), [pageId, readOnly]);
-  const ro = !!publicToken || (accessNow ? accessNow === "view" : !!readOnly);
+  /**
+   * サーバー（BoardRoom）が認めている、この接続で編集できるか（null: まだ知らせが来ていない）。
+   * ページの情報と両方で「編集できる」ときだけ編集させる（サーバーが認める前の変更は捨てられて保存されないため）
+   */
+  const [serverEdit, setServerEdit] = useState<boolean | null>(null);
+  useEffect(() => setServerEdit(null), [pageId]);
+  const ro = !!publicToken || !!readOnly || serverEdit === false;
+  const roRef = useRef(ro);
+  roRef.current = ro;
   /** 増やすとサーバーの内容で開き直す */
   const [generation, setGeneration] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -76,24 +82,23 @@ export default function BoardEditor({
       setConn({ doc, provider, synced: true, failed: false });
     };
     provider.on("synced", markSynced);
-    // 開いている間に権限が変わったら、サーバーが知らせてくる
+    // この接続の権限は、つないだとき・確かめ直したとき・開いている間に変わったときにサーバーが知らせてくる
     const onServerMessage = (raw: string) => {
-      let msg: { kind?: string; access?: string } | null = null;
-      try {
-        msg = JSON.parse(raw);
-      } catch {
-        return;
-      }
-      if (msg?.kind !== "access") return;
-      const canEdit = msg.access === "edit" || msg.access === "full";
-      setAccessNow(canEdit ? "edit" : "view");
-      void queryClient.invalidateQueries({ queryKey: ["page", pageId] });
-      if (canEdit) toast("このボードを編集できるようになりました");
-      else {
-        toast("編集の権限がなくなったため、閲覧のみに切り替えました");
-        // 権限が変わってから届くまでの間の変更はサーバーで捨てられているので、サーバーの内容で開き直す
+      const msg = parseRoomAccess(raw);
+      if (!msg) return;
+      const canEdit = canWriteAccess(msg.access);
+      const wasRo = roRef.current;
+      // 画面で編集できる状態だったのにサーバーが認めていないなら、その間の変更はサーバーで捨てられている
+      const rejected = !canEdit && !wasRo && !!syncRef.current;
+      setServerEdit(canEdit);
+      if (msg.changed) void queryClient.invalidateQueries({ queryKey: ["page", pageId] });
+      const why = msg.archived ? "このボードはゴミ箱に移動されたため、閲覧のみに切り替えました" : "編集の権限がなくなったため、閲覧のみに切り替えました";
+      if (rejected) {
+        toast(why);
+        // サーバーの内容で開き直す（保存されなかった変更が画面に残らないように）
         setGeneration((g) => g + 1);
-      }
+      } else if (msg.changed && !canEdit) toast(why);
+      else if (msg.changed && wasRo) toast("このボードを編集できるようになりました");
     };
     provider.on("custom-message", onServerMessage);
     const timer = setTimeout(() => {
@@ -112,6 +117,16 @@ export default function BoardEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId, publicToken, generation]);
 
+  // ページの情報で権限が変わったら（ゴミ箱に入れた・戻した、権限を変えたなど）、サーバーにもすぐ確かめ直してもらう。
+  // 編集できるようになった場合も、サーバーが認めるまでは閲覧のみのまま
+  const readOnlyRef = useRef(readOnly);
+  useEffect(() => {
+    if (readOnlyRef.current === readOnly) return;
+    readOnlyRef.current = readOnly;
+    requestRecheck(conn?.provider);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readOnly]);
+
   // ページ上部の接続表示（ドキュメントと同じ）
   const status = net?.status;
   useEffect(() => {
@@ -125,7 +140,7 @@ export default function BoardEditor({
   // 接続できて Excalidraw が準備できたら同期を始める（閲覧のみ ↔ 編集できる が変わったら結び直す。そのままだと編集しても保存されない）
   useEffect(() => {
     if (!api || !conn?.synced) return;
-    const s = bindBoard(api, conn.doc, conn.provider, me, { readOnly: ro });
+    const s = bindBoard(api, conn.doc, conn.provider, me, { readOnly: ro, pageId });
     syncRef.current = s;
     if (import.meta.env.DEV) (window as unknown as { __kumoBoard?: unknown }).__kumoBoard = { api, doc: conn.doc, provider: conn.provider };
     return () => {

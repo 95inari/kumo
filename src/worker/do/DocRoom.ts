@@ -2,23 +2,13 @@ import { YServer } from "y-partyserver";
 import type { Connection, ConnectionContext } from "partyserver";
 import * as Y from "yjs";
 import type { Env } from "../env";
-import { H_ACCESS, H_SESSION, H_SHARE, H_USER } from "../env";
-import type { Access, User } from "../../shared/types";
-import { getPageAccess } from "../access";
-import { isSessionStillValid } from "../auth";
-import { canViewWithShareToken } from "../lib/share";
+import { H_USER } from "../env";
+import type { User } from "../../shared/types";
 import { indexDoc, restoreFragment, copyFragmentInto } from "../lib/yjs-index";
 import { newId, now } from "../lib/util";
 import { ftsUpsert } from "../lib/fts";
 import { notify } from "../hub";
-
-interface ConnState {
-  user: User | null; // 公開リンク経由なら null
-  access: Access;
-  sessionId: string | null;
-  /** 公開リンク経由ならそのトークン */
-  share: string | null;
-}
+import { accessMessage, canWrite, connStateFrom, isRecheckRequest, recheckConnection, type ConnState } from "../lib/room";
 
 const SNAPSHOT_INTERVAL = 10 * 60 * 1000;
 const MAX_SNAPSHOTS = 200;
@@ -30,6 +20,8 @@ export class DocRoom extends YServer {
   private tablesReady = false;
   private editors = new Set<string>();
   private lastEditor: string | null = null;
+  /** 「確かめ直して」を最後に受けた時刻（連打を間引く） */
+  private rechecked = new WeakMap<Connection, number>();
 
   private get e(): Env {
     return (this as unknown as { env: Env }).env;
@@ -186,24 +178,18 @@ export class DocRoom extends YServer {
     return out;
   }
 
-  // ---- 接続管理 ----
+  // ---- 接続管理（ボードと同じ。lib/room.ts） ----
   onConnect(conn: Connection, ctx: ConnectionContext) {
-    const h = ctx.request.headers;
-    const userRaw = h.get(H_USER);
-    const state: ConnState = {
-      user: userRaw ? (JSON.parse(userRaw) as User) : null,
-      access: (h.get(H_ACCESS) as Access) ?? "view",
-      sessionId: h.get(H_SESSION),
-      share: h.get(H_SHARE) || null,
-    };
+    const state = connStateFrom(ctx.request.headers);
     conn.setState(state);
     void this.scheduleRevalidate();
-    return super.onConnect(conn, ctx);
+    super.onConnect(conn, ctx);
+    // 画面に、この接続で編集できるかを伝える（画面はこれに合わせる）
+    this.sendCustomMessage(conn, accessMessage("access-now", state.access));
   }
 
   isReadOnly(conn: Connection): boolean {
-    const s = conn.state as ConnState | null;
-    return !s || (s.access !== "edit" && s.access !== "full");
+    return !canWrite(conn.state as ConnState | null);
   }
 
   handleMessage(conn: Connection, message: string | ArrayBuffer | ArrayBufferView) {
@@ -219,35 +205,39 @@ export class DocRoom extends YServer {
     return super.handleMessage(conn, message as never);
   }
 
+  /** 画面から「確かめ直して」（ページの権限が変わったと分かったとき）。すぐに確かめて返事をする */
+  onCustomMessage(conn: Connection, message: string) {
+    if (!isRecheckRequest(message)) return;
+    const t = Date.now();
+    if (t - (this.rechecked.get(conn) ?? 0) < 1000) return;
+    this.rechecked.set(conn, t);
+    void this.recheck(conn, new Map(), true).catch((e) => console.error("権限を確かめられませんでした", e));
+  }
+
   private async scheduleRevalidate() {
     const cur = await this.ctx.storage.getAlarm();
     if (!cur) await this.ctx.storage.setAlarm(Date.now() + REVALIDATE_MS);
   }
 
-  /** 定期的にセッション・権限を確認し、無効になった接続を切る */
+  /** 接続のセッション・権限を確かめ直す。無効なら切り、変わっていれば画面にも伝える（reply: 変わっていなくても返事をする） */
+  private async recheck(conn: Connection, shareOk: Map<string, Promise<boolean>>, reply: boolean) {
+    const s = conn.state as ConnState | null;
+    if (!s) return;
+    const r = await recheckConnection(this.e, this.name, s, shareOk);
+    if ("close" in r) return conn.close(...r.close);
+    const changed = r.access !== s.access;
+    if (changed) conn.setState({ ...s, access: r.access });
+    // 伝えないと、編集できなくなった人の画面で編集できてしまい、その変更は保存されずに消える
+    if (changed || reply) this.sendCustomMessage(conn, accessMessage(changed ? "access" : "access-now", r.access, r.archived));
+  }
+
+  /** 定期的にセッション・権限を確かめ、無効になった接続を切る（ゴミ箱に入ったページは閲覧のみにする） */
   async onAlarm() {
     let any = false;
     const shareOk = new Map<string, Promise<boolean>>();
     for (const conn of this.getConnections()) {
       any = true;
-      const s = conn.state as ConnState | null;
-      if (!s) continue;
-      if (!s.user) {
-        // 公開リンク: 公開が止められていたら切る（同じリンクで見ている人の分はまとめて1回だけ調べる）
-        if (!s.share) continue;
-        if (!shareOk.has(s.share)) shareOk.set(s.share, canViewWithShareToken(this.e, s.share, this.name));
-        if (!(await shareOk.get(s.share))) conn.close(4003, "share revoked");
-        continue;
-      }
-      if (!s.sessionId) continue;
-      const ok = await isSessionStillValid(this.e, s.sessionId);
-      if (!ok) {
-        conn.close(4001, "session revoked");
-        continue;
-      }
-      const { access } = await getPageAccess(this.e, s.user, this.name);
-      if (access === "none") conn.close(4003, "forbidden");
-      else if (access !== s.access) conn.setState({ ...s, access });
+      await this.recheck(conn, shareOk, false);
     }
     if (any) await this.ctx.storage.setAlarm(Date.now() + REVALIDATE_MS);
   }

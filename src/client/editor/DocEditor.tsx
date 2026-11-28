@@ -20,6 +20,7 @@ import { BlockNoteView } from "@blocknote/mantine";
 import "@blocknote/core/fonts/inter.css";
 import "@blocknote/mantine/style.css";
 import { useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { AtSign, Database, FileText, LayoutDashboard, Lightbulb, Link2, ListTree, MessageSquare, X, HardDrive } from "lucide-react";
 import type { Page } from "../../shared/types";
 import { Api, uploadFile } from "../lib/api";
@@ -29,6 +30,7 @@ import { DocPageContext, schema, type KumoEditor } from "./schema";
 import { scenarioSlashItems } from "./scenario/slash";
 import { isAutoEmbeddable } from "./embeds";
 import { KumoSideMenu } from "./BlockMenu";
+import { canWriteAccess, parseRoomAccess, requestRecheck } from "../lib/roomAccess";
 
 export type DocPanel = "comments" | "history" | null;
 
@@ -48,8 +50,20 @@ interface Props {
 
 /** ページごとに Y.Doc と WebSocket プロバイダを作り直す */
 export function DocEditor(props: Props) {
-  const { page, publicToken } = props;
+  const { page, publicToken, canEdit } = props;
+  const queryClient = useQueryClient();
   const [conn, setConn] = useState<{ doc: Y.Doc; provider: YProvider; synced: boolean } | null>(null);
+  /**
+   * サーバー（DocRoom）が認めている、この接続で編集できるか（null: まだ知らせが来ていない）。
+   * ページの情報と両方で「編集できる」ときだけ編集させる（サーバーが認める前の変更は捨てられて保存されないため）
+   */
+  const [serverEdit, setServerEdit] = useState<boolean | null>(null);
+  useEffect(() => setServerEdit(null), [page.id]);
+  const editable = canEdit && serverEdit !== false;
+  const editableRef = useRef(editable);
+  editableRef.current = editable;
+  /** 増やすとサーバーの内容で開き直す */
+  const [generation, setGeneration] = useState(0);
 
   useEffect(() => {
     const doc = new Y.Doc();
@@ -66,6 +80,25 @@ export function DocEditor(props: Props) {
       setConn({ doc, provider, synced: true });
     };
     provider.on("synced", markSynced);
+    // この接続の権限は、つないだとき・確かめ直したとき・開いている間に変わったときにサーバーが知らせてくる
+    const onServerMessage = (raw: string) => {
+      const msg = parseRoomAccess(raw);
+      if (!msg) return;
+      const can = canWriteAccess(msg.access);
+      const wasEditable = editableRef.current;
+      // 画面で編集できる状態だったのにサーバーが認めていないなら、その間の変更はサーバーで捨てられている
+      const rejected = !can && wasEditable && done;
+      setServerEdit(can);
+      if (msg.changed) void queryClient.invalidateQueries({ queryKey: ["page", page.id] });
+      const why = msg.archived ? "このページはゴミ箱に移動されたため、閲覧のみに切り替えました" : "編集の権限がなくなったため、閲覧のみに切り替えました";
+      if (rejected) {
+        toast(why);
+        // サーバーの内容で開き直す（保存されなかった変更が画面に残らないように）
+        setGeneration((g) => g + 1);
+      } else if (msg.changed && !can) toast(why);
+      else if (msg.changed && !wasEditable) toast("このページを編集できるようになりました");
+    };
+    provider.on("custom-message", onServerMessage);
     const timer = setTimeout(markSynced, 4000);
     setConn({ doc, provider, synced: false });
     const onStatus = ({ status }: { status: string }) =>
@@ -74,11 +107,22 @@ export function DocEditor(props: Props) {
     return () => {
       clearTimeout(timer);
       provider.off("status", onStatus);
+      provider.off("custom-message", onServerMessage);
       provider.destroy();
       doc.destroy();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page.id, publicToken]);
+  }, [page.id, publicToken, generation]);
+
+  // ページの情報で権限が変わったら（ゴミ箱に入れた・戻した、権限を変えたなど）、サーバーにもすぐ確かめ直してもらう。
+  // 編集できるようになった場合も、サーバーが認めるまでは閲覧のみのまま
+  const lastCanEdit = useRef(canEdit);
+  useEffect(() => {
+    if (lastCanEdit.current === canEdit) return;
+    lastCanEdit.current = canEdit;
+    requestRecheck(conn?.provider);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEdit]);
 
   if (!conn?.synced) {
     return (
@@ -87,7 +131,7 @@ export function DocEditor(props: Props) {
       </div>
     );
   }
-  return <EditorInner key={page.id} {...props} doc={conn.doc} provider={conn.provider} />;
+  return <EditorInner key={`${page.id}:${generation}`} {...props} canEdit={editable} doc={conn.doc} provider={conn.provider} />;
 }
 
 function versionStorage(pageId: string): VersionStorage<Uint8Array> {

@@ -2,24 +2,15 @@ import { YServer } from "y-partyserver";
 import type { Connection, ConnectionContext } from "partyserver";
 import * as Y from "yjs";
 import type { Env } from "../env";
-import { H_ACCESS, H_SESSION, H_SHARE, H_USER } from "../env";
-import type { Access, User } from "../../shared/types";
+import { H_USER } from "../env";
+import type { User } from "../../shared/types";
 import { BOARD_ELEMENTS, BOARD_FILES, boardText, type BoardElement, type BoardFile } from "../../shared/board";
-import { getPageAccess } from "../access";
-import { isSessionStillValid } from "../auth";
-import { canViewWithShareToken } from "../lib/share";
 import { newId, now } from "../lib/util";
 import { ftsUpsert } from "../lib/fts";
 import { convertTldrawRecords } from "../lib/tldraw-convert";
 import { withTrustedPresence, type PresenceUser } from "../lib/awareness";
-
-interface ConnState {
-  user: User | null; // 公開リンク経由なら null
-  access: Access;
-  sessionId: string | null;
-  /** 公開リンク経由ならそのトークン */
-  share: string | null;
-}
+import { accessMessage, canWrite, connStateFrom, isRecheckRequest, recheckConnection, type ConnState } from "../lib/room";
+import { deleteUnusedBoardFiles, writeBoardFiles } from "../lib/boardFiles";
 
 const REVALIDATE_MS = 60 * 1000;
 /** 更新日時は 1 分に 1 回まで書く（D1 の書き込みを抑える） */
@@ -38,6 +29,12 @@ const PRUNE_DELETED_AFTER = 30 * 24 * 60 * 60 * 1000;
 const SNAPSHOT_INTERVAL = 10 * 60 * 1000;
 const MAX_AUTO_SNAPSHOTS = 50;
 const MAX_NAMED_SNAPSHOTS = 50;
+/**
+ * どの要素も使わなくなった画像は、ボードのデータから外して R2 からも消す（ほかのボードが使っていなければ）。
+ * 消した要素は PRUNE_DELETED_AFTER の間は残るので、その間は元に戻せる。版の履歴が使っている画像も消さない。
+ * 要素がまだない画像（貼った直後など）は、追加してからこの期間は残す
+ */
+const FILE_GRACE = 30 * 24 * 60 * 60 * 1000;
 /** 公開リンクで見ている人のカーソルに出す名前 */
 const GUEST: PresenceUser = { id: "guest", name: "ゲスト", color: "#888", avatarUrl: null };
 
@@ -80,6 +77,12 @@ export class BoardRoom extends YServer {
   private lastTouch = 0;
   /** 前回の版から編集した人 */
   private editors = new Set<string>();
+  /** 完全に削除した（あとから届いた保存で中身を書き戻さない） */
+  private purged = false;
+  /** 読み込んだときに始めた画像の後片付け（完全に削除するときは、終わるのを待ってから消す） */
+  private cleaning: Promise<void> | null = null;
+  /** 「確かめ直して」を最後に受けた時刻（連打を間引く） */
+  private rechecked = new WeakMap<Connection, number>();
 
   private get e(): Env {
     return (this as unknown as { env: Env }).env;
@@ -92,7 +95,16 @@ export class BoardRoom extends YServer {
     if (this.tablesReady) return;
     this.store.exec(`CREATE TABLE IF NOT EXISTS board_ydoc (id INTEGER PRIMARY KEY, state BLOB NOT NULL, updated_at INTEGER NOT NULL)`);
     this.store.exec(`CREATE TABLE IF NOT EXISTS board_meta (key TEXT PRIMARY KEY, value TEXT)`);
-    this.store.exec(`CREATE TABLE IF NOT EXISTS board_snapshots (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, name TEXT, by TEXT, size INTEGER, hash TEXT)`);
+    // files: その版が使っている画像の URL（JSON の配列）。使っている画像を R2 から消さないため
+    this.store.exec(
+      `CREATE TABLE IF NOT EXISTS board_snapshots (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, name TEXT, by TEXT, size INTEGER, hash TEXT, files TEXT)`,
+    );
+    try {
+      this.store.exec("SELECT files FROM board_snapshots LIMIT 0");
+    } catch {
+      // files を足す前に作ったボード
+      this.store.exec("ALTER TABLE board_snapshots ADD COLUMN files TEXT");
+    }
     this.store.exec(
       `CREATE TABLE IF NOT EXISTS board_snapshot_chunks (snapshot_id TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY (snapshot_id, seq))`,
     );
@@ -120,10 +132,17 @@ export class BoardRoom extends YServer {
     } catch (e) {
       console.error("版の保存に失敗しました", e);
     }
+    try {
+      await this.dropUnusedFiles();
+    } catch (e) {
+      console.error("使われていない画像を外せませんでした", e);
+    }
+    // D1・R2 とのやりとりは、開くのを待たせないように裏で行う
+    this.cleaning = this.cleanUpFiles().catch((e) => console.error("画像の後片付けに失敗しました", e));
   }
 
   /** 版の中身（消していない要素と、それが使っている画像） */
-  private snapshotJson(): { json: string; count: number } {
+  private snapshotJson(): { json: string; count: number; urls: string[] } {
     const elements: BoardElement[] = [];
     const fileIds = new Set<string>();
     this.document.getMap<BoardElement>(BOARD_ELEMENTS).forEach((el) => {
@@ -137,7 +156,7 @@ export class BoardRoom extends YServer {
       const f = yFiles.get(id);
       if (f) files[id] = f;
     }
-    return { json: JSON.stringify({ elements, files }), count: elements.length };
+    return { json: JSON.stringify({ elements, files }), count: elements.length, urls: Object.values(files).map((f) => f.url) };
   }
 
   /** 前の自動保存から時間が経っていて、中身が変わっていれば版を残す（force: 時間の条件を見ない） */
@@ -145,24 +164,25 @@ export class BoardRoom extends YServer {
     this.ensureTables();
     const last = this.store.exec("SELECT created_at, hash FROM board_snapshots WHERE name IS NULL ORDER BY created_at DESC LIMIT 1").toArray()[0];
     if (!force && last && now() - (last.created_at as number) < SNAPSHOT_INTERVAL) return;
-    const { json, count } = this.snapshotJson();
+    const { json, count, urls } = this.snapshotJson();
     if (last ? last.hash === hash(json) : count === 0) return;
-    await this.insertSnapshot(json, null, [...this.editors]);
+    await this.insertSnapshot(json, null, [...this.editors], urls);
     this.editors.clear();
   }
 
-  private async insertSnapshot(json: string, name: string | null, by: string[]): Promise<string> {
+  private async insertSnapshot(json: string, name: string | null, by: string[], urls: string[]): Promise<string> {
     const id = newId();
     const data = await gzip(json);
     this.ctx.storage.transactionSync(() => {
       this.store.exec(
-        "INSERT INTO board_snapshots (id, created_at, name, by, size, hash) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO board_snapshots (id, created_at, name, by, size, hash, files) VALUES (?, ?, ?, ?, ?, ?, ?)",
         id,
         now(),
         name,
         JSON.stringify(by),
         json.length,
         hash(json),
+        JSON.stringify([...new Set(urls)]),
       );
       for (let at = 0, seq = 0; at < data.byteLength; at += CHUNK_BYTES, seq++) {
         this.store.exec("INSERT INTO board_snapshot_chunks (snapshot_id, seq, data) VALUES (?, ?, ?)", id, seq, data.slice(at, at + CHUNK_BYTES));
@@ -178,6 +198,98 @@ export class BoardRoom extends YServer {
       }
     });
     return id;
+  }
+
+  /** 版の履歴が使っている画像の URL。読めない版があれば null（そのときは画像を消さない） */
+  private async snapshotUrls(): Promise<Set<string> | null> {
+    const out = new Set<string>();
+    for (const r of this.store.exec("SELECT id, files FROM board_snapshots").toArray()) {
+      let urls: string[];
+      if (typeof r.files === "string") urls = JSON.parse(r.files) as string[];
+      else {
+        // files を記録する前に残した版は、中身を開いて調べて記録しておく
+        try {
+          const chunks = this.store.exec("SELECT data FROM board_snapshot_chunks WHERE snapshot_id = ? ORDER BY seq", r.id).toArray();
+          const content = JSON.parse(await gunzip(joinChunks(chunks.map((c) => new Uint8Array(c.data as ArrayBuffer))))) as { files?: Record<string, BoardFile> };
+          urls = [...new Set(Object.values(content.files ?? {}).map((f) => f.url))];
+          this.store.exec("UPDATE board_snapshots SET files = ? WHERE id = ?", JSON.stringify(urls), r.id);
+        } catch (e) {
+          console.error("版の画像を調べられませんでした", r.id, e);
+          return null;
+        }
+      }
+      for (const u of urls) if (typeof u === "string") out.add(u);
+    }
+    return out;
+  }
+
+  /** このボードが使っている画像の URL（ボードの files と版の履歴の分）。分からなければ null */
+  private async fileUrls(): Promise<Set<string> | null> {
+    const out = await this.snapshotUrls();
+    if (!out) return null;
+    this.document.getMap<BoardFile>(BOARD_FILES).forEach((f) => {
+      if (typeof f?.url === "string") out.add(f.url);
+    });
+    return out;
+  }
+
+  /**
+   * どの要素（消した要素も含む）も版の履歴も使っていない画像を、ボードの files から外す（誰もつないでいない読み込み直後に行う）。
+   * 外した画像の URL は files_gc に残し、cleanUpFiles で R2 から消す
+   */
+  private async dropUnusedFiles() {
+    const snapUrls = await this.snapshotUrls();
+    if (!snapUrls) return;
+    const used = new Set<string>();
+    this.document.getMap<BoardElement>(BOARD_ELEMENTS).forEach((el) => {
+      if (typeof el?.fileId === "string") used.add(el.fileId);
+    });
+    const yFiles = this.document.getMap<BoardFile>(BOARD_FILES);
+    const before = Date.now() - FILE_GRACE;
+    const drop: string[] = [];
+    const keep = new Set(snapUrls);
+    yFiles.forEach((f, id) => {
+      const recent = typeof f?.created === "number" && f.created > before;
+      if (used.has(id) || recent || (f?.url && snapUrls.has(f.url))) {
+        if (f?.url) keep.add(f.url);
+      } else drop.push(id);
+    });
+    if (!drop.length) return;
+    const gone = new Set<string>();
+    for (const id of drop) {
+      const url = yFiles.get(id)?.url;
+      if (url && !keep.has(url)) gone.add(url);
+    }
+    this.document.transact(() => {
+      for (const id of drop) yFiles.delete(id);
+    });
+    this.persist();
+    const pending = new Set<string>(JSON.parse(this.getMeta("files_gc") ?? "[]"));
+    for (const u of gone) pending.add(u);
+    this.setMeta("files_gc", JSON.stringify([...pending]));
+  }
+
+  /** このボードが使っている画像を D1 に記録する（変わったときだけ）。ほかのボードの画像を消すときの確認に使う */
+  private async syncFileIndex(urls?: Set<string> | null) {
+    const set = urls ?? (await this.fileUrls());
+    if (!set) return;
+    const list = [...set].filter((u) => u.startsWith("/files/")).sort();
+    const h = hash(list.join("\n"));
+    if (this.purged || h === this.getMeta("files_indexed")) return;
+    await writeBoardFiles(this.e, this.name, list);
+    this.setMeta("files_indexed", h);
+  }
+
+  /** 使っている画像を記録し直し、外した画像のうち、どのボードも使っていないものを R2 から消す */
+  private async cleanUpFiles() {
+    const urls = await this.fileUrls();
+    if (!urls) return;
+    // 先にこのボードの分を記録し直す（ほかのボードの片付けで、このボードが使っている画像を消さないため）
+    await this.syncFileIndex(urls);
+    const pending = (JSON.parse(this.getMeta("files_gc") ?? "[]") as string[]).filter((u) => !urls.has(u));
+    if (!pending.length) return;
+    await deleteUnusedBoardFiles(this.e, this.name, pending);
+    this.setMeta("files_gc", "[]");
   }
 
   /** 消してから日数が経った要素を取り除く（誰もつないでいない読み込み直後に行う） */
@@ -247,11 +359,17 @@ export class BoardRoom extends YServer {
   }
 
   async onSave() {
+    if (this.purged) return;
     this.persist();
     try {
       await this.snapshotIfChanged();
     } catch (e) {
       console.error("版の保存に失敗しました", e);
+    }
+    try {
+      await this.syncFileIndex();
+    } catch (e) {
+      console.error("使っている画像を記録できませんでした", e);
     }
     await this.writeIndex();
   }
@@ -278,24 +396,18 @@ export class BoardRoom extends YServer {
     if (textChanged) this.setMeta("indexed", h);
   }
 
-  // ---- 接続管理（ドキュメントと同じ） ----
+  // ---- 接続管理（ドキュメントと同じ。lib/room.ts） ----
   onConnect(conn: Connection, ctx: ConnectionContext) {
-    const h = ctx.request.headers;
-    const userRaw = h.get(H_USER);
-    const state: ConnState = {
-      user: userRaw ? (JSON.parse(userRaw) as User) : null,
-      access: (h.get(H_ACCESS) as Access) ?? "view",
-      sessionId: h.get(H_SESSION),
-      share: h.get(H_SHARE) || null,
-    };
+    const state = connStateFrom(ctx.request.headers);
     conn.setState(state);
     void this.scheduleRevalidate();
-    return super.onConnect(conn, ctx);
+    super.onConnect(conn, ctx);
+    // 画面に、この接続で編集できるかを伝える（画面はこれに合わせる）
+    this.sendCustomMessage(conn, accessMessage("access-now", state.access));
   }
 
   isReadOnly(conn: Connection): boolean {
-    const s = conn.state as ConnState | null;
-    return !s || (s.access !== "edit" && s.access !== "full");
+    return !canWrite(conn.state as ConnState | null);
   }
 
   handleMessage(conn: Connection, message: string | ArrayBuffer | ArrayBufferView) {
@@ -314,41 +426,39 @@ export class BoardRoom extends YServer {
     return super.handleMessage(conn, msg as never);
   }
 
+  /** 画面から「確かめ直して」（ページの権限が変わったと分かったとき）。すぐに確かめて返事をする */
+  onCustomMessage(conn: Connection, message: string) {
+    if (!isRecheckRequest(message)) return;
+    const t = Date.now();
+    if (t - (this.rechecked.get(conn) ?? 0) < 1000) return;
+    this.rechecked.set(conn, t);
+    void this.recheck(conn, new Map(), true).catch((e) => console.error("権限を確かめられませんでした", e));
+  }
+
   private async scheduleRevalidate() {
     const cur = await this.ctx.storage.getAlarm();
     if (!cur) await this.ctx.storage.setAlarm(Date.now() + REVALIDATE_MS);
   }
 
-  /** 定期的にセッション・権限を確認し、無効になった接続を切る */
+  /** 接続のセッション・権限を確かめ直す。無効なら切り、変わっていれば画面にも伝える（reply: 変わっていなくても返事をする） */
+  private async recheck(conn: Connection, shareOk: Map<string, Promise<boolean>>, reply: boolean) {
+    const s = conn.state as ConnState | null;
+    if (!s) return;
+    const r = await recheckConnection(this.e, this.name, s, shareOk);
+    if ("close" in r) return conn.close(...r.close);
+    const changed = r.access !== s.access;
+    if (changed) conn.setState({ ...s, access: r.access });
+    // 伝えないと、編集できなくなった人の画面で編集できてしまい、その変更は保存されずに消える
+    if (changed || reply) this.sendCustomMessage(conn, accessMessage(changed ? "access" : "access-now", r.access, r.archived));
+  }
+
+  /** 定期的にセッション・権限を確かめ、無効になった接続を切る */
   async onAlarm() {
     let any = false;
     const shareOk = new Map<string, Promise<boolean>>();
     for (const conn of this.getConnections()) {
       any = true;
-      const s = conn.state as ConnState | null;
-      if (!s) continue;
-      if (!s.user) {
-        // 公開リンク: 公開が止められていたら切る（同じリンクで見ている人の分はまとめて1回だけ調べる）
-        if (!s.share) continue;
-        if (!shareOk.has(s.share)) shareOk.set(s.share, canViewWithShareToken(this.e, s.share, this.name));
-        if (!(await shareOk.get(s.share))) conn.close(4003, "share revoked");
-        continue;
-      }
-      if (!s.sessionId) continue;
-      const ok = await isSessionStillValid(this.e, s.sessionId);
-      if (!ok) {
-        conn.close(4001, "session revoked");
-        continue;
-      }
-      const { access, archived } = await getPageAccess(this.e, s.user, this.name);
-      // ゴミ箱のページは閲覧のみ（接続したときと同じ扱い）
-      const next: Access = archived && access !== "none" ? "view" : access;
-      if (next === "none") conn.close(4003, "forbidden");
-      else if (next !== s.access) {
-        conn.setState({ ...s, access: next });
-        // 画面にも伝える（伝えないと、編集できなくなった人の画面で編集できてしまい、その変更は保存されずに消える）
-        this.sendCustomMessage(conn, JSON.stringify({ kind: "access", access: next }));
-      }
+      await this.recheck(conn, shareOk, false);
     }
     if (any) await this.ctx.storage.setAlarm(Date.now() + REVALIDATE_MS);
   }
@@ -379,7 +489,8 @@ export class BoardRoom extends YServer {
       const raw = req.headers.get(H_USER);
       const actor = raw ? (JSON.parse(raw) as User) : null;
       const name = (url.searchParams.get("name") ?? "").slice(0, 100) || "名前なし";
-      const id = await this.insertSnapshot(this.snapshotJson().json, name, actor ? [actor.id] : []);
+      const { json, urls } = this.snapshotJson();
+      const id = await this.insertSnapshot(json, name, actor ? [actor.id] : [], urls);
       return Response.json({ id });
     }
     const m = path.match(/^\/versions\/([A-Za-z0-9]+)$/);
@@ -411,9 +522,21 @@ export class BoardRoom extends YServer {
       return Response.json({ ok: true });
     }
     if (path === "/purge" && req.method === "POST") {
+      await this.cleaning;
+      // 使っていた画像（外しただけでまだ消していない分も）を、消す前に控えておく
+      const urls = await this.fileUrls();
+      const pending = JSON.parse(this.getMeta("files_gc") ?? "[]") as string[];
+      this.purged = true;
       for (const conn of this.getConnections()) conn.close(4004, "deleted");
       await this.ctx.storage.deleteAll();
       this.tablesReady = false;
+      // ほかのボードが使っていない画像は R2 からも消す
+      try {
+        await this.e.DB.prepare("DELETE FROM board_files WHERE page_id = ?").bind(this.name).run();
+        if (urls) await deleteUnusedBoardFiles(this.e, this.name, [...urls, ...pending]);
+      } catch (e) {
+        console.error("画像の後片付けに失敗しました", e);
+      }
       return Response.json({ ok: true });
     }
     return Response.json({ error: "not found" }, { status: 404 });

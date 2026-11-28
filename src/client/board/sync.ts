@@ -71,11 +71,14 @@ class UploadError extends Error {
   }
 }
 
-/** 画像を R2 にアップロードして URL を返す（ログイン切れでもログイン画面に飛ばさない。編集中の内容を失わないため） */
-async function uploadImage(file: File): Promise<string> {
+/**
+ * 画像を R2 にアップロードして URL を返す（ログイン切れでもログイン画面に飛ばさない。編集中の内容を失わないため）。
+ * どのボードの画像かを伝えておくと、ボードで使われなくなったときにサーバーが消す
+ */
+async function uploadImage(file: File, pageId: string): Promise<string> {
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch("/api/files", { method: "POST", body: form, credentials: "same-origin" });
+  const res = await fetch(`/api/files?board=${encodeURIComponent(pageId)}`, { method: "POST", body: form, credentials: "same-origin" });
   if (!res.ok) {
     let msg = res.statusText;
     try {
@@ -98,7 +101,7 @@ export function boardInitialData(doc: Y.Doc) {
   return { elements, files, scrollToContent: elements.length > 0 };
 }
 
-export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YProvider, me: Me, opts: { readOnly: boolean }): BoardSync {
+export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YProvider, me: Me, opts: { readOnly: boolean; pageId: string }): BoardSync {
   const yElements = doc.getMap<ExcalidrawElement>(BOARD_ELEMENTS);
   const yFiles = doc.getMap<BoardFile>(BOARD_FILES);
   /** Yjs 側にある各要素の版（ここと違う要素が「手元で変わった要素」） */
@@ -190,7 +193,14 @@ export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YP
     if (opts.readOnly || destroyed) return;
     const t = Date.now();
     for (const f of Object.values(files)) {
-      if (!f || yFiles.has(f.id) || uploading.has(f.id) || !f.dataURL.startsWith("data:")) continue;
+      if (!f || yFiles.has(f.id) || uploading.has(f.id)) continue;
+      // アップロード済みの画像（別のボードからコピーした・版の履歴から戻した画像）は、このボードにも URL を記録する。
+      // 記録しないと、ほかの人の画面に出ず、元のボードで消したときに使っていないとみなされて消える
+      if (f.dataURL.startsWith("/files/")) {
+        doc.transact(() => yFiles.set(f.id, { id: f.id, mimeType: f.mimeType, url: f.dataURL, created: f.created ?? t }), LOCAL);
+        continue;
+      }
+      if (!f.dataURL.startsWith("data:")) continue;
       // 失敗した画像は決めた時刻まで待ってからやり直す（以前は操作するたびに送り直していた）
       const retried = failed.get(f.id);
       if (retried && t < retried.nextAt) continue;
@@ -201,7 +211,7 @@ export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YP
         try {
           const blob = await (await fetch(f.dataURL)).blob();
           const ext = (f.mimeType.split("/")[1] ?? "png").replace("svg+xml", "svg");
-          const url = await uploadImage(new File([blob], `board-${f.id}.${ext}`, { type: f.mimeType }));
+          const url = await uploadImage(new File([blob], `board-${f.id}.${ext}`, { type: f.mimeType }), opts.pageId);
           doc.transact(() => yFiles.set(f.id, { id: f.id, mimeType: f.mimeType, url, created: f.created ?? Date.now() }), LOCAL);
           failed.delete(f.id);
           holdUnload(holdKey(f.id), false);
