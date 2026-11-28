@@ -1,0 +1,331 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import clsx from "clsx";
+import { FileText, RotateCcw, Search, Trash2, LayoutTemplate, Bell, Check } from "lucide-react";
+import type { PageSummary } from "../../shared/types";
+import { Api } from "../lib/api";
+import { defaultIcon, pageTitle, useApp } from "../lib/app";
+import { useCreatePage } from "../lib/hooks";
+import { Avatar, Modal, Spinner, toast } from "./ui";
+
+// ---------- 検索（⌘K） ----------
+export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [q, setQ] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [sel, setSel] = useState(0);
+  const navigate = useNavigate();
+  const recents = useQuery({ queryKey: ["recents"], queryFn: Api.recents, enabled: open });
+  const { pages } = useApp();
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(q.trim()), 180);
+    return () => clearTimeout(t);
+  }, [q]);
+  useEffect(() => {
+    if (open) {
+      setQ("");
+      setSel(0);
+    }
+  }, [open]);
+  const results = useQuery({ queryKey: ["search", debounced], queryFn: () => Api.search(debounced), enabled: open && !!debounced });
+
+  const items = useMemo(() => {
+    if (!debounced) return (recents.data ?? []).slice(0, 10).map((p) => ({ id: p.id, title: pageTitle(p), icon: p.icon ?? defaultIcon(p.type), snippet: "" }));
+    const fromServer = (results.data ?? []).map((r) => ({ id: r.id, title: pageTitle(r), icon: r.icon ?? defaultIcon(r.type), snippet: r.snippet }));
+    // タイトル一致（サーバー検索の反映前でも即時に出す）
+    const local = pages
+      .filter((p) => pageTitle(p).toLowerCase().includes(debounced.toLowerCase()) && !fromServer.some((s) => s.id === p.id))
+      .slice(0, 5)
+      .map((p) => ({ id: p.id, title: pageTitle(p), icon: p.icon ?? defaultIcon(p.type), snippet: "" }));
+    return [...local, ...fromServer];
+  }, [debounced, results.data, recents.data, pages]);
+
+  const go = (id: string) => {
+    onClose();
+    navigate(`/p/${id}`);
+  };
+
+  return (
+    <Modal open={open} onClose={onClose} width={640}>
+      <div className="flex items-center gap-2 px-4 border-b border-c">
+        <Search size={18} className="text-faint" />
+        <input
+          autoFocus
+          className="flex-1 bg-transparent outline-none py-3.5 text-[16px]"
+          placeholder="ページを検索（本文・ボード上のテキストも対象）"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setSel(0);
+          }}
+          onKeyDown={(e) => {
+            // 日本語の変換中のキー（確定の Enter など）では動かない
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setSel((s) => Math.min(s + 1, items.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setSel((s) => Math.max(s - 1, 0));
+            } else if (e.key === "Enter" && items[sel]) go(items[sel].id);
+          }}
+        />
+        {results.isFetching && <Spinner />}
+      </div>
+      <div className="py-2 max-h-[60vh] overflow-auto">
+        <div className="px-4 py-1 text-xs text-faint">{debounced ? "検索結果" : "最近見たページ"}</div>
+        {items.length === 0 && <div className="px-4 py-6 text-center text-sm text-faint">{debounced ? "見つかりませんでした" : "まだありません"}</div>}
+        {items.map((it, i) => (
+          <button
+            key={it.id}
+            className={clsx("w-full text-left px-4 py-2 flex gap-3 items-start", i === sel ? "active-bg" : "hover-bg")}
+            onMouseEnter={() => setSel(i)}
+            onClick={() => go(it.id)}
+          >
+            <span className="text-lg leading-6">{it.icon}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">{it.title}</span>
+              {it.snippet && <Snippet text={it.snippet} />}
+            </span>
+          </button>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
+function Snippet({ text }: { text: string }) {
+  const parts = text.split(/(«[^»]*»)/g);
+  return (
+    <span className="block text-[13px] text-soft line-clamp-2">
+      {parts.map((p, i) =>
+        p.startsWith("«") ? (
+          <mark key={i} className="bg-yellow-200/70 dark:bg-yellow-500/30 text-inherit rounded-sm">
+            {p.slice(1, -1)}
+          </mark>
+        ) : (
+          <span key={i}>{p}</span>
+        ),
+      )}
+    </span>
+  );
+}
+
+// ---------- ゴミ箱 ----------
+export function TrashDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const trash = useQuery({ queryKey: ["trash"], queryFn: Api.trash, enabled: open });
+  const [filter, setFilter] = useState("");
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["trash"] }), qc.invalidateQueries({ queryKey: ["pages"] }), qc.invalidateQueries({ queryKey: ["page"] })]);
+  const list = (trash.data ?? []).filter((p) => pageTitle(p).toLowerCase().includes(filter.toLowerCase()));
+  return (
+    <Modal open={open} onClose={onClose} title="ゴミ箱" width={560}>
+      <div className="p-3">
+        <input className="input mb-2" placeholder="ゴミ箱内を絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        {trash.isLoading && <Spinner />}
+        {!trash.isLoading && list.length === 0 && <div className="py-8 text-center text-sm text-faint">ゴミ箱は空です</div>}
+        {list.map((p) => (
+          <div key={p.id} className="flex items-center gap-2 px-2 py-1.5 rounded hover-bg">
+            <span>{p.icon ?? defaultIcon(p.type)}</span>
+            <button
+              className="flex-1 truncate text-left"
+              onClick={() => {
+                onClose();
+                navigate(`/p/${p.id}`);
+              }}
+            >
+              {pageTitle(p)}
+              <span className="ml-2 text-xs text-faint">{new Date(p.archivedAt).toLocaleString("ja-JP")}</span>
+            </button>
+            <button
+              className="btn btn-ghost p-1"
+              title="復元"
+              onClick={async () => {
+                await Api.restorePage(p.id);
+                await refresh();
+                toast("復元しました");
+              }}
+            >
+              <RotateCcw size={15} />
+            </button>
+            {p.access === "full" && (
+              <button
+                className="btn btn-ghost p-1 text-red-500"
+                title="完全に削除"
+                onClick={async () => {
+                  if (!confirm(`「${pageTitle(p)}」と中のページを完全に削除します。元に戻せません。よろしいですか？`)) return;
+                  let notified = false;
+                  await Api.deletePermanently(p.id, (remaining) => {
+                    if (!notified) toast(`ページが多いので少しずつ削除しています（残り ${remaining} ページ）…`);
+                    notified = true;
+                  });
+                  await refresh();
+                  toast("完全に削除しました");
+                }}
+              >
+                <Trash2 size={15} />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
+// ---------- ページ選択（移動先など） ----------
+export function PagePicker({
+  onPick,
+  exclude,
+  allowRoot,
+  filter,
+}: {
+  onPick: (p: PageSummary | null) => void;
+  exclude?: Set<string>;
+  allowRoot?: boolean;
+  filter?: (p: PageSummary) => boolean;
+}) {
+  const { pages } = useApp();
+  const [q, setQ] = useState("");
+  const list = pages
+    .filter((p) => !exclude?.has(p.id) && (filter ? filter(p) : true) && pageTitle(p).toLowerCase().includes(q.toLowerCase()))
+    .slice(0, 50);
+  return (
+    <div className="p-2">
+      <input autoFocus className="input mb-2" placeholder="ページを検索" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="max-h-[50vh] overflow-auto">
+        {allowRoot && (
+          <button className="menu-item" onClick={() => onPick(null)}>
+            <FileText size={15} className="text-faint" /> ワークスペースのトップ
+          </button>
+        )}
+        {list.map((p) => (
+          <button key={p.id} className="menu-item" onClick={() => onPick(p)}>
+            <span>{p.icon ?? defaultIcon(p.type)}</span>
+            <span className="truncate">{pageTitle(p)}</span>
+          </button>
+        ))}
+        {list.length === 0 && <div className="text-sm text-faint p-2">見つかりません</div>}
+      </div>
+    </div>
+  );
+}
+
+// ---------- テンプレート ----------
+export function TemplatesDialog({ open, onClose, parentId }: { open: boolean; onClose: () => void; parentId?: string | null }) {
+  const templates = useQuery({ queryKey: ["templates"], queryFn: Api.templates, enabled: open });
+  const createPage = useCreatePage();
+  const navigate = useNavigate();
+  return (
+    <Modal open={open} onClose={onClose} title="テンプレート" width={560}>
+      <div className="p-3">
+        <p className="text-sm text-soft mb-3">ページの「…」メニュー →「テンプレートにする」で、どのページもテンプレートとして使えます。</p>
+        {templates.isLoading && <Spinner />}
+        {!templates.isLoading && (templates.data ?? []).length === 0 && <div className="py-8 text-center text-sm text-faint">テンプレートはまだありません</div>}
+        {(templates.data ?? []).map((t) => (
+          <div key={t.id} className="flex items-center gap-2 px-2 py-1.5 rounded hover-bg">
+            <LayoutTemplate size={15} className="text-faint" />
+            <span>{t.icon ?? defaultIcon(t.type)}</span>
+            <span className="flex-1 truncate">{pageTitle(t)}</span>
+            <button
+              className="btn btn-ghost text-xs"
+              onClick={() => {
+                onClose();
+                navigate(`/p/${t.id}`);
+              }}
+            >
+              編集
+            </button>
+            <button
+              className="btn btn-primary text-xs"
+              onClick={async () => {
+                onClose();
+                await createPage({ templateId: t.id, parentId: parentId ?? null });
+              }}
+            >
+              このテンプレートで作成
+            </button>
+          </div>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
+// ---------- 受信トレイ ----------
+export function InboxDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const n = useQuery({ queryKey: ["notifications"], queryFn: Api.notifications });
+  const marked = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      marked.current = false;
+      return;
+    }
+    if (marked.current) return;
+    marked.current = true;
+    const t = setTimeout(async () => {
+      await Api.readNotifications();
+      await qc.invalidateQueries({ queryKey: ["notifications"] });
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [open, qc]);
+  const label = (kind: string, body: string) =>
+    kind === "mention"
+      ? "があなたをメンションしました"
+      : kind === "comment"
+        ? "がコメントしました"
+        : kind === "due"
+          ? `期限のお知らせ：${body}`
+          : kind === "security"
+            ? `セキュリティ：${body}`
+          : `がページを共有しました（${body === "view" ? "閲覧" : body === "edit" ? "編集" : "フルアクセス"}）`;
+  return (
+    <Modal open={open} onClose={onClose} title="受信トレイ" width={520}>
+      <div className="p-2">
+        {(n.data ?? []).length === 0 && (
+          <div className="py-10 text-center text-sm text-faint">
+            <Bell className="mx-auto mb-2 opacity-50" />
+            通知はありません
+          </div>
+        )}
+        {(n.data ?? []).map((x) => (
+          <button
+            key={x.id}
+            className="w-full text-left flex gap-3 px-3 py-2.5 rounded hover-bg"
+            onClick={() => {
+              if (!x.pageId) return;
+              onClose();
+              navigate(`/p/${x.pageId}`);
+            }}
+          >
+            {x.kind === "due" || x.kind === "security" ? (
+              <span className="h-7 w-7 shrink-0 rounded-full bg-soft flex items-center justify-center text-base">{x.kind === "due" ? "⏰" : "🛡️"}</span>
+            ) : (
+              <Avatar user={x.actor} size={28} />
+            )}
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm">
+                {x.kind === "due" || x.kind === "security" ? (
+                  label(x.kind, x.body)
+                ) : (
+                  <>
+                    <b>{x.actor?.name ?? "誰か"}</b>
+                    {label(x.kind, x.body)}
+                  </>
+                )}
+              </span>
+              <span className="block text-sm text-soft truncate">{x.pageTitle || "無題"}</span>
+              {x.kind === "comment" && x.body && <span className="block text-xs text-faint truncate">{x.body}</span>}
+              <span className="block text-xs text-faint">{new Date(x.createdAt).toLocaleString("ja-JP")}</span>
+            </span>
+            {!x.readAt && <span className="mt-2 h-2 w-2 rounded-full bg-[var(--accent)]" />}
+            {x.readAt && <Check size={14} className="mt-1 text-faint" />}
+          </button>
+        ))}
+      </div>
+    </Modal>
+  );
+}

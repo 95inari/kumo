@@ -1,0 +1,7 @@
+# ローカル開発用。 .dev.vars にコピーして使う（.dev.vars は git 管理外）
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# 最初の管理者（カンマ区切りで複数可）
+BOOTSTRAP_ADMIN_EMAILS=admin@example.com
+# true のときだけ localhost で「開発用ログイン」（Googleなしで任意の許可済みユーザーとしてログイン）が使える
+DEV_LOGIN=true

@@ -1,0 +1,8 @@
+node_modules
+dist
+.wrangler
+.dev.vars
+*.log
+.DS_Store
+# 手元の開発ツールの設定
+.claude/

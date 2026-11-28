@@ -1,0 +1,35 @@
+import { createReadStream, existsSync, statSync } from "node:fs";
+import { cp } from "node:fs/promises";
+import path from "node:path";
+import { defineConfig, type Plugin } from "vite";
+import react from "@vitejs/plugin-react";
+import { cloudflare } from "@cloudflare/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
+
+const EXCALIDRAW_FONTS = path.resolve("node_modules/@excalidraw/excalidraw/dist/prod/fonts");
+
+/** ボード（Excalidraw）のフォントを /excalidraw/fonts/ から配信する（外部 CDN を使わない） */
+function excalidrawFonts(): Plugin {
+  return {
+    name: "kumo-excalidraw-fonts",
+    configureServer(server) {
+      server.middlewares.use("/excalidraw/fonts", (req, res, next) => {
+        const file = path.join(EXCALIDRAW_FONTS, decodeURIComponent((req.url ?? "").split("?")[0]));
+        if (!file.startsWith(EXCALIDRAW_FONTS) || !existsSync(file) || !statSync(file).isFile()) return next();
+        res.setHeader("content-type", file.endsWith(".woff2") ? "font/woff2" : "application/octet-stream");
+        res.setHeader("cache-control", "public, max-age=31536000, immutable");
+        createReadStream(file).pipe(res);
+      });
+    },
+    async writeBundle(options) {
+      if (this.environment?.name !== "client" || !options.dir) return;
+      await cp(EXCALIDRAW_FONTS, path.join(options.dir, "excalidraw/fonts"), { recursive: true });
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [react(), cloudflare(), tailwindcss(), excalidrawFonts()],
+  server: { port: 5173 },
+  build: { chunkSizeWarningLimit: 4000 },
+});

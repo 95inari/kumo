@@ -1,0 +1,455 @@
+/*
+ * Kumo ボード（Excalidraw）に重ねる UI: ノードパレット・＋ハンドル・矢印ラベル候補。
+ * 色は下の変数で定義し、ライト／ダークはアプリのテーマ（html.dark）に追従する。
+ */
+.kumo-board {
+  --tl-color-text-0: #111;
+  --tl-color-text-1: #1e1e1e;
+  --tl-color-text-3: #6b7280;
+  --tl-color-panel: #ffffff;
+  --tl-color-low: #f5f5f7;
+  --tl-color-muted-2: rgba(0, 0, 0, 0.06);
+  --tl-color-divider: rgba(0, 0, 0, 0.1);
+  --tl-color-focus: #4c6ef5;
+  --tl-color-selected: #6965db;
+  --tl-color-selected-contrast: #ffffff;
+  --tl-shadow-2: 0 1px 3px rgba(0, 0, 0, 0.1), 0 4px 14px rgba(0, 0, 0, 0.08);
+  --tl-shadow-3: 0 2px 6px rgba(0, 0, 0, 0.12), 0 10px 30px rgba(0, 0, 0, 0.12);
+  --tl-radius-1: 4px;
+  --tl-radius-2: 6px;
+  --tl-radius-3: 8px;
+  --tl-radius-4: 10px;
+  --tl-font-sans: var(--font-sans, system-ui, sans-serif);
+}
+.dark .kumo-board {
+  --tl-color-text-0: #f5f5f5;
+  --tl-color-text-1: #e5e5e5;
+  --tl-color-text-3: #9ca3af;
+  --tl-color-panel: #232329;
+  --tl-color-low: #2b2b33;
+  --tl-color-muted-2: rgba(255, 255, 255, 0.08);
+  --tl-color-divider: rgba(255, 255, 255, 0.12);
+  --tl-color-selected: #a8a5ff;
+  --tl-color-selected-contrast: #1e1e1e;
+}
+/* Excalidraw の文字（日本語は端末のフォントで表示） */
+.kumo-board .excalidraw {
+  --ui-font: var(--font-sans, system-ui, sans-serif);
+}
+
+.kumo-overlay {
+  position: absolute;
+  inset: 0;
+  /* Excalidraw の描画面（1〜2）より上、Excalidraw のメニュー類（4）より下 */
+  z-index: 3;
+  pointer-events: none;
+  font-family: var(--tl-font-sans);
+  font-size: 12px;
+  color: var(--tl-color-text-1);
+}
+:where(.kumo-overlay button) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+:where(.kumo-overlay button):focus-visible {
+  outline: 2px solid var(--tl-color-focus);
+  outline-offset: 1px;
+}
+
+/* ---------- 接続の案内（切れたとき） ---------- */
+.kumo-netbar {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--tl-radius-3);
+  border-left: 3px solid #f08c00;
+  background: var(--tl-color-panel);
+  box-shadow: var(--tl-shadow-3);
+  color: var(--tl-color-text-1);
+  font-family: var(--tl-font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.kumo-netbar[data-tone="error"] {
+  border-left-color: #e03131;
+}
+.kumo-netbar__btn {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--tl-radius-2);
+  background: var(--tl-color-selected);
+  color: var(--tl-color-selected-contrast);
+  font: inherit;
+  cursor: pointer;
+}
+/* スマホ幅では Excalidraw の道具が下に並ぶので上に出す */
+@media (max-width: 730px) {
+  .kumo-netbar {
+    bottom: auto;
+    top: 64px;
+  }
+}
+
+/* ---------- パレット ---------- */
+.kumo-palette-wrap {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 2;
+}
+.kumo-palette {
+  pointer-events: all;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--tl-radius-4);
+  background: var(--tl-color-panel);
+  box-shadow: var(--tl-shadow-2);
+  user-select: none;
+  -webkit-user-select: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+.kumo-palette__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 2px 0 4px;
+  height: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tl-color-text-3);
+  letter-spacing: 0.02em;
+}
+.kumo-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--tl-radius-1);
+  color: var(--tl-color-text-3);
+}
+.kumo-icon-btn:hover {
+  background: var(--tl-color-muted-2);
+  color: var(--tl-color-text-1);
+}
+.kumo-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 56px);
+  gap: 2px;
+}
+.kumo-palette[data-compact="true"] .kumo-tiles {
+  grid-template-columns: repeat(3, 36px);
+}
+.kumo-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 56px;
+  height: 46px;
+  border-radius: var(--tl-radius-2);
+  cursor: grab;
+  touch-action: none;
+  color: var(--tl-color-text-1);
+}
+.kumo-tile:hover {
+  background: var(--tl-color-muted-2);
+}
+.kumo-tile:active {
+  cursor: grabbing;
+}
+.kumo-tile__label {
+  font-size: 10.5px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.kumo-palette[data-compact="true"] .kumo-tile {
+  width: 36px;
+  height: 34px;
+}
+.kumo-palette[data-compact="true"] .kumo-tile__label {
+  display: none;
+}
+.kumo-sep {
+  height: 1px;
+  margin: 2px 2px;
+  background: var(--tl-color-divider);
+  flex: none;
+}
+.kumo-tool-row {
+  display: flex;
+  gap: 2px;
+}
+.kumo-tool {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: var(--tl-radius-2);
+  white-space: nowrap;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.kumo-tool:hover,
+.kumo-tool[data-active="true"] {
+  background: var(--tl-color-muted-2);
+}
+.kumo-tool svg {
+  flex: none;
+  color: var(--tl-color-text-3);
+}
+.kumo-palette[data-compact="true"] .kumo-tool {
+  justify-content: center;
+  padding: 0;
+}
+.kumo-palette[data-compact="true"] .kumo-tool__label {
+  display: none;
+}
+
+/* 畳んだ状態のボタン */
+.kumo-fab {
+  pointer-events: all;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 10px 0 8px;
+  border-radius: 17px;
+  background: var(--tl-color-panel);
+  box-shadow: var(--tl-shadow-2);
+  font-weight: 600;
+}
+.kumo-fab:hover {
+  background: var(--tl-color-low);
+}
+.kumo-fab[data-compact="true"] {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* パレット横のポップオーバー（テンプレート／凡例） */
+.kumo-popover {
+  pointer-events: all;
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 264px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: var(--tl-radius-4);
+  background: var(--tl-color-panel);
+  box-shadow: var(--tl-shadow-3);
+  scrollbar-width: thin;
+}
+.kumo-popover__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 6px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tl-color-text-3);
+}
+.kumo-menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: var(--tl-radius-2);
+  text-align: left;
+}
+.kumo-menu-item:hover {
+  background: var(--tl-color-muted-2);
+}
+.kumo-menu-item__name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tl-color-text-0);
+  line-height: 1.35;
+}
+.kumo-menu-item__desc {
+  font-size: 11px;
+  color: var(--tl-color-text-3);
+  line-height: 1.4;
+}
+.kumo-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+}
+.kumo-legend-row__icon {
+  width: 30px;
+  display: flex;
+  justify-content: center;
+  flex: none;
+}
+.kumo-tips {
+  margin: 6px 2px 2px;
+  padding: 8px 8px 6px;
+  border-radius: var(--tl-radius-2);
+  background: var(--tl-color-low);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--tl-color-text-1);
+}
+.kumo-tips li {
+  margin: 0 0 3px 0;
+  list-style: none;
+}
+.kumo-tips ul {
+  margin: 0;
+  padding: 0;
+}
+.kumo-kbd {
+  display: inline-block;
+  padding: 0 4px;
+  margin: 0 1px;
+  border-radius: 3px;
+  border: 1px solid var(--tl-color-divider);
+  background: var(--tl-color-panel);
+  font-size: 10px;
+  line-height: 15px;
+  color: var(--tl-color-text-3);
+}
+
+/* ---------- ＋ハンドル ---------- */
+.kumo-qc-handle {
+  pointer-events: all;
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tl-color-panel);
+  color: var(--tl-color-selected);
+  box-shadow:
+    0 0 0 1.5px var(--tl-color-selected),
+    0 1px 3px rgba(0, 0, 0, 0.18);
+  touch-action: none;
+  transition:
+    transform 80ms ease,
+    background-color 80ms ease;
+}
+.kumo-qc-handle:hover,
+.kumo-qc-handle[data-active="true"] {
+  background: var(--tl-color-selected);
+  color: var(--tl-color-selected-contrast);
+  transform: scale(1.18);
+}
+/* ドラッグ中は隠す（ポインタを捕まえたままにするため DOM からは消さない） */
+.kumo-qc-handle[data-hidden="true"] {
+  visibility: hidden;
+}
+@media (pointer: coarse) {
+  .kumo-qc-handle {
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+  }
+}
+.kumo-ghost {
+  position: absolute;
+  pointer-events: none;
+  border: 1.5px dashed var(--tl-color-selected);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tl-color-selected) 7%, transparent);
+}
+.kumo-ghost[data-target="true"] {
+  border-style: solid;
+  border-width: 2px;
+  background: color-mix(in srgb, var(--tl-color-selected) 10%, transparent);
+}
+.kumo-drag-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.kumo-drag-ghost {
+  position: absolute;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1.5px dashed var(--kumo-ghost-stroke, var(--tl-color-selected));
+  background: color-mix(in srgb, var(--kumo-ghost-fill, var(--tl-color-selected)) 70%, transparent);
+  color: var(--tl-color-text-1);
+  font-size: 12px;
+  transform: translate(-50%, -50%);
+  opacity: 0.85;
+}
+
+/* ---------- 矢印ラベルの候補 ---------- */
+.kumo-chips {
+  pointer-events: all;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--tl-radius-3);
+  background: var(--tl-color-panel);
+  box-shadow: var(--tl-shadow-2);
+  white-space: nowrap;
+}
+.kumo-chip {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--tl-radius-2);
+  font-size: 12px;
+}
+.kumo-chip:hover {
+  background: var(--tl-color-muted-2);
+}
+.kumo-chip[data-current="true"] {
+  background: color-mix(in srgb, var(--tl-color-selected) 16%, transparent);
+  color: var(--tl-color-selected);
+}
+.kumo-chip--icon {
+  width: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tl-color-text-3);
+}
+.kumo-chips__sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--tl-color-divider);
+}

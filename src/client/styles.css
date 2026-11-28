@@ -1,0 +1,116 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+}
+
+:root {
+  --bg: #ffffff;
+  --bg-soft: #f7f7f5;
+  --bg-hover: rgba(55, 53, 47, 0.06);
+  --bg-active: rgba(55, 53, 47, 0.1);
+  --fg: #37352f;
+  --fg-soft: rgba(55, 53, 47, 0.65);
+  --fg-faint: rgba(55, 53, 47, 0.45);
+  --border: rgba(55, 53, 47, 0.12);
+  --accent: #2383e2;
+  color-scheme: light;
+}
+.dark {
+  --bg: #191919;
+  --bg-soft: #202020;
+  --bg-hover: rgba(255, 255, 255, 0.055);
+  --bg-active: rgba(255, 255, 255, 0.1);
+  --fg: rgba(255, 255, 255, 0.86);
+  --fg-soft: rgba(255, 255, 255, 0.6);
+  --fg-faint: rgba(255, 255, 255, 0.4);
+  --border: rgba(255, 255, 255, 0.1);
+  --accent: #529cca;
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.text-soft { color: var(--fg-soft); }
+.text-faint { color: var(--fg-faint); }
+.bg-soft { background: var(--bg-soft); }
+.hover-bg:hover { background: var(--bg-hover); }
+.active-bg { background: var(--bg-active); }
+.border-c { border-color: var(--border); }
+
+/* 共通部品（Tailwind のユーティリティで上書きできるよう components レイヤーに置く） */
+@layer components {
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 6px; font-size: 14px;
+    border: 1px solid var(--border); background: var(--bg);
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg-hover); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
+  .btn-primary:hover { background: color-mix(in srgb, var(--accent) 88%, black); }
+  .btn-ghost { border-color: transparent; background: transparent; }
+  .btn-danger { color: #e03e3e; }
+  .input {
+    width: 100%; padding: 6px 10px; border-radius: 6px; font-size: 14px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--fg); outline: none;
+  }
+  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .popover {
+    background: var(--bg); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(15, 15, 15, 0.12), 0 2px 6px rgba(15, 15, 15, 0.08);
+  }
+  .dark .popover { background: #252525; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+  .menu-item {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    padding: 5px 10px; font-size: 14px; border-radius: 4px; text-align: left; cursor: pointer;
+  }
+  .menu-item:hover, .menu-item[data-active="true"] { background: var(--bg-hover); }
+  .kbd { font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); color: var(--fg-faint); }
+}
+
+/* ページ本文の幅 */
+.page-width { max-width: 900px; margin: 0 auto; padding-left: 96px; padding-right: 96px; }
+.page-width.full { max-width: none; padding-left: 96px; padding-right: 96px; }
+@media (max-width: 768px) {
+  .page-width, .page-width.full { padding-left: 20px; padding-right: 20px; }
+}
+/* 行のプレビュー（サイドピーク）は幅が狭いので余白を詰める（左はブロックのつまみの分を残す） */
+.kumo-peek .page-width, .kumo-peek .page-width.full { max-width: none; padding-left: 56px; padding-right: 36px; }
+@media (max-width: 768px) {
+  .kumo-peek .page-width, .kumo-peek .page-width.full { padding-left: 20px; padding-right: 20px; }
+}
+
+/* BlockNote 調整（エディタ背景はページ背景と同じ色。透明にするとコメント欄などが透ける） */
+.bn-container[data-color-scheme] { --bn-colors-editor-background: var(--bg) !important; }
+.bn-container[data-color-scheme="dark"] { --bn-colors-menu-background: #252525 !important; }
+.kumo-editor .bn-editor { padding-left: 0; padding-right: 0; }
+.kumo-editor { margin-left: -54px; margin-right: -54px; }
+.kumo-editor .bn-editor { padding-left: 54px !important; padding-right: 54px !important; }
+@media (max-width: 768px) {
+  .kumo-editor { margin-left: -12px; margin-right: -12px; }
+  .kumo-editor .bn-editor { padding-left: 12px !important; padding-right: 12px !important; }
+}
+
+/* tldraw */
+
+.scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+
+/* エディタ内の埋め込み（DB・ボード・ページリンク）は通常のリンク色にしない */
+.kumo-editor [data-content-type="databaseEmbed"] a,
+.kumo-editor [data-content-type="boardEmbed"] a,
+.kumo-editor [data-content-type="pageLink"] a {
+  color: inherit;
+  text-decoration: none;
+}

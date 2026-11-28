@@ -1,0 +1,91 @@
+import type { Env } from "./env";
+import type { Access, User } from "../shared/types";
+import { ACCESS_RANK } from "../shared/types";
+
+interface ChainRow {
+  id: string;
+  parent_id: string | null;
+  restricted: number;
+  default_access: string;
+  created_by: string | null;
+  archived_at: number | null;
+}
+
+function decide(user: User, restrictedRow: ChainRow | undefined, perms: Map<string, Access>): Access {
+  if (user.role === "admin") return "full";
+  if (!restrictedRow) return "full"; // 権限を絞っていないページはワークスペース全員がフルアクセス
+  if (restrictedRow.created_by === user.id) return "full";
+  const p = perms.get(restrictedRow.id);
+  if (p) return p;
+  return (restrictedRow.default_access as Access) ?? "none";
+}
+
+/** 1ページの実効権限（祖先で最も近い restricted ページの設定を継承） */
+export async function getPageAccess(env: Env, user: User, pageId: string): Promise<{ access: Access; exists: boolean; archived: boolean }> {
+  const { results } = await env.DB.prepare(
+    `WITH RECURSIVE chain(id, parent_id, restricted, default_access, created_by, archived_at, depth) AS (
+       SELECT id, parent_id, restricted, default_access, created_by, archived_at, 0 FROM pages WHERE id = ?
+       UNION ALL
+       SELECT p.id, p.parent_id, p.restricted, p.default_access, p.created_by, p.archived_at, c.depth + 1
+       FROM pages p JOIN chain c ON p.id = c.parent_id WHERE c.depth < 64
+     ) SELECT * FROM chain ORDER BY depth`,
+  )
+    .bind(pageId)
+    .all<ChainRow>();
+  if (!results.length) return { access: "none", exists: false, archived: false };
+  const restrictedRow = results.find((r) => r.restricted);
+  const perms = new Map<string, Access>();
+  if (restrictedRow) {
+    const row = await env.DB.prepare("SELECT access FROM page_permissions WHERE page_id = ? AND email = ?")
+      .bind(restrictedRow.id, user.email)
+      .first<{ access: Access }>();
+    if (row) perms.set(restrictedRow.id, row.access);
+  }
+  return { access: decide(user, restrictedRow, perms), exists: true, archived: results[0].archived_at != null };
+}
+
+/** 含まれていないページは既定の権限を返す Map（権限を絞っていないページは全員フルアクセス） */
+class AccessMap extends Map<string, Access> {
+  constructor(private readonly fallback: Access) {
+    super();
+  }
+  override get(id: string): Access {
+    return super.get(id) ?? this.fallback;
+  }
+}
+
+/**
+ * 全ページの実効権限をまとめて計算（サイドバー・検索用）。
+ * 読み取り行数を抑えるため、管理者は計算せずフルアクセス、それ以外は「権限を絞ったページとその中のページ」だけを読む。
+ */
+export async function getAccessMap(env: Env, user: User): Promise<Map<string, Access>> {
+  if (user.role === "admin") return new AccessMap("full");
+  const [{ results: rows }, { results: permRows }] = await Promise.all([
+    env.DB.prepare(
+      `WITH RECURSIVE sub(id, parent_id, restricted, default_access, created_by, archived_at, depth) AS (
+         SELECT id, parent_id, restricted, default_access, created_by, archived_at, 0 FROM pages WHERE restricted = 1
+         UNION
+         SELECT p.id, p.parent_id, p.restricted, p.default_access, p.created_by, p.archived_at, s.depth + 1
+         FROM pages p JOIN sub s ON p.parent_id = s.id WHERE s.depth < 64
+       ) SELECT DISTINCT id, parent_id, restricted, default_access, created_by, archived_at FROM sub`,
+    ).all<ChainRow>(),
+    env.DB.prepare("SELECT page_id, access FROM page_permissions WHERE email = ?").bind(user.email).all<{ page_id: string; access: Access }>(),
+  ]);
+  if (!rows.length) return new AccessMap("full");
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const perms = new Map(permRows.map((p) => [p.page_id, p.access]));
+  const memo = new Map<string, ChainRow | null>();
+  const nearestRestricted = (id: string, depth = 0): ChainRow | null => {
+    if (memo.has(id)) return memo.get(id)!;
+    const r = byId.get(id);
+    let out: ChainRow | null = null;
+    if (r && depth < 64) out = r.restricted ? r : r.parent_id ? nearestRestricted(r.parent_id, depth + 1) : null;
+    memo.set(id, out);
+    return out;
+  };
+  const map = new AccessMap("full");
+  for (const r of rows) map.set(r.id, decide(user, nearestRestricted(r.id) ?? undefined, perms));
+  return map;
+}
+
+export const canAtLeast = (a: Access, min: Access) => ACCESS_RANK[a] >= ACCESS_RANK[min];
