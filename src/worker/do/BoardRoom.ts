@@ -8,9 +8,10 @@ import { BOARD_ELEMENTS, BOARD_FILES, boardText, type BoardElement, type BoardFi
 import { getPageAccess } from "../access";
 import { isSessionStillValid } from "../auth";
 import { canViewWithShareToken } from "../lib/share";
-import { now } from "../lib/util";
+import { newId, now } from "../lib/util";
 import { ftsUpsert } from "../lib/fts";
 import { convertTldrawRecords } from "../lib/tldraw-convert";
+import { withTrustedPresence, type PresenceUser } from "../lib/awareness";
 
 interface ConnState {
   user: User | null; // 公開リンク経由なら null
@@ -30,6 +31,24 @@ const TOUCH_INTERVAL = 60 * 1000;
 const CHUNK_BYTES = 1_000_000;
 /** 消してからこの期間が過ぎた要素はデータから取り除く（消した要素も中身ごと残るので、放っておくと増え続ける） */
 const PRUNE_DELETED_AFTER = 30 * 24 * 60 * 60 * 1000;
+/**
+ * 版の履歴。編集中は10分に1回まで自動で残し、開いた時点の状態も残す（中身が変わっていなければ残さない）。
+ * 中身は消していない要素と使っている画像の JSON を gzip して、board_ydoc と同じく分けて入れる
+ */
+const SNAPSHOT_INTERVAL = 10 * 60 * 1000;
+const MAX_AUTO_SNAPSHOTS = 50;
+const MAX_NAMED_SNAPSHOTS = 50;
+/** 公開リンクで見ている人のカーソルに出す名前 */
+const GUEST: PresenceUser = { id: "guest", name: "ゲスト", color: "#888", avatarUrl: null };
+
+async function gzip(text: string): Promise<Uint8Array> {
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function gunzip(bytes: Uint8Array): Promise<string> {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Response(stream).text();
+}
 
 function joinChunks(chunks: Uint8Array[]): Uint8Array {
   if (chunks.length === 1) return chunks[0];
@@ -59,6 +78,8 @@ export class BoardRoom extends YServer {
   private tablesReady = false;
   private lastEditor: string | null = null;
   private lastTouch = 0;
+  /** 前回の版から編集した人 */
+  private editors = new Set<string>();
 
   private get e(): Env {
     return (this as unknown as { env: Env }).env;
@@ -71,6 +92,10 @@ export class BoardRoom extends YServer {
     if (this.tablesReady) return;
     this.store.exec(`CREATE TABLE IF NOT EXISTS board_ydoc (id INTEGER PRIMARY KEY, state BLOB NOT NULL, updated_at INTEGER NOT NULL)`);
     this.store.exec(`CREATE TABLE IF NOT EXISTS board_meta (key TEXT PRIMARY KEY, value TEXT)`);
+    this.store.exec(`CREATE TABLE IF NOT EXISTS board_snapshots (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, name TEXT, by TEXT, size INTEGER, hash TEXT)`);
+    this.store.exec(
+      `CREATE TABLE IF NOT EXISTS board_snapshot_chunks (snapshot_id TEXT NOT NULL, seq INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY (snapshot_id, seq))`,
+    );
     this.tablesReady = true;
   }
   private getMeta(key: string): string | null {
@@ -89,6 +114,70 @@ export class BoardRoom extends YServer {
       Y.applyUpdate(this.document, joinChunks(rows.map((r) => new Uint8Array(r.state as ArrayBuffer))));
       this.pruneDeleted();
     } else this.migrateFromTldraw();
+    // 開いた時点の状態を版として残す（このあと誰かが大きく消しても、ここまでは戻せる）
+    try {
+      await this.snapshotIfChanged(true);
+    } catch (e) {
+      console.error("版の保存に失敗しました", e);
+    }
+  }
+
+  /** 版の中身（消していない要素と、それが使っている画像） */
+  private snapshotJson(): { json: string; count: number } {
+    const elements: BoardElement[] = [];
+    const fileIds = new Set<string>();
+    this.document.getMap<BoardElement>(BOARD_ELEMENTS).forEach((el) => {
+      if (!el || el.isDeleted) return;
+      elements.push(el);
+      if (typeof el.fileId === "string") fileIds.add(el.fileId);
+    });
+    const files: Record<string, BoardFile> = {};
+    const yFiles = this.document.getMap<BoardFile>(BOARD_FILES);
+    for (const id of fileIds) {
+      const f = yFiles.get(id);
+      if (f) files[id] = f;
+    }
+    return { json: JSON.stringify({ elements, files }), count: elements.length };
+  }
+
+  /** 前の自動保存から時間が経っていて、中身が変わっていれば版を残す（force: 時間の条件を見ない） */
+  private async snapshotIfChanged(force = false) {
+    this.ensureTables();
+    const last = this.store.exec("SELECT created_at, hash FROM board_snapshots WHERE name IS NULL ORDER BY created_at DESC LIMIT 1").toArray()[0];
+    if (!force && last && now() - (last.created_at as number) < SNAPSHOT_INTERVAL) return;
+    const { json, count } = this.snapshotJson();
+    if (last ? last.hash === hash(json) : count === 0) return;
+    await this.insertSnapshot(json, null, [...this.editors]);
+    this.editors.clear();
+  }
+
+  private async insertSnapshot(json: string, name: string | null, by: string[]): Promise<string> {
+    const id = newId();
+    const data = await gzip(json);
+    this.ctx.storage.transactionSync(() => {
+      this.store.exec(
+        "INSERT INTO board_snapshots (id, created_at, name, by, size, hash) VALUES (?, ?, ?, ?, ?, ?)",
+        id,
+        now(),
+        name,
+        JSON.stringify(by),
+        json.length,
+        hash(json),
+      );
+      for (let at = 0, seq = 0; at < data.byteLength; at += CHUNK_BYTES, seq++) {
+        this.store.exec("INSERT INTO board_snapshot_chunks (snapshot_id, seq, data) VALUES (?, ?, ?)", id, seq, data.slice(at, at + CHUNK_BYTES));
+      }
+      // 古い版を消す（自動と名前付きは別々に数える）
+      const old = [
+        ...this.store.exec("SELECT id FROM board_snapshots WHERE name IS NULL ORDER BY created_at DESC LIMIT -1 OFFSET ?", MAX_AUTO_SNAPSHOTS).toArray(),
+        ...this.store.exec("SELECT id FROM board_snapshots WHERE name IS NOT NULL ORDER BY created_at DESC LIMIT -1 OFFSET ?", MAX_NAMED_SNAPSHOTS).toArray(),
+      ].map((r) => r.id as string);
+      for (const oldId of old) {
+        this.store.exec("DELETE FROM board_snapshot_chunks WHERE snapshot_id = ?", oldId);
+        this.store.exec("DELETE FROM board_snapshots WHERE id = ?", oldId);
+      }
+    });
+    return id;
   }
 
   /** 消してから日数が経った要素を取り除く（誰もつないでいない読み込み直後に行う） */
@@ -159,6 +248,11 @@ export class BoardRoom extends YServer {
 
   async onSave() {
     this.persist();
+    try {
+      await this.snapshotIfChanged();
+    } catch (e) {
+      console.error("版の保存に失敗しました", e);
+    }
     await this.writeIndex();
   }
 
@@ -205,13 +299,19 @@ export class BoardRoom extends YServer {
   }
 
   handleMessage(conn: Connection, message: string | ArrayBuffer | ArrayBufferView) {
+    if (typeof message === "string") return super.handleMessage(conn, message as never);
     const s = conn.state as ConnState | null;
-    if (s?.user && typeof message !== "string" && !this.isReadOnly(conn)) {
-      // 0 = sync, 2 = update のときだけ「編集した」とみなす（カーソル移動などの awareness は除外）
-      const u8 = message instanceof ArrayBuffer ? new Uint8Array(message) : new Uint8Array(message.buffer, message.byteOffset, message.byteLength);
-      if (u8[0] === 0 && u8[1] === 2) this.lastEditor = s.user.id;
+    const u8 = message instanceof ArrayBuffer ? new Uint8Array(message) : new Uint8Array(message.buffer, message.byteOffset, message.byteLength);
+    // カーソル・選択の共有（awareness）は、名前・アイコンをサーバーが知っている本人の情報に差し替える
+    const user: PresenceUser = s?.user ? { id: s.user.id, name: s.user.name, color: s.user.color, avatarUrl: s.user.avatarUrl ?? null } : GUEST;
+    const msg = withTrustedPresence(u8, user);
+    if (!msg) return;
+    // 0 = sync, 2 = update のときだけ「編集した」とみなす（カーソル移動などの awareness は除外）
+    if (s?.user && !this.isReadOnly(conn) && msg[0] === 0 && msg[1] === 2) {
+      this.lastEditor = s.user.id;
+      this.editors.add(s.user.id);
     }
-    return super.handleMessage(conn, message as never);
+    return super.handleMessage(conn, msg as never);
   }
 
   private async scheduleRevalidate() {
@@ -240,9 +340,15 @@ export class BoardRoom extends YServer {
         conn.close(4001, "session revoked");
         continue;
       }
-      const { access } = await getPageAccess(this.e, s.user, this.name);
-      if (access === "none") conn.close(4003, "forbidden");
-      else if (access !== s.access) conn.setState({ ...s, access });
+      const { access, archived } = await getPageAccess(this.e, s.user, this.name);
+      // ゴミ箱のページは閲覧のみ（接続したときと同じ扱い）
+      const next: Access = archived && access !== "none" ? "view" : access;
+      if (next === "none") conn.close(4003, "forbidden");
+      else if (next !== s.access) {
+        conn.setState({ ...s, access: next });
+        // 画面にも伝える（伝えないと、編集できなくなった人の画面で編集できてしまい、その変更は保存されずに消える）
+        this.sendCustomMessage(conn, JSON.stringify({ kind: "access", access: next }));
+      }
     }
     if (any) await this.ctx.storage.setAlarm(Date.now() + REVALIDATE_MS);
   }
@@ -250,7 +356,39 @@ export class BoardRoom extends YServer {
   // ---- Worker からの内部 HTTP API ----
   async onRequest(req: Request): Promise<Response> {
     this.ensureTables();
-    const path = new URL(req.url).pathname;
+    const url = new URL(req.url);
+    const path = url.pathname;
+    // ---- 版の履歴（/api/pages/:id/versions から中継。戻すのは画面側で行い、元に戻すで取り消せるようにする） ----
+    if (path === "/versions" && req.method === "GET") {
+      const limit = Math.min(Number(url.searchParams.get("limit") ?? 50) || 50, 100);
+      const before = Number(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER) || Number.MAX_SAFE_INTEGER;
+      const rows = this.store
+        .exec("SELECT id, created_at, name, by FROM board_snapshots WHERE created_at < ? ORDER BY created_at DESC LIMIT ?", before, limit + 1)
+        .toArray();
+      const more = rows.length > limit;
+      const page = rows.slice(0, limit).map((r) => ({
+        id: r.id as string,
+        createdAt: r.created_at as number,
+        name: (r.name as string | null) ?? undefined,
+        by: JSON.parse((r.by as string) ?? "[]") as string[],
+      }));
+      return Response.json({ snapshots: page, nextCursor: more ? String(page[page.length - 1].createdAt) : undefined });
+    }
+    if (path === "/versions" && req.method === "POST") {
+      // 名前付きの版（戻す前の「復元前の自動保存」など）。中身はいまの状態
+      const raw = req.headers.get(H_USER);
+      const actor = raw ? (JSON.parse(raw) as User) : null;
+      const name = (url.searchParams.get("name") ?? "").slice(0, 100) || "名前なし";
+      const id = await this.insertSnapshot(this.snapshotJson().json, name, actor ? [actor.id] : []);
+      return Response.json({ id });
+    }
+    const m = path.match(/^\/versions\/([A-Za-z0-9]+)$/);
+    if (m && req.method === "GET") {
+      const chunks = this.store.exec("SELECT data FROM board_snapshot_chunks WHERE snapshot_id = ? ORDER BY seq", m[1]).toArray();
+      if (!chunks.length) return Response.json({ error: "not found" }, { status: 404 });
+      const json = await gunzip(joinChunks(chunks.map((r) => new Uint8Array(r.data as ArrayBuffer))));
+      return new Response(json, { headers: { "content-type": "application/json" } });
+    }
     if (path === "/state" && req.method === "GET") {
       return new Response(Y.encodeStateAsUpdate(this.document), { headers: { "content-type": "application/octet-stream" } });
     }

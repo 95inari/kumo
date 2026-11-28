@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as Y from "yjs";
 import YProvider from "y-partyserver/provider";
+import { useQueryClient } from "@tanstack/react-query";
+import { History } from "lucide-react";
 import { Excalidraw, MainMenu } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import "@excalidraw/excalidraw/index.css";
 import "./board.css";
 import { useApp } from "../lib/app";
-import { Spinner } from "../components/ui";
+import { Spinner, toast } from "../components/ui";
 import { bindBoard, boardInitialData, type BoardSync } from "./sync";
 import { watchConnection, type NetState, type NetStatus, type NetWatch } from "./connection";
 import { BoardOverlay } from "./ui/BoardOverlay";
 import { ConnectionBanner } from "./ui/ConnectionBanner";
+import { BoardHistory } from "./ui/BoardHistory";
 
 // フォントは Kumo から配信する（外部の CDN に頼らない）
 (window as unknown as { EXCALIDRAW_ASSET_PATH?: string }).EXCALIDRAW_ASSET_PATH = `${location.origin}/excalidraw/`;
@@ -36,7 +39,14 @@ export default function BoardEditor({
   onStatus?: (s: NetStatus) => void;
 }) {
   const { me, theme } = useApp();
-  const ro = !!readOnly || !!publicToken;
+  const queryClient = useQueryClient();
+  /** 開いている間にサーバーから伝えられた権限（ページの情報を読み直すまでの間、こちらを使う） */
+  const [accessNow, setAccessNow] = useState<"view" | "edit" | null>(null);
+  useEffect(() => setAccessNow(null), [pageId, readOnly]);
+  const ro = !!publicToken || (accessNow ? accessNow === "view" : !!readOnly);
+  /** 増やすとサーバーの内容で開き直す */
+  const [generation, setGeneration] = useState(0);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [conn, setConn] = useState<{ doc: Y.Doc; provider: YProvider; synced: boolean; failed: boolean } | null>(null);
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const [net, setNet] = useState<NetState | null>(null);
@@ -66,6 +76,26 @@ export default function BoardEditor({
       setConn({ doc, provider, synced: true, failed: false });
     };
     provider.on("synced", markSynced);
+    // 開いている間に権限が変わったら、サーバーが知らせてくる
+    const onServerMessage = (raw: string) => {
+      let msg: { kind?: string; access?: string } | null = null;
+      try {
+        msg = JSON.parse(raw);
+      } catch {
+        return;
+      }
+      if (msg?.kind !== "access") return;
+      const canEdit = msg.access === "edit" || msg.access === "full";
+      setAccessNow(canEdit ? "edit" : "view");
+      void queryClient.invalidateQueries({ queryKey: ["page", pageId] });
+      if (canEdit) toast("このボードを編集できるようになりました");
+      else {
+        toast("編集の権限がなくなったため、閲覧のみに切り替えました");
+        // 権限が変わってから届くまでの間の変更はサーバーで捨てられているので、サーバーの内容で開き直す
+        setGeneration((g) => g + 1);
+      }
+    };
+    provider.on("custom-message", onServerMessage);
     const timer = setTimeout(() => {
       if (!done) setConn({ doc, provider, synced: false, failed: true });
     }, 15000);
@@ -74,10 +104,13 @@ export default function BoardEditor({
       clearTimeout(timer);
       // 裏でつないだままにしたとき、あとから届いた「同期できた」で前のボードに切り替わらないように外す
       provider.off("synced", markSynced);
+      provider.off("custom-message", onServerMessage);
       watchRef.current = null;
-      watch.release();
+      // アップロード中の画像は、終わって Yjs に書き込まれるまで接続を残す
+      watch.release(syncRef.current?.uploadsSettled());
     };
-  }, [pageId, publicToken]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageId, publicToken, generation]);
 
   // ページ上部の接続表示（ドキュメントと同じ）
   const status = net?.status;
@@ -139,6 +172,11 @@ export default function BoardEditor({
           }}
         >
           <MainMenu>
+            {!ro && !locked && (
+              <MainMenu.Item icon={<History size={16} strokeWidth={1.75} />} onSelect={() => setHistoryOpen(true)}>
+                版の履歴…
+              </MainMenu.Item>
+            )}
             <MainMenu.DefaultItems.SaveAsImage />
             <MainMenu.DefaultItems.ChangeCanvasBackground />
             <MainMenu.DefaultItems.Help />
@@ -146,6 +184,7 @@ export default function BoardEditor({
         </Excalidraw>
       )}
       {ready && !ro && !locked && <BoardOverlay api={api!} embedded={!!embedded} containerRef={containerRef} />}
+      {ready && !ro && !locked && <BoardHistory api={api!} pageId={pageId} open={historyOpen} onClose={() => setHistoryOpen(false)} />}
       {conn?.synced && net && <ConnectionBanner net={net} isPublic={!!publicToken} onReconnect={() => watchRef.current?.reconnect()} />}
       {!conn?.synced && (
         <div className="absolute inset-0 flex items-center justify-center text-faint gap-2 text-sm">

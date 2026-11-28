@@ -606,7 +606,7 @@ pageRoutes.post("/notifications", async (c) => {
   return c.json({ ok: true });
 });
 
-// ---------- バージョン履歴（DocRoom へ中継） ----------
+// ---------- バージョン履歴（ドキュメントは DocRoom、ボードは BoardRoom へ中継） ----------
 pageRoutes.all("/pages/:id/versions/*", versionsProxy);
 pageRoutes.all("/pages/:id/versions", versionsProxy);
 
@@ -616,12 +616,12 @@ async function versionsProxy(c: import("hono").Context<AppEnv>) {
   const needsEdit = c.req.method !== "GET";
   const r = await requirePage(c.env, user, id, needsEdit ? "edit" : "view");
   if ("error" in r) return c.json({ error: r.error }, 403);
-  if (r.row.type !== "doc") return c.json({ error: "not a document" }, 400);
+  if (r.row.type !== "doc" && r.row.type !== "board") return c.json({ error: "not a document" }, 400);
   const url = new URL(c.req.url);
   const sub = url.pathname.replace(`/api/pages/${id}`, "");
   // パストラバーサル（%2e%2e など）で内部APIに届かないよう、許可する形だけ通す
   if (!/^\/versions(\/[A-Za-z0-9]+(\/restore)?)?$/.test(sub)) return c.json({ error: "not_found" }, 404);
-  const stub = await docStub(c.env, id);
+  const stub = r.row.type === "board" ? await boardStub(c.env, id) : await docStub(c.env, id);
   const res = await stub.fetch(`https://do${sub}${url.search}`, {
     method: c.req.method,
     headers: { [H_USER]: headerJson(user), "content-type": c.req.header("content-type") ?? "application/octet-stream" },

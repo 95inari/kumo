@@ -22,8 +22,11 @@ export interface NetWatch {
   get(): NetState;
   /** 切られたあと（別のタブでログインし直したあとなど）につなぎ直す */
   reconnect(): void;
-  /** 画面を離れる。未送信の変更があれば、送り終わるまで裏でつないだままにしてから片付ける */
-  release(): void;
+  /**
+   * 画面を離れる。未送信の変更があれば、送り終わるまで裏でつないだままにしてから片付ける。
+   * wait: 終わるまで待つ処理（アップロード中の画像など。終わると Yjs に書き込まれる）
+   */
+  release(wait?: Promise<unknown>): void;
 }
 
 /** BoardRoom / DocRoom が接続を切るときのコード */
@@ -31,18 +34,24 @@ const CLOSE_REASON: Record<number, CloseReason> = { 4001: "session", 4003: "forb
 
 /** 見張っている接続（裏でつないだままのものも含む）。タブを閉じる前に、未送信の変更があれば確認を出す */
 const watching = new Set<NetWatch>();
+/** ほかに「まだ保存できていないもの」（アップロード中の画像など） */
+const holds = new Set<string>();
 let unloadHooked = false;
 function hookUnload() {
   if (unloadHooked) return;
   unloadHooked = true;
   window.addEventListener("beforeunload", (e) => {
-    for (const w of watching) {
-      if (!w.get().unsent) continue;
-      e.preventDefault();
-      e.returnValue = "";
-      return;
-    }
+    if (!holds.size && ![...watching].some((w) => w.get().unsent)) return;
+    e.preventDefault();
+    e.returnValue = "";
   });
+}
+
+/** まだ保存できていないものがある間（on: true）、タブを閉じる前に確認を出す */
+export function holdUnload(key: string, on: boolean) {
+  hookUnload();
+  if (on) holds.add(key);
+  else holds.delete(key);
 }
 
 export function watchConnection(provider: YProvider, doc: Y.Doc, onChange: (s: NetState) => void): NetWatch {
@@ -50,6 +59,8 @@ export function watchConnection(provider: YProvider, doc: Y.Doc, onChange: (s: N
   let state: NetState = { status: provider.wsconnected ? "connected" : "connecting", unsent: false, closed: null };
   let released = false;
   let disposed = false;
+  /** 画面を離れたあとに待っている処理の数 */
+  let waiting = 0;
 
   const dispose = () => {
     if (disposed) return;
@@ -62,13 +73,16 @@ export function watchConnection(provider: YProvider, doc: Y.Doc, onChange: (s: N
     provider.destroy();
     doc.destroy();
   };
+  // 画面を離れたあと、待っている処理も未送信の変更もなくなったら片付ける（最後の送信が出ていくまで少し待つ）
+  const disposeWhenDone = () => {
+    if (released && !waiting && !state.unsent) setTimeout(dispose, 1000);
+  };
   const set = (patch: Partial<NetState>) => {
     const next = { ...state, ...patch };
     if (next.status === state.status && next.unsent === state.unsent && next.closed === state.closed) return;
     state = next;
     if (!released) onChange(state);
-    // 画面を離れたあとに送り終わったら片付ける（最後の送信が出ていくまで少し待つ）
-    else if (!state.unsent) setTimeout(dispose, 1000);
+    else disposeWhenDone();
   };
 
   const onStatus = ({ status }: { status: NetStatus }) => set({ status });
@@ -97,9 +111,16 @@ export function watchConnection(provider: YProvider, doc: Y.Doc, onChange: (s: N
       set({ closed: null, status: "connecting" });
       void provider.connect();
     },
-    release() {
+    release(wait) {
       released = true;
-      if (!state.unsent) return dispose();
+      if (wait) {
+        waiting++;
+        void wait.finally(() => {
+          waiting--;
+          disposeWhenDone();
+        });
+      }
+      if (!state.unsent && !waiting) return dispose();
       // 裏でつないでいる間は、自分のカーソルなどを他の人の画面に出さない
       provider.awareness.setLocalState(null);
     },

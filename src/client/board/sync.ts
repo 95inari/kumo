@@ -5,7 +5,8 @@ import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { AppState, BinaryFileData, BinaryFiles, Collaborator, ExcalidrawImperativeAPI, SocketId } from "@excalidraw/excalidraw/types";
 import type { RemoteExcalidrawElement } from "@excalidraw/excalidraw/data/reconcile";
 import { BOARD_ELEMENTS, BOARD_FILES, type BoardFile } from "../../shared/board";
-import { uploadFile } from "../lib/api";
+import { toast } from "../components/ui";
+import { holdUnload } from "./connection";
 
 /**
  * Excalidraw と Yjs の橋渡し。
@@ -30,7 +31,7 @@ const sig = (el: { version: number; versionNonce?: number }) => `${el.version}:$
  * Y.Map の並びは作成順なので、そのまま Excalidraw に渡すと並びに合わせて index が振り直され、
  * 「最前面へ／最背面へ」で変えた順番が開き直すたびに元に戻る（しかも振り直した順番が全員分に保存される）
  */
-function byZOrder<T extends { id: string; index?: string | null }>(els: T[]): T[] {
+export function byZOrder<T extends { id: string; index?: string | null }>(els: T[]): T[] {
   return els.sort((a, b) => {
     if (a.index && b.index) return a.index < b.index ? -1 : a.index > b.index ? 1 : a.id < b.id ? -1 : 1;
     return a.index ? -1 : b.index ? 1 : 0;
@@ -53,7 +54,38 @@ interface PeerState {
 export interface BoardSync {
   onLocalChange(elements: readonly ExcalidrawElement[], appState: AppState, files: BinaryFiles): void;
   setPointer(pointer: { x: number; y: number }, button: "up" | "down"): void;
+  /** アップロード中の画像がすべて終わるまで待つ（画面を離れるときに、終わるまで接続を残すため） */
+  uploadsSettled(): Promise<void>;
   destroy(): void;
+}
+
+/** 画像のアップロードをやり直すまでの時間（失敗した回数ごと）。最後まで失敗したらあきらめる */
+const UPLOAD_RETRY = [5_000, 15_000, 60_000, 180_000, 300_000];
+
+class UploadError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** 画像を R2 にアップロードして URL を返す（ログイン切れでもログイン画面に飛ばさない。編集中の内容を失わないため） */
+async function uploadImage(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch("/api/files", { method: "POST", body: form, credentials: "same-origin" });
+  if (!res.ok) {
+    let msg = res.statusText;
+    try {
+      msg = ((await res.json()) as { error?: string }).error ?? msg;
+    } catch {
+      /* 本文が JSON でない */
+    }
+    throw new UploadError(res.status, msg);
+  }
+  return ((await res.json()) as { url: string }).url;
 }
 
 /** Excalidraw の initialData（Yjs の中身をそのまま最初の画面に） */
@@ -135,23 +167,74 @@ export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YP
   };
 
   const uploading = new Set<string>();
+  /** アップロードに失敗した画像と、次にやり直す時刻（あきらめたものは Infinity） */
+  const failed = new Map<string, { count: number; nextAt: number }>();
+  const inflight = new Set<Promise<void>>();
+  let retryTimer = 0;
+  let destroyed = false;
+  const holdKey = (id: string) => `board-upload:${doc.guid}:${id}`;
+
+  const scheduleRetry = () => {
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = 0;
+    if (destroyed) return;
+    const next = Math.min(...[...failed.values()].map((f) => f.nextAt));
+    if (!Number.isFinite(next)) return;
+    retryTimer = window.setTimeout(() => {
+      retryTimer = 0;
+      uploadNewFiles(api.getFiles());
+    }, Math.max(0, next - Date.now()));
+  };
+
   const uploadNewFiles = (files: BinaryFiles) => {
-    if (opts.readOnly) return;
+    if (opts.readOnly || destroyed) return;
+    const t = Date.now();
     for (const f of Object.values(files)) {
       if (!f || yFiles.has(f.id) || uploading.has(f.id) || !f.dataURL.startsWith("data:")) continue;
+      // 失敗した画像は決めた時刻まで待ってからやり直す（以前は操作するたびに送り直していた）
+      const retried = failed.get(f.id);
+      if (retried && t < retried.nextAt) continue;
       uploading.add(f.id);
-      void (async () => {
+      // 終わるまでは、タブを閉じる前に確認を出す（閉じると画像が消える）
+      holdUnload(holdKey(f.id), true);
+      const job = (async () => {
         try {
           const blob = await (await fetch(f.dataURL)).blob();
           const ext = (f.mimeType.split("/")[1] ?? "png").replace("svg+xml", "svg");
-          const r = await uploadFile(new File([blob], `board-${f.id}.${ext}`, { type: f.mimeType }));
-          doc.transact(() => yFiles.set(f.id, { id: f.id, mimeType: f.mimeType, url: r.url, created: f.created ?? Date.now() }), LOCAL);
+          const url = await uploadImage(new File([blob], `board-${f.id}.${ext}`, { type: f.mimeType }));
+          doc.transact(() => yFiles.set(f.id, { id: f.id, mimeType: f.mimeType, url, created: f.created ?? Date.now() }), LOCAL);
+          failed.delete(f.id);
+          holdUnload(holdKey(f.id), false);
+          if (retried) toast("画像をアップロードしました");
         } catch (e) {
           console.warn("画像のアップロードに失敗しました", e);
+          const count = (retried?.count ?? 0) + 1;
+          const status = e instanceof UploadError ? e.status : 0;
+          // 大きすぎる・形式が違う・アクセスを止められているなど、やり直しても通らないもの（ログイン切れはやり直す）
+          const permanent = status >= 400 && status < 500 && ![401, 408, 429].includes(status);
+          if (destroyed || permanent || count > UPLOAD_RETRY.length) {
+            failed.set(f.id, { count, nextAt: Infinity });
+            holdUnload(holdKey(f.id), false);
+            const why = permanent && e instanceof Error && e.message ? `（${e.message}）` : "";
+            toast(`画像をアップロードできませんでした${why}。この画像はほかの人には表示されず、再読み込みすると消えます。`, "error");
+          } else {
+            failed.set(f.id, { count, nextAt: Date.now() + UPLOAD_RETRY[count - 1] });
+            if (count === 1) {
+              toast(
+                status === 401
+                  ? "ログインが切れているため画像をアップロードできません。別のタブでログインし直すと、自動でやり直します。"
+                  : "画像をアップロードできませんでした。自動でやり直します（このタブは閉じないでください）。",
+                "error",
+              );
+            }
+          }
         } finally {
           uploading.delete(f.id);
+          scheduleRetry();
         }
       })();
+      inflight.add(job);
+      void job.finally(() => inflight.delete(job));
     }
   };
 
@@ -231,13 +314,20 @@ export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YP
         if (pendingPointer) awareness.setLocalStateField("pointer", pendingPointer);
       }, 60);
     },
+    uploadsSettled() {
+      return Promise.allSettled([...inflight]).then(() => undefined);
+    },
     destroy() {
+      destroyed = true;
       if (readyTimer) clearTimeout(readyTimer);
       if (timer) {
         clearTimeout(timer);
         flush();
       }
       if (pointerTimer) clearTimeout(pointerTimer);
+      // やり直し待ちの画像は、もうやり直せないので確認の対象から外す（アップロード中のものは終わったときに外れる）
+      if (retryTimer) clearTimeout(retryTimer);
+      for (const id of failed.keys()) if (!uploading.has(id)) holdUnload(holdKey(id), false);
       yElements.unobserve(onElements);
       yFiles.unobserve(onFiles);
       awareness.off("change", onAwarenessChange);
