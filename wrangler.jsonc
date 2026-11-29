@@ -21,6 +21,7 @@
     {
       "binding": "DB",
       "database_name": "kumo-db",
+      // Deploy ボタンや scripts/setup-cloudflare.sh が、作成した D1 の ID をここに書き込みます
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }

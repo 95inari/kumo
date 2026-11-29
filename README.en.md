@@ -1,0 +1,161 @@
+# Kumo — a Notion + Miro style workspace for Cloudflare
+
+[日本語](README.md) | English
+
+Kumo is a team workspace that combines a block editor (like Notion) and a whiteboard (like Miro), running entirely on Cloudflare Workers. You deploy it to your own Cloudflare account, and small teams can stay within the free tier.
+
+> **Note:** The user interface is currently available in Japanese only.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/95inari/kumo)
+
+![A document with a teammate's live cursor and an embedded timeline](docs/images/screenshot-doc.png)
+
+| Board (Excalidraw with the node palette) | Database (kanban) |
+|---|---|
+| ![Board](docs/images/screenshot-board.png) | ![Database](docs/images/screenshot-database.png) |
+
+## Features
+
+| Area | Features |
+|---|---|
+| Sign-in | Google sign-in / invite-only access for email addresses registered by an admin / allow whole domains / removing a user signs them out immediately |
+| Pages | Nested page tree (drag to reorder and nest) / icons and covers / favorites / recently viewed / duplicate (with subpages) / move / trash (restore, delete permanently) / templates / full-width layout / dark mode / mobile layout |
+| Documents | Slash menu; headings, lists, to-dos, toggles, code, tables, quotes, images, video, files; callouts; table of contents; subpages; page links; embedded boards and databases; @mentions (users and pages); Markdown import and export |
+| Collaboration | Real-time co-editing (Yjs), live cursors, who's viewing, comments (threads, replies, resolve), page history (automatic snapshots, named versions, compare, restore) |
+| Boards | Infinite canvas powered by Excalidraw (MIT): shapes, arrows, freehand, text, images, frames, and sticky notes ("メモ" in the palette); real-time co-editing with cursors; embed boards in documents |
+| Databases | Table / board (kanban) / list / gallery / calendar views; properties such as select, status, date, person, file, relation, rollup, and formula; filters, sorting, and grouping |
+| Search and notifications | Full-text search (document text and text on boards, with Japanese substring matching) / backlinks / inbox (mentions, comments, shares) |
+| Permissions and sharing | Per-page access (everyone, or per user: full, edit, view, none; inherited by subpages) / public web links (view-only, no sign-in) |
+| Import | Import a Notion export ("Markdown & CSV" ZIP) with page hierarchy, content, databases, and images |
+
+### For game development
+
+- **Game project template:** one click creates milestones, tasks, sprints, bugs, assets, characters, scenarios, a GDD, and an idea board, filled with sample data.
+- **Timeline (Gantt) view:** drag bars to reschedule or resize them, ◆ marks milestones, and a "prerequisite" relation draws dependency arrows.
+- **My tasks:** your assigned tasks grouped by overdue / today / tomorrow / this week / later, with a daily due-date reminder in the inbox at 8:00 JST.
+- **Scripts (scenarios):** `/セリフ` (line), `/ト書き` (stage direction), and `/選択肢` (choice) blocks. Enter starts the next line and Tab switches the speaker.
+- **Branching flow:** a flow view of the scenario database, where "next scene" relations and choice blocks become arrows.
+- **Script export:** CSV and JSON for spreadsheets and game engines, plus per-speaker scripts for voice recording.
+- **Embeds:** paste a link to Google Docs, Sheets, Slides, Forms, Drive, YouTube, Figma, or Miro to embed it.
+- **Flow diagrams (nodes):** a node palette on boards (function, process, branch, state, start/end, input, data, UI, event, note), quick "add the next node" with an arrow, one-click arrow labels (yes/no, success/failure), auto-layout, and templates (core loop, state machine, screen flow, system map, feature breakdown, quest flow).
+
+### Admin: access log and blocking
+
+The admin page lists sign-ins, sign-outs, attempts by unregistered accounts, failures, and blocked requests, with time, user, location (country and city), IP, network, and device. Admins can see active devices, sign them out, and block IPs (including ranges such as `203.0.113.0/24`), devices, or countries, with an optional expiry. Sign-ins from a new country and attempts by unregistered accounts are reported to admins' inboxes. This uses request metadata that Cloudflare provides for free and stores events in D1, so it adds no cost. The log is deleted after 90 days.
+
+## Import from Notion
+
+1. In Notion, export a page (or the whole workspace from Settings → General → Export all workspace content).
+2. Choose **Markdown & CSV**, and turn on "Include subpages" and "Create folders for subpages".
+3. In Kumo, drop the downloaded ZIP onto 「📥 Notion から取り込む」 (Import from Notion) on the home page, review the contents, and import.
+
+The ZIP is unpacked and converted in your browser, and only the resulting pages and images are sent to the server, so this works on the Workers Free plan. For databases (CSV), Kumo infers column types (status, select, date, number, checkbox, URL, email, person) and creates table, board, and calendar views. Notion's Markdown export does not include page icons and covers, comments, page history, or sharing settings, so those are not imported. Relation, rollup, formula, and similar columns become text.
+
+## Architecture
+
+```
+Browser (React + Vite)
+  ├─ /api/*                  → Worker (Hono) → D1 (pages, users, databases) / R2 (images, files)
+  ├─ /parties/doc-room/:id   → DocRoom DO (Yjs: content, comments, and history in the DO's SQLite)
+  ├─ /parties/board-room/:id → BoardRoom DO (Excalidraw elements synced with Yjs, in the DO's SQLite)
+  └─ /parties/workspace-hub  → WorkspaceHub DO (real-time page updates, presence, notifications)
+```
+
+- `src/worker/` … API, authentication, Durable Objects
+- `src/client/` … UI (`editor/` documents, `board/` boards, `database/` databases)
+- `migrations/` … D1 schema
+
+## Run locally
+
+Requires Node.js 22 or later.
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars        # first admin and other settings (default: admin@example.com)
+npm run db:migrate:local
+npm run dev                           # http://localhost:5173
+```
+
+To sign in without Google, remove the `#` from `# DEV_LOGIN=true` in `.dev.vars`. The sign-in page then shows a **developer login** that signs you in as any allowed email address. It only works on localhost.
+
+To try several users, sign in as `admin@example.com`, register another address (such as `hanako@example.com`) under 「ユーザー管理」 (user management) in the sidebar, and sign in with it in another browser or a private window.
+
+## Deploy to Cloudflare
+
+You can deploy with the Deploy button or with a setup script. Either way, finish by [setting up Google sign-in](#set-up-google-sign-in).
+
+If your account has never used R2, first open **Storage & databases → R2** in the Cloudflare dashboard and add an R2 subscription. R2 has a free tier.
+
+### With the Deploy button
+
+1. Click **Deploy to Cloudflare** above, sign in to Cloudflare, and connect GitHub (or GitLab).
+2. Check the names of the Worker, the D1 database, and the R2 bucket (the defaults are fine). A copy of this repository is created in your account, and D1, R2, and Durable Objects are set up automatically.
+3. Enter the secrets:
+   - `BOOTSTRAP_ADMIN_EMAILS` … your Google address, which becomes the first admin
+   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` … if you don't have them yet, enter placeholder text (such as `later`) and replace it once you know your URL
+4. After the deploy, set up Google sign-in for the URL shown (`https://kumo.<your-subdomain>.workers.dev`), and replace the client ID and secret under the Worker's **Settings → Variables and Secrets** in the dashboard.
+
+Pushing to the created repository deploys again automatically, and D1 migrations are applied inside `npm run deploy`.
+
+### With the setup script
+
+```bash
+bash scripts/setup-cloudflare.sh
+```
+
+The script walks through Cloudflare sign-in, creating D1 and R2 (in `apac`), build, migrations, deploy, and secrets. The `https://kumo.<your-subdomain>.workers.dev` URL shown at the end is your app. For later updates, run `npm run deploy`.
+
+### Set up Google sign-in
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/apis/credentials), choose "Create credentials" → "OAuth client ID".
+2. Application type: **Web application**.
+3. Add these authorized redirect URIs:
+   - `https://kumo.<your-subdomain>.workers.dev/auth/google/callback` (production)
+   - `http://localhost:5173/auth/google/callback` (to try Google sign-in locally)
+4. Set the client ID and secret. If you used the Deploy button, replace them in the dashboard as described above.
+
+```bash
+npx wrangler secret put GOOGLE_CLIENT_ID
+npx wrangler secret put GOOGLE_CLIENT_SECRET
+npx wrangler secret put BOOTSTRAP_ADMIN_EMAILS   # Google address of the first admin
+```
+
+For a custom domain, set `APP_URL` in `wrangler.jsonc` and register the redirect URI with that domain.
+
+### Troubleshooting
+
+- **`redirect_uri_mismatch` on Google sign-in** … make sure the redirect URI in the Google Cloud Console exactly matches `https://<your URL>/auth/google/callback`. Changes can take a few minutes to a few hours to apply.
+- **The Google consent screen is in "Testing"** … add each person both as a test user in Google and in Kumo's user management.
+- **`wrangler` suddenly says "Not logged in"** … running wrangler in your home folder creates `~/.wrangler`, which wrangler then treats as its login location. Run wrangler in the project folder, and if `~/.wrangler` appears (with only caches and logs inside), rename it.
+
+### Environment variables and secrets
+
+| Name | Type | Description |
+|---|---|---|
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | secret | Google OAuth client |
+| `BOOTSTRAP_ADMIN_EMAILS` | secret | First admins (comma-separated). They can't be removed from the UI |
+| `APP_URL` | vars | Production URL when you use a custom domain (empty: the request's origin) |
+| `ALLOWED_DOMAINS` | vars | Google accounts in these domains can join as members without being registered (optional) |
+| `DEV_LOGIN` | `.dev.vars` only | `true` enables the developer login (localhost only; never set it in production) |
+
+## Cost
+
+Small teams can run Kumo within the Workers Free plan (D1, R2, and SQLite-backed Durable Objects all have free tiers). Durable Objects are billed for duration while clients are connected, so consider Workers Paid (from $5/month) as usage grows.
+
+## Known limitations
+
+- No multi-column layout blocks (BlockNote's extension is GPL or commercially licensed)
+- Comments are stored in the Yjs document, so view-only users can't comment
+- Uploaded files are served from unguessable URLs (anyone with the URL can view them)
+- Databases: one-way relations only / month view only for calendars / grouping only in the board view (no summary row in tables) / single-level AND/OR filters
+- Synced blocks, Notion AI, and external API integrations are out of scope
+
+## Support
+
+Kumo is developed by one person. If it helps you, please consider supporting it through [GitHub Sponsors](https://github.com/sponsors/95inari); it keeps development going. Tiers and perks are listed on the Sponsors page.
+
+Bug reports and feature requests are welcome in [Issues](https://github.com/95inari/kumo/issues).
+
+## License
+
+[MIT](LICENSE)

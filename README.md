@@ -1,6 +1,16 @@
 # Kumo — Notion + Miro 風ワークスペース（Cloudflare 版）
 
-ブロックエディタ（Notion 風）とホワイトボード（Miro 風）を、Cloudflare Workers だけで動かすチーム向けアプリです。
+日本語 | [English](README.en.md)
+
+ブロックエディタ（Notion 風）とホワイトボード（Miro 風）を、Cloudflare Workers だけで動かすチーム向けアプリです。自分の Cloudflare アカウントに立てて使います。少人数なら無料枠のままで動きます。
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/95inari/kumo)
+
+![ドキュメント（ほかの人のカーソルと、埋め込んだタイムライン）](docs/images/screenshot-doc.png)
+
+| ボード（Excalidraw とノードパレット） | データベース（カンバン） |
+|---|---|
+| ![ボード](docs/images/screenshot-board.png) | ![データベース](docs/images/screenshot-database.png) |
 
 ## できること
 
@@ -94,7 +104,7 @@ npm run db:migrate:local
 npm run dev                           # http://localhost:5173
 ```
 
-`.dev.vars` の `DEV_LOGIN=true` のとき、ログイン画面に **開発用ログイン**（Google なしで、許可済みのメールアドレスとしてログイン）が出ます。localhost でしか有効になりません。
+`.dev.vars` の `# DEV_LOGIN=true` の `#` を外すと、ログイン画面に **開発用ログイン**（Google なしで、許可済みのメールアドレスとしてログイン）が出ます。localhost でしか有効になりません。
 
 ### 複数ユーザーで試す（ローカル）
 
@@ -104,7 +114,7 @@ npm run dev                           # http://localhost:5173
 
 ローカルのデータを消して最初からやり直すときは、開発サーバーを止めて `.wrangler/state` を削除し、`npm run db:migrate:local` を実行します。
 
-自動テスト（開発サーバー起動中に実行。ログイン許可・同時編集・検索・履歴・権限・移動/複製/テンプレート・バックリンク・通知・データベース・ユーザー削除を確認）:
+自動テスト（開発用ログインを有効にして、開発サーバー起動中に実行。ログイン許可・同時編集・検索・履歴・権限・移動/複製/テンプレート・バックリンク・通知・データベース・ユーザー削除を確認）:
 
 ```bash
 npm run test:multi
@@ -112,7 +122,22 @@ npm run test:multi
 
 ## Cloudflare にデプロイする
 
-### 1. 一括セットアップ
+やり方は「Deploy ボタン」と「コマンド」の2通りです。どちらの場合も、最後に [Google ログインの設定](#google-ログインの設定) をします。
+
+R2 を初めて使うアカウントでは、先に Cloudflare のダッシュボードの **Storage & databases → R2** で、利用開始の手続き（R2 のサブスクリプションの追加）を済ませてください。R2 には無料枠があります。
+
+### Deploy ボタンで（かんたん）
+
+1. この README の上にある **Deploy to Cloudflare** ボタンを押し、Cloudflare にログインして GitHub（または GitLab）とつなぐ
+2. Worker・D1・R2 の名前を確認する（そのままで OK）。あなたのアカウントにこのリポジトリのコピーが作られ、D1・R2・Durable Objects も自動で用意されます
+3. シークレットを入力する
+   - `BOOTSTRAP_ADMIN_EMAILS` … 最初の管理者にする自分の Google アドレス
+   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` … まだなければ仮の文字（例: `later`）で進めて OK。URL が決まってから差し替えます
+4. デプロイが終わったら、表示された URL（`https://kumo.<サブドメイン>.workers.dev`）に合わせて Google ログインを設定する。クライアント ID とシークレットは、ダッシュボードの Worker の **Settings → Variables and Secrets** で差し替える
+
+作られたリポジトリに push すると、自動でデプロイし直されます（D1 のマイグレーションも `npm run deploy` の中で適用されます）。
+
+### コマンドで一括セットアップ
 
 ```bash
 bash scripts/setup-cloudflare.sh
@@ -122,14 +147,14 @@ Cloudflare へのログイン → D1 と R2 の作成（東京寄りの `apac`�
 
 2 回目以降の更新は `npm run deploy` だけで OK です。
 
-### 2. Google ログインの設定
+### Google ログインの設定
 
 1. [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → 「認証情報を作成」→「OAuth クライアント ID」
 2. アプリケーションの種類: **ウェブ アプリケーション**
 3. 承認済みのリダイレクト URI に追加
    - `https://kumo.<サブドメイン>.workers.dev/auth/google/callback`（本番）
    - `http://localhost:5173/auth/google/callback`（ローカルでも Google ログインを試す場合）
-4. 表示されたクライアント ID / シークレットを設定
+4. 表示されたクライアント ID / シークレットを設定（Deploy ボタンで立てた場合は、上のとおりダッシュボードで差し替え）
 
 ```bash
 npx wrangler secret put GOOGLE_CLIENT_ID
@@ -139,7 +164,7 @@ npx wrangler secret put BOOTSTRAP_ADMIN_EMAILS   # 最初の管理者の Google 
 
 独自ドメインを使う場合は `wrangler.jsonc` の `APP_URL` を設定し、リダイレクト URI もそのドメインで登録してください。
 
-### 3. ボード
+### ボード
 
 ボードは [Excalidraw](https://github.com/excalidraw/excalidraw)（MIT ライセンス）なので、ライセンスキーや費用は不要です。
 フォントは Kumo から配信します（ビルド時に `/excalidraw/fonts/` へコピー。外部の CDN は使いません）。
@@ -173,6 +198,12 @@ Durable Objects は接続中のあいだ稼働時間が課金対象になるた�
 - アップロードしたファイルは推測できない URL で配信します（URL を知っていれば閲覧可能）
 - データベース: リレーションは片方向のみ / カレンダーは月表示のみ / グループ分けはボード表示のみ（テーブルの集計行なし）/ フィルターは1段の AND・OR のみ
 - 同期ブロック、Notion AI、外部 API 連携は対象外
+
+## 支援する
+
+Kumo は個人で開発しています。役に立ったら [GitHub Sponsors](https://github.com/sponsors/95inari) で応援してもらえると、開発を続ける力になります。支援の金額や特典は Sponsors のページに載せています。
+
+不具合の報告や要望は [Issues](https://github.com/95inari/kumo/issues) へどうぞ。
 
 ## ライセンス
 

@@ -49,5 +49,39 @@
     "typescript": "^6.0.3",
     "vite": "^8.3.5",
     "wrangler": "^4.157.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "DB": {
+        "description": "ページ・ユーザー・データベースを保存する D1。名前はそのままで OK"
+      },
+      "FILES": {
+        "description": "画像・添付ファイルを保存する R2 バケット"
+      },
+      "DocRoom": {
+        "description": "ドキュメントの同時編集（Durable Object）"
+      },
+      "BoardRoom": {
+        "description": "ボードの同時編集（Durable Object）"
+      },
+      "WorkspaceHub": {
+        "description": "ページ更新・在席・通知のリアルタイム配信（Durable Object）"
+      },
+      "APP_URL": {
+        "description": "独自ドメインを使うときの URL（例: `https://kumo.example.com`）。空なら workers.dev の URL を使います"
+      },
+      "ALLOWED_DOMAINS": {
+        "description": "このドメインの Google アカウントは、登録しなくてもメンバーとして入れます（カンマ区切り・任意）"
+      },
+      "BOOTSTRAP_ADMIN_EMAILS": {
+        "description": "**最初の管理者にする自分の Google アドレス**（カンマ区切りで複数可）"
+      },
+      "GOOGLE_CLIENT_ID": {
+        "description": "Google ログイン用の OAuth クライアント ID。まだなければ仮の文字（例: `later`）で進め、デプロイ後に [README の手順](https://github.com/95inari/kumo#google-ログインの設定) で作って差し替えます"
+      },
+      "GOOGLE_CLIENT_SECRET": {
+        "description": "Google ログイン用の OAuth クライアント シークレット。ID と同じく、あとから差し替えできます"
+      }
+    }
   }
 }
