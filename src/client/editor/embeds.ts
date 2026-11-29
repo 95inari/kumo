@@ -1,3 +1,5 @@
+import { t } from "../lib/i18n";
+
 /** 貼り付けたリンクから埋め込み方法を判定する（Google Drive 系・YouTube・Figma・Miro など） */
 export type EmbedKind =
   | "gdoc"
@@ -40,13 +42,13 @@ export function parseEmbed(raw: string, opts: { folderView?: "grid" | "list" } =
 
   if (host === "docs.google.com") {
     const doc = idFrom(path, /\/document\/(?:u\/\d+\/)?d\/([\w-]+)/);
-    if (doc) return { kind: "gdoc", label: "Google ドキュメント", embedUrl: `https://docs.google.com/document/d/${doc}/preview`, openUrl, height: 640, google: true };
+    if (doc) return { kind: "gdoc", label: t("Google ドキュメント"), embedUrl: `https://docs.google.com/document/d/${doc}/preview`, openUrl, height: 640, google: true };
     const sheet = idFrom(path, /\/spreadsheets\/(?:u\/\d+\/)?d\/([\w-]+)/);
     if (sheet) {
       const gid = url.hash.match(/gid=(\d+)/)?.[1] ?? url.searchParams.get("gid");
       return {
         kind: "gsheet",
-        label: "Google スプレッドシート",
+        label: t("Google スプレッドシート"),
         embedUrl: `https://docs.google.com/spreadsheets/d/${sheet}/preview${gid ? `#gid=${gid}` : ""}`,
         openUrl,
         height: 520,
@@ -57,7 +59,7 @@ export function parseEmbed(raw: string, opts: { folderView?: "grid" | "list" } =
     if (slide)
       return {
         kind: "gslide",
-        label: "Google スライド",
+        label: t("Google スライド"),
         embedUrl: `https://docs.google.com/presentation/d/${slide}/embed?start=false&loop=false&delayms=3000`,
         openUrl,
         height: 420,
@@ -69,7 +71,7 @@ export function parseEmbed(raw: string, opts: { folderView?: "grid" | "list" } =
     if (form)
       return {
         kind: "gform",
-        label: "Google フォーム",
+        label: t("Google フォーム"),
         embedUrl: formE ? `https://docs.google.com/forms/d/e/${formE}/viewform?embedded=true` : `https://docs.google.com/forms/d/${form}/viewform?embedded=true`,
         openUrl,
         height: 720,
@@ -82,7 +84,7 @@ export function parseEmbed(raw: string, opts: { folderView?: "grid" | "list" } =
     if (folder)
       return {
         kind: "gdrive-folder",
-        label: "Google ドライブのフォルダ",
+        label: t("Google ドライブのフォルダ"),
         embedUrl: `https://drive.google.com/embeddedfolderview?id=${folder}#${opts.folderView ?? "grid"}`,
         openUrl,
         height: 420,
@@ -90,7 +92,7 @@ export function parseEmbed(raw: string, opts: { folderView?: "grid" | "list" } =
       };
     const file = idFrom(path, /\/file\/(?:u\/\d+\/)?d\/([\w-]+)/) ?? (path === "/open" || path === "/uc" ? url.searchParams.get("id") : null);
     if (file)
-      return { kind: "gdrive-file", label: "Google ドライブのファイル", embedUrl: `https://drive.google.com/file/d/${file}/preview`, openUrl, height: 480, google: true };
+      return { kind: "gdrive-file", label: t("Google ドライブのファイル"), embedUrl: `https://drive.google.com/file/d/${file}/preview`, openUrl, height: 480, google: true };
   }
 
   if (host === "youtube.com" || host === "m.youtube.com" || host === "youtu.be" || host === "youtube-nocookie.com") {
@@ -99,11 +101,11 @@ export function parseEmbed(raw: string, opts: { folderView?: "grid" | "list" } =
         ? path.slice(1).split("/")[0]
         : (url.searchParams.get("v") ?? idFrom(path, /\/(?:shorts|embed|live)\/([\w-]+)/));
     if (id) {
-      const t = url.searchParams.get("t")?.replace(/s$/, "");
+      const start = url.searchParams.get("t")?.replace(/s$/, "");
       return {
         kind: "youtube",
         label: "YouTube",
-        embedUrl: `https://www.youtube-nocookie.com/embed/${id}${t && /^\d+$/.test(t) ? `?start=${t}` : ""}`,
+        embedUrl: `https://www.youtube-nocookie.com/embed/${id}${start && /^\d+$/.test(start) ? `?start=${start}` : ""}`,
         openUrl,
         height: 400,
         aspect: 16 / 9,
@@ -125,9 +127,9 @@ export function parseEmbed(raw: string, opts: { folderView?: "grid" | "list" } =
 
 /** 貼り付けで自動的に埋め込みにする対象か（単なるWebページはリンクのまま） */
 export const isAutoEmbeddable = (text: string) => {
-  const t = text.trim();
-  if (!/^https?:\/\/\S+$/.test(t)) return false;
-  const info = parseEmbed(t);
+  const s = text.trim();
+  if (!/^https?:\/\/\S+$/.test(s)) return false;
+  const info = parseEmbed(s);
   return !!info && info.kind !== "link";
 };
 

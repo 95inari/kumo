@@ -3,14 +3,15 @@
  * 日付は「日番号」（1970-01-01 からのローカル暦日数）で扱う。夏時間でもずれない。
  */
 import { hasTime, parseDateStr, toISODate, type DateValue } from "../compute";
+import { formatDate, t, weekdayShort } from "../../lib/i18n";
 
 export type Zoom = "day" | "week" | "month" | "quarter";
 
 export const ZOOMS: { value: Zoom; label: string; px: number }[] = [
-  { value: "day", label: "日", px: 40 },
-  { value: "week", label: "週", px: 18 },
-  { value: "month", label: "月", px: 5 },
-  { value: "quarter", label: "四半期", px: 1.6 },
+  { value: "day", label: t("日"), px: 40 },
+  { value: "week", label: t("週"), px: 18 },
+  { value: "month", label: t("月"), px: 5 },
+  { value: "quarter", label: t("四半期"), px: 1.6 },
 ];
 export const isZoom = (z: unknown): z is Zoom => z === "day" || z === "week" || z === "month" || z === "quarter";
 export const pxPerDay = (z: Zoom) => ZOOMS.find((x) => x.value === z)!.px;
@@ -147,8 +148,6 @@ export interface Tick {
   today?: boolean;
 }
 
-const WD = ["日", "月", "火", "水", "木", "金", "土"];
-
 /** 上段（年月 or 年）と下段（日・週・月・四半期） */
 export function buildTicks(zoom: Zoom, start: number, end: number, today: number): { upper: Tick[]; lower: Tick[] } {
   const upper: Tick[] = [];
@@ -161,36 +160,38 @@ export function buildTicks(zoom: Zoom, start: number, end: number, today: number
   if (zoom === "day" || zoom === "week") {
     for (let m = monthStart(start); m < end; m = addMonths(m, 1)) {
       const d = fromDayNum(m);
-      push(upper, m, addMonths(m, 1), `${d.getFullYear()}年${d.getMonth() + 1}月`);
+      push(upper, m, addMonths(m, 1), formatDate(d, { year: "numeric", month: "long" }));
     }
   } else {
     for (let y = yearStart(start); y < end; ) {
       const yr = fromDayNum(y).getFullYear();
       const next = dayNum(new Date(yr + 1, 0, 1));
-      push(upper, y, next, `${yr}年`);
+      push(upper, y, next, formatDate(new Date(yr, 0, 1), { year: "numeric" }));
       y = next;
     }
   }
   if (zoom === "day") {
     for (let n = start; n < end; n++) {
       const w = weekday(n);
-      lower.push({ n, days: 1, label: String(fromDayNum(n).getDate()), sub: WD[w], weekend: w === 0 || w === 6 ? (w as 0 | 6) : undefined, today: n === today });
+      lower.push({ n, days: 1, label: String(fromDayNum(n).getDate()), sub: weekdayShort(w), weekend: w === 0 || w === 6 ? (w as 0 | 6) : undefined, today: n === today });
     }
   } else if (zoom === "week") {
     for (let n = weekStart(start); n < end; n += 7) {
       const d = fromDayNum(n);
-      push(lower, n, n + 7, `${d.getMonth() + 1}/${d.getDate()}`, { today: today >= n && today < n + 7 });
+      push(lower, n, n + 7, formatDate(d, { month: "numeric", day: "numeric" }), { today: today >= n && today < n + 7 });
     }
   } else if (zoom === "month") {
     for (let m = monthStart(start); m < end; m = addMonths(m, 1)) {
       const next = addMonths(m, 1);
-      push(lower, m, next, `${fromDayNum(m).getMonth() + 1}月`, { today: today >= m && today < next });
+      push(lower, m, next, formatDate(fromDayNum(m), { month: "short" }), { today: today >= m && today < next });
     }
   } else {
     for (let q = quarterStart(start); q < end; q = addMonths(q, 3)) {
       const next = addMonths(q, 3);
-      const m = fromDayNum(q).getMonth();
-      push(lower, q, next, `Q${Math.floor(m / 3) + 1}`, { sub: `${m + 1}〜${m + 3}月`, today: today >= q && today < next });
+      const qd = fromDayNum(q);
+      const m = qd.getMonth();
+      const months = t("{0}〜{1}", formatDate(qd, { month: "short" }), formatDate(new Date(qd.getFullYear(), m + 2, 1), { month: "short" }));
+      push(lower, q, next, `Q${Math.floor(m / 3) + 1}`, { sub: months, today: today >= q && today < next });
     }
   }
   return { upper, lower };
@@ -280,10 +281,7 @@ export function dependsOn(fromId: string, toId: string, depsOf: (id: string) => 
 
 // ---------- 表示用 ----------
 export function formatSpan(sp: Span): string {
-  const f = (n: number) => {
-    const d = fromDayNum(n);
-    return `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
-  };
+  const f = (n: number) => formatDate(fromDayNum(n), { month: "numeric", day: "numeric", weekday: "short" });
   if (sp.milestone) return f(sp.s);
-  return `${f(sp.s)} → ${f(sp.e)}・${sp.e - sp.s + 1}日間`;
+  return t("{0} → {1}・{2}日間", f(sp.s), f(sp.e), sp.e - sp.s + 1);
 }

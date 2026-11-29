@@ -1,21 +1,5 @@
 import "./styles.css";
-import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter } from "react-router";
-import { App } from "./App";
-import { Toaster } from "./components/ui";
+import { loadLocale } from "./lib/i18n";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { staleTime: 15_000, refetchOnWindowFocus: true, retry: (n, e) => n < 2 && (e as { status?: number }).status !== 403 && (e as { status?: number }).status !== 404 },
-  },
-});
-
-createRoot(document.getElementById("root")!).render(
-  <QueryClientProvider client={queryClient}>
-    <BrowserRouter>
-      <App />
-      <Toaster />
-    </BrowserRouter>
-  </QueryClientProvider>,
-);
+// 画面の言語の訳を読み込んでから画面を組み立てる（モジュールを読み込んだ時点で訳す文言があるため）
+void loadLocale().finally(() => import("./boot"));

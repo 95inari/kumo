@@ -11,6 +11,8 @@ import { convertTldrawRecords } from "../lib/tldraw-convert";
 import { withTrustedPresence, type PresenceUser } from "../lib/awareness";
 import { accessMessage, canWrite, connStateFrom, isRecheckRequest, recheckConnection, type ConnState } from "../lib/room";
 import { deleteUnusedBoardFiles, writeBoardFiles } from "../lib/boardFiles";
+import { defaultLocale, requestLocale, translator, type Translate } from "../i18n";
+import { m } from "../../shared/i18n";
 
 const REVALIDATE_MS = 60 * 1000;
 /** 更新日時は 1 分に 1 回まで書く（D1 の書き込みを抑える） */
@@ -35,8 +37,8 @@ const MAX_NAMED_SNAPSHOTS = 50;
  * 要素がまだない画像（貼った直後など）は、追加してからこの期間は残す
  */
 const FILE_GRACE = 30 * 24 * 60 * 60 * 1000;
-/** 公開リンクで見ている人のカーソルに出す名前 */
-const GUEST: PresenceUser = { id: "guest", name: "ゲスト", color: "#888", avatarUrl: null };
+/** 公開リンクで見ている人のカーソルに出す名前（つないだ人の言語で） */
+const guestPresence = (t: Translate): PresenceUser => ({ id: "guest", name: t("ゲスト"), color: "#888", avatarUrl: null });
 
 async function gzip(text: string): Promise<Uint8Array> {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
@@ -83,6 +85,8 @@ export class BoardRoom extends YServer {
   private cleaning: Promise<void> | null = null;
   /** 「確かめ直して」を最後に受けた時刻（連打を間引く） */
   private rechecked = new WeakMap<Connection, number>();
+  /** 公開リンクで見ている人のカーソルに出す名前など（つないだときに、その人の言語で作る） */
+  private guests = new WeakMap<Connection, PresenceUser>();
 
   private get e(): Env {
     return (this as unknown as { env: Env }).env;
@@ -130,15 +134,15 @@ export class BoardRoom extends YServer {
     try {
       await this.snapshotIfChanged(true);
     } catch (e) {
-      console.error("版の保存に失敗しました", e);
+      console.error("Failed to save a board version", e);
     }
     try {
       await this.dropUnusedFiles();
     } catch (e) {
-      console.error("使われていない画像を外せませんでした", e);
+      console.error("Failed to drop unused images", e);
     }
     // D1・R2 とのやりとりは、開くのを待たせないように裏で行う
-    this.cleaning = this.cleanUpFiles().catch((e) => console.error("画像の後片付けに失敗しました", e));
+    this.cleaning = this.cleanUpFiles().catch((e) => console.error("Failed to clean up images", e));
   }
 
   /** 版の中身（消していない要素と、それが使っている画像） */
@@ -214,7 +218,7 @@ export class BoardRoom extends YServer {
           urls = [...new Set(Object.values(content.files ?? {}).map((f) => f.url))];
           this.store.exec("UPDATE board_snapshots SET files = ? WHERE id = ?", JSON.stringify(urls), r.id);
         } catch (e) {
-          console.error("版の画像を調べられませんでした", r.id, e);
+          console.error("Failed to read images of a board version", r.id, e);
           return null;
         }
       }
@@ -364,12 +368,12 @@ export class BoardRoom extends YServer {
     try {
       await this.snapshotIfChanged();
     } catch (e) {
-      console.error("版の保存に失敗しました", e);
+      console.error("Failed to save a board version", e);
     }
     try {
       await this.syncFileIndex();
     } catch (e) {
-      console.error("使っている画像を記録できませんでした", e);
+      console.error("Failed to record images in use", e);
     }
     await this.writeIndex();
   }
@@ -400,6 +404,7 @@ export class BoardRoom extends YServer {
   onConnect(conn: Connection, ctx: ConnectionContext) {
     const state = connStateFrom(ctx.request.headers);
     conn.setState(state);
+    if (!state.user) this.guests.set(conn, guestPresence(translator(requestLocale(ctx.request))));
     void this.scheduleRevalidate();
     super.onConnect(conn, ctx);
     // 画面に、この接続で編集できるかを伝える（画面はこれに合わせる）
@@ -415,7 +420,9 @@ export class BoardRoom extends YServer {
     const s = conn.state as ConnState | null;
     const u8 = message instanceof ArrayBuffer ? new Uint8Array(message) : new Uint8Array(message.buffer, message.byteOffset, message.byteLength);
     // カーソル・選択の共有（awareness）は、名前・アイコンをサーバーが知っている本人の情報に差し替える
-    const user: PresenceUser = s?.user ? { id: s.user.id, name: s.user.name, color: s.user.color, avatarUrl: s.user.avatarUrl ?? null } : GUEST;
+    const user: PresenceUser = s?.user
+      ? { id: s.user.id, name: s.user.name, color: s.user.color, avatarUrl: s.user.avatarUrl ?? null }
+      : (this.guests.get(conn) ?? guestPresence(translator(defaultLocale(this.e))));
     const msg = withTrustedPresence(u8, user);
     if (!msg) return;
     // 0 = sync, 2 = update のときだけ「編集した」とみなす（カーソル移動などの awareness は除外）
@@ -432,7 +439,7 @@ export class BoardRoom extends YServer {
     const t = Date.now();
     if (t - (this.rechecked.get(conn) ?? 0) < 1000) return;
     this.rechecked.set(conn, t);
-    void this.recheck(conn, new Map(), true).catch((e) => console.error("権限を確かめられませんでした", e));
+    void this.recheck(conn, new Map(), true).catch((e) => console.error("Failed to recheck access", e));
   }
 
   private async scheduleRevalidate() {
@@ -488,14 +495,15 @@ export class BoardRoom extends YServer {
       // 名前付きの版（戻す前の「復元前の自動保存」など）。中身はいまの状態
       const raw = req.headers.get(H_USER);
       const actor = raw ? (JSON.parse(raw) as User) : null;
-      const name = (url.searchParams.get("name") ?? "").slice(0, 100) || "名前なし";
+      // 名前は日本語のまま残し、画面で表示するときに訳す
+      const name = (url.searchParams.get("name") ?? "").slice(0, 100) || m("名前なし");
       const { json, urls } = this.snapshotJson();
       const id = await this.insertSnapshot(json, name, actor ? [actor.id] : [], urls);
       return Response.json({ id });
     }
-    const m = path.match(/^\/versions\/([A-Za-z0-9]+)$/);
-    if (m && req.method === "GET") {
-      const chunks = this.store.exec("SELECT data FROM board_snapshot_chunks WHERE snapshot_id = ? ORDER BY seq", m[1]).toArray();
+    const version = path.match(/^\/versions\/([A-Za-z0-9]+)$/);
+    if (version && req.method === "GET") {
+      const chunks = this.store.exec("SELECT data FROM board_snapshot_chunks WHERE snapshot_id = ? ORDER BY seq", version[1]).toArray();
       if (!chunks.length) return Response.json({ error: "not found" }, { status: 404 });
       const json = await gunzip(joinChunks(chunks.map((r) => new Uint8Array(r.data as ArrayBuffer))));
       return new Response(json, { headers: { "content-type": "application/json" } });
@@ -535,7 +543,7 @@ export class BoardRoom extends YServer {
         await this.e.DB.prepare("DELETE FROM board_files WHERE page_id = ?").bind(this.name).run();
         if (urls) await deleteUnusedBoardFiles(this.e, this.name, [...urls, ...pending]);
       } catch (e) {
-        console.error("画像の後片付けに失敗しました", e);
+        console.error("Failed to clean up images", e);
       }
       return Response.json({ ok: true });
     }

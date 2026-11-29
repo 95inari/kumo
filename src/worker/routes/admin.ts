@@ -37,10 +37,11 @@ adminRoutes.get("/allowed", async (c) => {
 });
 
 adminRoutes.post("/allowed", async (c) => {
+  const t = c.get("t");
   const body = await c.req.json<{ emails?: string[]; email?: string; role?: Role }>();
   const role: Role = body.role && ROLES.includes(body.role) ? body.role : "member";
   const emails = [...new Set([...(body.emails ?? []), ...(body.email ? [body.email] : [])].map(normEmail))].filter((e) => EMAIL_RE.test(e));
-  if (!emails.length) return c.json({ error: "有効なメールアドレスがありません" }, 400);
+  if (!emails.length) return c.json({ error: t("有効なメールアドレスがありません") }, 400);
   const me = c.get("user");
   await c.env.DB.batch(
     emails.map((e) =>
@@ -55,10 +56,11 @@ adminRoutes.post("/allowed", async (c) => {
 });
 
 adminRoutes.patch("/allowed/:email", async (c) => {
+  const t = c.get("t");
   const email = normEmail(decodeURIComponent(c.req.param("email")));
   const { role } = await c.req.json<{ role: Role }>();
   if (!ROLES.includes(role)) return c.json({ error: "invalid role" }, 400);
-  if (email === c.get("user").email && role !== "admin") return c.json({ error: "自分自身の管理者権限は外せません" }, 400);
+  if (email === c.get("user").email && role !== "admin") return c.json({ error: t("自分自身の管理者権限は外せません") }, 400);
   await c.env.DB.batch([
     c.env.DB.prepare("UPDATE allowed_emails SET role = ? WHERE email = ?").bind(role, email),
     c.env.DB.prepare("UPDATE users SET role = ? WHERE email = ?").bind(role, email),
@@ -68,8 +70,9 @@ adminRoutes.patch("/allowed/:email", async (c) => {
 });
 
 adminRoutes.delete("/allowed/:email", async (c) => {
+  const t = c.get("t");
   const email = normEmail(decodeURIComponent(c.req.param("email")));
-  if (email === c.get("user").email) return c.json({ error: "自分自身は削除できません" }, 400);
+  if (email === c.get("user").email) return c.json({ error: t("自分自身は削除できません") }, 400);
   const u = await c.env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first<{ id: string }>();
   const stmts = [c.env.DB.prepare("DELETE FROM allowed_emails WHERE email = ?").bind(email)];
   if (u) {
@@ -88,9 +91,10 @@ adminRoutes.get("/domains", async (c) => {
 });
 
 adminRoutes.post("/domains", async (c) => {
+  const t = c.get("t");
   const { domain, role } = await c.req.json<{ domain: string; role?: Role }>();
   const d = (domain ?? "").trim().toLowerCase().replace(/^@/, "");
-  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) return c.json({ error: "ドメインの形式が正しくありません" }, 400);
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) return c.json({ error: t("ドメインの形式が正しくありません") }, 400);
   await c.env.DB.prepare(
     "INSERT INTO allowed_domains (domain, role, added_by, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(domain) DO UPDATE SET role = excluded.role",
   )
@@ -179,11 +183,12 @@ adminRoutes.get("/security/logs", async (c) => {
     .all<Record<string, unknown>>();
   const more = results.length > limit;
   const logs: AccessLog[] = results.slice(0, limit).map((r) => {
+    // flags は画面が照合に使う値（表示するときに画面で訳す）
     const flags: string[] = [];
-    if (r.new_country) flags.push("初めての国");
-    if (r.event === "login_denied") flags.push("未登録");
-    if (r.event === "blocked") flags.push("ブロック");
-    if (r.event === "login_failed") flags.push("失敗");
+    if (r.new_country) flags.push("初めての国"); // i18n-ignore
+    if (r.event === "login_denied") flags.push("未登録"); // i18n-ignore
+    if (r.event === "blocked") flags.push("ブロック"); // i18n-ignore
+    if (r.event === "login_failed") flags.push("失敗"); // i18n-ignore
     return {
       id: r.id as string,
       userId: (r.user_id as string) ?? null,
@@ -232,8 +237,9 @@ adminRoutes.get("/security/sessions", async (c) => {
 });
 
 adminRoutes.delete("/security/sessions/:id", async (c) => {
+  const t = c.get("t");
   const id = c.req.param("id");
-  if (id === c.get("session").sessionId) return c.json({ error: "今使っているセッションは切断できません（ログアウトを使ってください）" }, 400);
+  if (id === c.get("session").sessionId) return c.json({ error: t("今使っているセッションは切断できません（ログアウトを使ってください）") }, 400);
   const s = await c.env.DB.prepare("SELECT s.user_id, u.email, s.device_id FROM sessions s LEFT JOIN users u ON u.id = s.user_id WHERE s.id = ?")
     .bind(id)
     .first<{ user_id: string; email: string; device_id: string | null }>();
@@ -252,12 +258,13 @@ adminRoutes.delete("/security/sessions/:id", async (c) => {
 });
 
 adminRoutes.post("/security/users/:id/logout-all", async (c) => {
+  const t = c.get("t");
   const id = c.req.param("id");
   const mySid = c.get("session").sessionId;
   const u = await c.env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(id).first<{ email: string }>();
   if (!u) return c.json({ error: "not_found" }, 404);
   const r = await c.env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND id <> ?").bind(id, mySid).run();
-  await logAccess(c.env, { event: "session_revoked", info: clientInfo(c.req.raw), userId: id, email: u.email, detail: `全端末 by ${c.get("user").email}` });
+  await logAccess(c.env, { event: "session_revoked", info: clientInfo(c.req.raw), userId: id, email: u.email, detail: t("全端末 by {0}", c.get("user").email) });
   return c.json({ ok: true, count: r.meta.changes ?? 0 });
 });
 
@@ -283,16 +290,17 @@ adminRoutes.get("/security/blocks", async (c) => {
 });
 
 adminRoutes.post("/security/blocks", async (c) => {
+  const t = c.get("t");
   const body = await c.req.json<{ kind: BlockKind; value: string; reason?: string; hours?: number | null }>();
   const kind = body.kind;
   let value = (body.value ?? "").trim();
   if (kind === "ip") {
-    if (!isValidIpRule(value)) return c.json({ error: "IP アドレスの形式が正しくありません（例: 203.0.113.5 / 203.0.113.0/24）" }, 400);
+    if (!isValidIpRule(value)) return c.json({ error: t("IP アドレスの形式が正しくありません（例: 203.0.113.5 / 203.0.113.0/24）") }, 400);
   } else if (kind === "device") {
-    if (!/^[A-Za-z0-9_-]{10,64}$/.test(value)) return c.json({ error: "端末IDの形式が正しくありません" }, 400);
+    if (!/^[A-Za-z0-9_-]{10,64}$/.test(value)) return c.json({ error: t("端末IDの形式が正しくありません") }, 400);
   } else if (kind === "country") {
     value = value.toUpperCase();
-    if (!/^[A-Z]{2}$/.test(value)) return c.json({ error: "国コードは2文字で指定してください（例: CN, RU, US）" }, 400);
+    if (!/^[A-Z]{2}$/.test(value)) return c.json({ error: t("国コードは2文字で指定してください（例: CN, RU, US）") }, 400);
   } else {
     return c.json({ error: "invalid kind" }, 400);
   }
@@ -300,21 +308,21 @@ adminRoutes.post("/security/blocks", async (c) => {
   const me = clientInfo(c.req.raw);
   const myDevice = deviceIdFrom(c.req.raw);
   const draft: BlockRow = { id: "x", kind, value, reason: "", created_by: null, created_at: 0, expires_at: null };
-  if (findBlock([draft], me, myDevice)) return c.json({ error: "今あなたが使っている IP・端末・国はブロックできません" }, 400);
+  if (findBlock([draft], me, myDevice)) return c.json({ error: t("今あなたが使っている IP・端末・国はブロックできません") }, 400);
 
   const hours = body.hours && body.hours > 0 ? Math.min(body.hours, 24 * 365) : null;
-  const t = now();
+  const at = now();
   const id = newId();
   await c.env.DB.prepare(
     `INSERT INTO blocks (id, kind, value, reason, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(kind, value) DO UPDATE SET reason = excluded.reason, created_by = excluded.created_by, created_at = excluded.created_at, expires_at = excluded.expires_at`,
   )
-    .bind(id, kind, value, (body.reason ?? "").slice(0, 200), c.get("user").id, t, hours ? t + hours * 3600_000 : null)
+    .bind(id, kind, value, (body.reason ?? "").slice(0, 200), c.get("user").id, at, hours ? at + hours * 3600_000 : null)
     .run();
 
   // 該当する端末・IP でログイン中のセッションはすぐ切る（リアルタイム接続も1分以内に切れる）
   const { results: sessions } = await c.env.DB.prepare("SELECT id, ip, device_id, country FROM sessions WHERE expires_at > ?")
-    .bind(t)
+    .bind(at)
     .all<{ id: string; ip: string | null; device_id: string | null; country: string | null }>();
   const kill = sessions.filter((s) =>
     kind === "device" ? s.device_id === value : kind === "ip" ? !!s.ip && ipMatches(s.ip, value) : s.country?.toUpperCase() === value,

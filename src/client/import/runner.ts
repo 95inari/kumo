@@ -3,6 +3,7 @@ import { BlockNoteEditor } from "@blocknote/core";
 import { blocksToYDoc } from "@blocknote/core/yjs";
 import type { User } from "../../shared/types";
 import { api, uploadFile } from "../lib/api";
+import { t } from "../lib/i18n";
 import { schema } from "../editor/schema";
 import { isUntitledTitle, text, type NNode, type NotionModel } from "./notion";
 import { inferProperties } from "./infer";
@@ -120,7 +121,7 @@ export async function runImport(
           });
           tick(g[g.length - 1].node.title);
         } catch (e) {
-          errors.push(`ページの作成に失敗：${g.map((p) => p.node.title).join("、").slice(0, 80)}（${(e as Error).message}）`);
+          errors.push(t("ページの作成に失敗：{0}（{1}）", g.map((p) => p.node.title).join(t("、")).slice(0, 80), (e as Error).message));
         }
       }
     }
@@ -131,9 +132,11 @@ export async function runImport(
         const header = n.header!;
         const records = n.rows!.map((r) => r.values);
         const props = inferProperties(header, records, opts.users);
+        // 列名が空の列には既定の名前を付けて送る（サーバーが付ける既定の名前と言語が違うと、下の照合がずれるため）
+        const names = props.map((x) => x.name.trim() || t("名前"));
         const db = await api<{ id: string; properties: Record<string, string> }>("/api/import/database", {
           method: "POST",
-          json: { parentId: p.parentId, title: n.title, properties: props.map((x) => ({ name: x.name, type: x.type, config: x.config })) },
+          json: { parentId: p.parentId, title: n.title, properties: props.map((x, col) => ({ name: names[col], type: x.type, config: x.config })) },
         });
         remember(n, db.id, "database");
         databaseIds.push(db.id);
@@ -142,8 +145,8 @@ export async function runImport(
         tick(n.title);
         // 列 → プロパティID（名前が重複していた場合はサーバー側で "_" が付く）
         const usedNames = new Set<string>();
-        const propIds = props.map((x) => {
-          let name = x.name.trim() || "名前";
+        const propIds = props.map((x, col) => {
+          let name = names[col];
           while (usedNames.has(name)) name += "_";
           usedNames.add(name);
           return x.type === "title" ? null : (db.properties[name] ?? null);
@@ -179,10 +182,10 @@ export async function runImport(
               for (const child of row.page.children) next.push({ node: child, parentId: id });
             }
           });
-          tick(`${n.title}（${Math.min(i + CHUNK, rows.length)}/${rows.length} 行）`);
+          tick(t("{0}（{1}/{2} 行）", n.title, Math.min(i + CHUNK, rows.length), rows.length));
         }
       } catch (e) {
-        errors.push(`データベース「${n.title}」の作成に失敗（${(e as Error).message}）`);
+        errors.push(t("データベース「{0}」の作成に失敗（{1}）", n.title, (e as Error).message));
       }
     }
     level = next;
@@ -199,7 +202,7 @@ export async function runImport(
         const data = model.entries.get(zipPath);
         if (!data) return null;
         if (data.byteLength > 50 * 1024 * 1024) {
-          errors.push(`ファイルが大きすぎるため省略：${zipPath}`);
+          errors.push(t("ファイルが大きすぎるため省略：{0}", zipPath));
           return null;
         }
         const name = zipPath.slice(zipPath.lastIndexOf("/") + 1);
@@ -209,7 +212,7 @@ export async function runImport(
           result.files++;
           return r.url;
         } catch (e) {
-          errors.push(`ファイルのアップロードに失敗：${name}（${(e as Error).message}）`);
+          errors.push(t("ファイルのアップロードに失敗：{0}（{1}）", name, (e as Error).message));
           return null;
         }
       })();
@@ -232,7 +235,7 @@ export async function runImport(
         await api(`/api/import/pages/${job.pageId}/content`, { method: "POST", body: update as BodyInit, headers: { "content-type": "application/octet-stream" } });
       }
     } catch (e) {
-      errors.push(`本文の変換に失敗：${job.label}（${(e as Error).message}）`);
+      errors.push(t("本文の変換に失敗：{0}（{1}）", job.label, (e as Error).message));
     }
     doneContent++;
     opts.onProgress({ phase: "content", done: doneContent, total: jobs.length, current: job.label });

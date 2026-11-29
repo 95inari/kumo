@@ -29,6 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { DbProperty, PropertyConfig, PropertyType, ViewType } from "../../shared/types";
+import { t } from "../lib/i18n";
 
 export interface PropTypeMeta {
   type: PropertyType;
@@ -39,29 +40,29 @@ export interface PropTypeMeta {
 }
 
 export const PROP_TYPES: PropTypeMeta[] = [
-  { type: "text", label: "テキスト", icon: TextAlignStart },
-  { type: "number", label: "数値", icon: Hash },
-  { type: "select", label: "セレクト", icon: CircleChevronDown },
-  { type: "multi_select", label: "マルチセレクト", icon: Tags },
-  { type: "status", label: "ステータス", icon: CircleDot },
-  { type: "date", label: "日付", icon: Calendar },
-  { type: "person", label: "ユーザー", icon: Users },
-  { type: "files", label: "ファイル&メディア", icon: Paperclip },
-  { type: "checkbox", label: "チェックボックス", icon: SquareCheckBig },
+  { type: "text", label: t("テキスト"), icon: TextAlignStart },
+  { type: "number", label: t("数値"), icon: Hash },
+  { type: "select", label: t("セレクト"), icon: CircleChevronDown },
+  { type: "multi_select", label: t("マルチセレクト"), icon: Tags },
+  { type: "status", label: t("ステータス"), icon: CircleDot },
+  { type: "date", label: t("日付"), icon: Calendar },
+  { type: "person", label: t("ユーザー::プロパティ"), icon: Users },
+  { type: "files", label: t("ファイル&メディア"), icon: Paperclip },
+  { type: "checkbox", label: t("チェックボックス"), icon: SquareCheckBig },
   { type: "url", label: "URL", icon: Link },
-  { type: "email", label: "メール", icon: AtSign },
-  { type: "phone", label: "電話", icon: Phone },
-  { type: "formula", label: "数式", icon: SquareFunction, computed: true },
-  { type: "relation", label: "リレーション", icon: ArrowUpRight },
-  { type: "rollup", label: "ロールアップ", icon: Search, computed: true },
-  { type: "created_time", label: "作成日時", icon: Clock, computed: true },
-  { type: "created_by", label: "作成者", icon: User, computed: true },
-  { type: "last_edited_time", label: "最終更新日時", icon: Clock, computed: true },
-  { type: "last_edited_by", label: "最終更新者", icon: UserPen, computed: true },
-  { type: "char_count", label: "文字数", icon: Hash, computed: true },
+  { type: "email", label: t("メール"), icon: AtSign },
+  { type: "phone", label: t("電話"), icon: Phone },
+  { type: "formula", label: t("数式"), icon: SquareFunction, computed: true },
+  { type: "relation", label: t("リレーション"), icon: ArrowUpRight },
+  { type: "rollup", label: t("ロールアップ"), icon: Search, computed: true },
+  { type: "created_time", label: t("作成日時"), icon: Clock, computed: true },
+  { type: "created_by", label: t("作成者"), icon: User, computed: true },
+  { type: "last_edited_time", label: t("最終更新日時"), icon: Clock, computed: true },
+  { type: "last_edited_by", label: t("最終更新者"), icon: UserPen, computed: true },
+  { type: "char_count", label: t("文字数"), icon: Hash, computed: true },
 ];
 
-const TITLE_META: PropTypeMeta = { type: "title", label: "タイトル", icon: Type };
+const TITLE_META: PropTypeMeta = { type: "title", label: t("タイトル"), icon: Type };
 
 export const propMeta = (type: PropertyType): PropTypeMeta => (type === "title" ? TITLE_META : (PROP_TYPES.find((m) => m.type === type) ?? PROP_TYPES[0]));
 
@@ -89,13 +90,13 @@ export interface ViewTypeMeta {
 }
 
 export const VIEW_TYPES: ViewTypeMeta[] = [
-  { type: "table", label: "テーブル", icon: Table, description: "行と列でデータを一覧" },
-  { type: "board", label: "ボード", icon: Columns3, description: "カンバン形式でグループ分け" },
-  { type: "list", label: "リスト", icon: List, description: "シンプルな一覧" },
-  { type: "gallery", label: "ギャラリー", icon: LayoutGrid, description: "画像付きのカード" },
-  { type: "calendar", label: "カレンダー", icon: CalendarDays, description: "日付ごとに月表示" },
-  { type: "timeline", label: "タイムライン", icon: ChartGantt, description: "期間・マイルストーンをガントチャートで" },
-  { type: "flow", label: "フロー", icon: GitFork, description: "リレーションをつないで分岐図に" },
+  { type: "table", label: t("テーブル"), icon: Table, description: t("行と列でデータを一覧") },
+  { type: "board", label: t("ボード::ビュー"), icon: Columns3, description: t("カンバン形式でグループ分け") },
+  { type: "list", label: t("リスト"), icon: List, description: t("シンプルな一覧") },
+  { type: "gallery", label: t("ギャラリー"), icon: LayoutGrid, description: t("画像付きのカード") },
+  { type: "calendar", label: t("カレンダー"), icon: CalendarDays, description: t("日付ごとに月表示") },
+  { type: "timeline", label: t("タイムライン"), icon: ChartGantt, description: t("期間・マイルストーンをガントチャートで") },
+  { type: "flow", label: t("フロー"), icon: GitFork, description: t("リレーションをつないで分岐図に") },
 ];
 
 export const viewMeta = (type: ViewType) => VIEW_TYPES.find((v) => v.type === type) ?? VIEW_TYPES[0];
@@ -106,52 +107,52 @@ export function ViewIcon({ type, size = 14, className }: { type: ViewType; size?
 }
 
 export const NUMBER_FORMATS: { value: NonNullable<PropertyConfig["numberFormat"]>; label: string }[] = [
-  { value: "number", label: "数値" },
-  { value: "comma", label: "カンマ区切り" },
-  { value: "percent", label: "パーセント" },
-  { value: "yen", label: "円 (¥)" },
-  { value: "dollar", label: "ドル ($)" },
+  { value: "number", label: t("数値") },
+  { value: "comma", label: t("カンマ区切り") },
+  { value: "percent", label: t("パーセント") },
+  { value: "yen", label: t("円 (¥)") },
+  { value: "dollar", label: t("ドル ($)") },
 ];
 
 export const ROLLUP_FUNCTIONS: { value: NonNullable<PropertyConfig["rollupFunction"]>; label: string; group: string }[] = [
-  { value: "show_original", label: "元の値を表示", group: "表示" },
-  { value: "count", label: "すべてカウント", group: "カウント" },
-  { value: "count_values", label: "値の数", group: "カウント" },
-  { value: "count_unique", label: "一意の値の数", group: "カウント" },
-  { value: "count_empty", label: "空の数", group: "カウント" },
-  { value: "count_not_empty", label: "空でない数", group: "カウント" },
-  { value: "percent_empty", label: "空の割合", group: "割合" },
-  { value: "percent_not_empty", label: "空でない割合", group: "割合" },
-  { value: "sum", label: "合計", group: "数値" },
-  { value: "average", label: "平均", group: "数値" },
-  { value: "median", label: "中央値", group: "数値" },
-  { value: "min", label: "最小", group: "数値" },
-  { value: "max", label: "最大", group: "数値" },
-  { value: "range", label: "範囲", group: "数値" },
-  { value: "earliest_date", label: "最も早い日付", group: "日付" },
-  { value: "latest_date", label: "最も遅い日付", group: "日付" },
-  { value: "checked", label: "チェック済みの数", group: "チェックボックス" },
-  { value: "unchecked", label: "未チェックの数", group: "チェックボックス" },
-  { value: "percent_checked", label: "チェック済みの割合", group: "チェックボックス" },
+  { value: "show_original", label: t("元の値を表示"), group: t("表示") },
+  { value: "count", label: t("すべてカウント"), group: t("カウント") },
+  { value: "count_values", label: t("値の数"), group: t("カウント") },
+  { value: "count_unique", label: t("一意の値の数"), group: t("カウント") },
+  { value: "count_empty", label: t("空の数"), group: t("カウント") },
+  { value: "count_not_empty", label: t("空でない数"), group: t("カウント") },
+  { value: "percent_empty", label: t("空の割合"), group: t("割合") },
+  { value: "percent_not_empty", label: t("空でない割合"), group: t("割合") },
+  { value: "sum", label: t("合計"), group: t("数値") },
+  { value: "average", label: t("平均"), group: t("数値") },
+  { value: "median", label: t("中央値"), group: t("数値") },
+  { value: "min", label: t("最小"), group: t("数値") },
+  { value: "max", label: t("最大"), group: t("数値") },
+  { value: "range", label: t("範囲"), group: t("数値") },
+  { value: "earliest_date", label: t("最も早い日付"), group: t("日付") },
+  { value: "latest_date", label: t("最も遅い日付"), group: t("日付") },
+  { value: "checked", label: t("チェック済みの数"), group: t("チェックボックス") },
+  { value: "unchecked", label: t("未チェックの数"), group: t("チェックボックス") },
+  { value: "percent_checked", label: t("チェック済みの割合"), group: t("チェックボックス") },
 ];
 
 export const STATUS_GROUPS: { value: "todo" | "in_progress" | "done"; label: string }[] = [
-  { value: "todo", label: "未着手" },
-  { value: "in_progress", label: "進行中" },
-  { value: "done", label: "完了" },
+  { value: "todo", label: t("未着手") },
+  { value: "in_progress", label: t("進行中") },
+  { value: "done", label: t("完了") },
 ];
 
 export const COLOR_LABELS: Record<string, string> = {
-  default: "デフォルト",
-  gray: "グレー",
-  brown: "ブラウン",
-  orange: "オレンジ",
-  yellow: "イエロー",
-  green: "グリーン",
-  blue: "ブルー",
-  purple: "パープル",
-  pink: "ピンク",
-  red: "レッド",
+  default: t("デフォルト"),
+  gray: t("グレー"),
+  brown: t("ブラウン"),
+  orange: t("オレンジ"),
+  yellow: t("イエロー"),
+  green: t("グリーン"),
+  blue: t("ブルー"),
+  purple: t("パープル"),
+  pink: t("ピンク"),
+  red: t("レッド"),
 };
 
 /** 新規プロパティのデフォルト名 */

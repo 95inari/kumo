@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { X } from "lucide-react";
 import type { User } from "../../shared/types";
+import { t } from "../lib/i18n";
 
 /** アンカー要素の近くに出るポップオーバー（外側クリック・Escで閉じる） */
 export function Popover({
@@ -199,7 +200,7 @@ export function Modal({
         {title && (
           <div className="flex items-center justify-between px-4 py-3 border-b border-c">
             <div className="font-semibold">{title}</div>
-            <button className="btn btn-ghost p-1" onClick={onClose} aria-label="閉じる">
+            <button className="btn btn-ghost p-1" onClick={onClose} aria-label={t("閉じる")}>
               <X size={16} />
             </button>
           </div>
@@ -231,14 +232,14 @@ export function Avatar({ user, size = 24, ring }: { user?: User | null; size?: n
 }
 
 const EMOJI_GROUPS: { name: string; emojis: string }[] = [
-  { name: "よく使う", emojis: "📄📝📌📎📊📈📅🗂️📁💡✅⭐🔥🚀🎯🎨🧠💬📚🛠️⚙️🔒🏠🌏" },
-  { name: "顔", emojis: "😀😃😄😁😆😅😂🙂😉😊😇🥰😍🤩😘😋😜🤪🤓😎🥳😏😌😴🤔🤨😐😶🙄😬😮😯😲😳🥺😢😭😤😡🤯😱🤗🤭🤫" },
-  { name: "人・手", emojis: "👍👎👏🙌🙏💪✌️🤞👌🤝👋✍️👀👤👥🧑‍💻🧑‍🎨🧑‍🏫🧑‍🔬🧑‍🚀" },
-  { name: "自然", emojis: "🌱🌿🍀🌸🌻🌳🌵🍁🌈☀️🌙⭐☁️⚡❄️🔥🌊🐶🐱🐰🦊🐻🐼🐨🐯🦁🐸🐧🐦🦄🐝🦋🐙" },
-  { name: "食べ物", emojis: "🍎🍊🍋🍌🍉🍇🍓🍑🍒🥑🥕🌽🍞🧀🍔🍕🍣🍙🍜🍰🍩🍪☕🍵🍺🍷" },
-  { name: "活動", emojis: "⚽🏀🏈⚾🎾🏐🎮🎲🎯🎳🎸🎹🎤🎧🎬🎭🏆🥇🎁🎉🎊" },
-  { name: "物", emojis: "💻🖥️⌨️🖱️📱☎️📷🎥📺⏰⌛💰💳📦✉️📮📋📏✂️🔑🔨🧰🧪🔬🔭💊🩺🧭🗺️🚗✈️🚢🏢🏫🏥" },
-  { name: "記号", emojis: "❤️🧡💛💚💙💜🖤🤍💯✔️❌⭕❗❓⚠️🚫♻️✳️🔴🟠🟡🟢🔵🟣⚫⚪🟥🟧🟨🟩🟦🟪⬛⬜🔶🔷" },
+  { name: t("よく使う"), emojis: "📄📝📌📎📊📈📅🗂️📁💡✅⭐🔥🚀🎯🎨🧠💬📚🛠️⚙️🔒🏠🌏" },
+  { name: t("顔"), emojis: "😀😃😄😁😆😅😂🙂😉😊😇🥰😍🤩😘😋😜🤪🤓😎🥳😏😌😴🤔🤨😐😶🙄😬😮😯😲😳🥺😢😭😤😡🤯😱🤗🤭🤫" },
+  { name: t("人・手"), emojis: "👍👎👏🙌🙏💪✌️🤞👌🤝👋✍️👀👤👥🧑‍💻🧑‍🎨🧑‍🏫🧑‍🔬🧑‍🚀" },
+  { name: t("自然"), emojis: "🌱🌿🍀🌸🌻🌳🌵🍁🌈☀️🌙⭐☁️⚡❄️🔥🌊🐶🐱🐰🦊🐻🐼🐨🐯🦁🐸🐧🐦🦄🐝🦋🐙" },
+  { name: t("食べ物"), emojis: "🍎🍊🍋🍌🍉🍇🍓🍑🍒🥑🥕🌽🍞🧀🍔🍕🍣🍙🍜🍰🍩🍪☕🍵🍺🍷" },
+  { name: t("活動"), emojis: "⚽🏀🏈⚾🎾🏐🎮🎲🎯🎳🎸🎹🎤🎧🎬🎭🏆🥇🎁🎉🎊" },
+  { name: t("物"), emojis: "💻🖥️⌨️🖱️📱☎️📷🎥📺⏰⌛💰💳📦✉️📮📋📏✂️🔑🔨🧰🧪🔬🔭💊🩺🧭🗺️🚗✈️🚢🏢🏫🏥" },
+  { name: t("記号"), emojis: "❤️🧡💛💚💙💜🖤🤍💯✔️❌⭕❗❓⚠️🚫♻️✳️🔴🟠🟡🟢🔵🟣⚫⚪🟥🟧🟨🟩🟦🟪⬛⬜🔶🔷" },
 ];
 
 const splitEmojis = (s: string) => {
@@ -253,7 +254,7 @@ export function EmojiPicker({ onPick, onRemove }: { onPick: (e: string) => void;
       <div className="flex gap-2 mb-2">
         <input
           className="input"
-          placeholder="絵文字を入力・貼り付け"
+          placeholder={t("絵文字を入力・貼り付け")}
           value={custom}
           onChange={(e) => setCustom(e.target.value)}
           onKeyDown={(e) => {
@@ -263,7 +264,7 @@ export function EmojiPicker({ onPick, onRemove }: { onPick: (e: string) => void;
         />
         {onRemove && (
           <button className="btn" onClick={onRemove}>
-            削除
+            {t("削除")}
           </button>
         )}
       </div>

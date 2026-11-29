@@ -6,6 +6,7 @@ import type { BinaryFileData, BinaryFiles, ExcalidrawImperativeAPI } from "@exca
 import type { BoardFile } from "../../../shared/board";
 import { api as request } from "../../lib/api";
 import { useApp } from "../../lib/app";
+import { formatDateTime, m, t } from "../../lib/i18n";
 import { Avatar, Modal, Spinner, toast } from "../../components/ui";
 import { byZOrder } from "../sync";
 import { isMac } from "./context";
@@ -23,7 +24,7 @@ interface VersionContent {
   files: Record<string, BoardFile>;
 }
 
-const when = (ms: number) => new Date(ms).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const when = (ms: number) => formatDateTime(ms, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 const toBinaryFiles = (files: Record<string, BoardFile>) =>
   Object.fromEntries(Object.values(files).map((f) => [f.id, { id: f.id, mimeType: f.mimeType, dataURL: f.url, created: f.created }])) as unknown as BinaryFiles;
@@ -55,7 +56,7 @@ export function BoardHistory({ api, pageId, open, onClose }: { api: ExcalidrawIm
         setCursor(r.nextCursor);
       } catch {
         setVersions((v) => v ?? []);
-        setError("履歴を読み込めませんでした");
+        setError(t("履歴を読み込めませんでした"));
       }
     },
     [pageId],
@@ -78,7 +79,7 @@ export function BoardHistory({ api, pageId, open, onClose }: { api: ExcalidrawIm
     setContent(null);
     request<VersionContent>(`/api/pages/${pageId}/versions/${selected.id}`)
       .then((c) => !cancelled && setContent(c))
-      .catch(() => !cancelled && setError("この版を読み込めませんでした"));
+      .catch(() => !cancelled && setError(t("この版を読み込めませんでした")));
     return () => {
       cancelled = true;
     };
@@ -92,7 +93,7 @@ export function BoardHistory({ api, pageId, open, onClose }: { api: ExcalidrawIm
     if (!content) return;
     const elements = versionElements(content);
     if (!elements.length) {
-      box.textContent = "何も描かれていない状態です";
+      box.textContent = t("何も描かれていない状態です");
       return;
     }
     let cancelled = false;
@@ -112,7 +113,7 @@ export function BoardHistory({ api, pageId, open, onClose }: { api: ExcalidrawIm
         box.replaceChildren(svg);
       })
       .catch(() => {
-        if (!cancelled) box.textContent = "プレビューを表示できませんでした";
+        if (!cancelled) box.textContent = t("プレビューを表示できませんでした");
       });
     return () => {
       cancelled = true;
@@ -123,51 +124,51 @@ export function BoardHistory({ api, pageId, open, onClose }: { api: ExcalidrawIm
     if (!selected || !content) return;
     setBusy(true);
     try {
-      // 戻す前の状態も版として残しておく
-      await request(`/api/pages/${pageId}/versions?name=${encodeURIComponent("復元前の自動保存")}`, { method: "POST" });
+      // 戻す前の状態も版として残しておく（名前は日本語のまま保存し、表示するときに訳す）
+      await request(`/api/pages/${pageId}/versions?name=${encodeURIComponent(m("復元前の自動保存"))}`, { method: "POST" });
       const snap = versionElements(content);
       const current = api.getSceneElementsIncludingDeleted();
       const currentVersion = new Map(current.map((e) => [e.id, e.version]));
       const inSnap = new Set(snap.map((e) => e.id));
-      const t = Date.now();
+      const now = Date.now();
       // 版の要素は古い version のままだと、他の人の画面で「手元の方が新しい」とみなされて反映されない。今より上げて書き戻す
       const next = [
-        ...snap.map((e) => ({ ...e, isDeleted: false, version: Math.max(currentVersion.get(e.id) ?? 0, e.version) + 1, versionNonce: nonce(), updated: t })),
+        ...snap.map((e) => ({ ...e, isDeleted: false, version: Math.max(currentVersion.get(e.id) ?? 0, e.version) + 1, versionNonce: nonce(), updated: now })),
         ...current
           .filter((e) => !inSnap.has(e.id))
-          .map((e) => (e.isDeleted ? e : { ...e, isDeleted: true, version: e.version + 1, versionNonce: nonce(), updated: t })),
+          .map((e) => (e.isDeleted ? e : { ...e, isDeleted: true, version: e.version + 1, versionNonce: nonce(), updated: now })),
       ];
       const have = api.getFiles();
       const add = Object.values(toBinaryFiles(content.files)).filter((f) => !have[f.id]);
       if (add.length) api.addFiles(add as BinaryFileData[]);
       api.updateScene({ elements: byZOrder(next) as never, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
-      toast(`${when(selected.createdAt)} の版に戻しました（${isMac ? "⌘Z" : "Ctrl+Z"} で取り消せます）`);
+      toast(t("{0} の版に戻しました（{1} で取り消せます）", when(selected.createdAt), isMac ? "⌘Z" : "Ctrl+Z"));
       onClose();
     } catch {
-      toast("この版に戻せませんでした", "error");
+      toast(t("この版に戻せませんでした"), "error");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="ボードの版の履歴" width={920}>
+    <Modal open={open} onClose={onClose} title={t("ボードの版の履歴")} width={920}>
       {/* Excalidraw はキー操作をページ全体で受けるので、ここでの操作がボードに届かないようにする */}
       <div className="flex flex-col sm:flex-row h-[70vh] min-h-[360px]" onKeyDown={(e) => e.stopPropagation()}>
         <div className="sm:w-64 max-h-[40%] sm:max-h-none shrink-0 border-b sm:border-b-0 sm:border-r border-c overflow-auto scrollbar-thin">
           {error && <div className="px-3 py-2 text-xs text-red-500">{error}</div>}
           {versions === null ? (
             <div className="p-4 flex items-center gap-2 text-sm text-faint">
-              <Spinner /> 読み込み中…
+              <Spinner /> {t("読み込み中…")}
             </div>
           ) : versions.length === 0 ? (
-            <div className="p-4 text-sm text-faint leading-relaxed">まだ履歴がありません。ボードを開いた時点の状態と、編集中は10分ごとの状態が自動で残ります。</div>
+            <div className="p-4 text-sm text-faint leading-relaxed">{t("まだ履歴がありません。ボードを開いた時点の状態と、編集中は10分ごとの状態が自動で残ります。")}</div>
           ) : (
             versions.map((v) => {
               const names = v.by
                 .map((u) => userById(u)?.name)
                 .filter(Boolean)
-                .join("、");
+                .join(t("、"));
               return (
                 <button
                   key={v.id}
@@ -176,7 +177,7 @@ export function BoardHistory({ api, pageId, open, onClose }: { api: ExcalidrawIm
                   className={clsx("block w-full text-left px-3 py-2 hover-bg", selected?.id === v.id && "active-bg")}
                 >
                   <div className="text-sm font-medium">{when(v.createdAt)}</div>
-                  {v.name && <div className="text-xs text-faint">{v.name}</div>}
+                  {v.name && <div className="text-xs text-faint">{t(v.name)}</div>}
                   {names && (
                     <div className="mt-1 flex items-center gap-1.5 min-w-0">
                       <span className="flex -space-x-1 shrink-0">
@@ -193,7 +194,7 @@ export function BoardHistory({ api, pageId, open, onClose }: { api: ExcalidrawIm
           )}
           {cursor && (
             <button type="button" className="block w-full px-3 py-2 text-xs text-soft hover-bg" onClick={() => void load(cursor)}>
-              さらに読み込む
+              {t("さらに読み込む")}
             </button>
           )}
         </div>
@@ -203,10 +204,10 @@ export function BoardHistory({ api, pageId, open, onClose }: { api: ExcalidrawIm
           </div>
           <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-c">
             <span className="text-xs text-faint">
-              {selected ? (content ? `${when(selected.createdAt)} の状態` : "読み込み中…") : "左の一覧から版を選ぶと、ここに表示されます"}
+              {selected ? (content ? t("{0} の状態", when(selected.createdAt)) : t("読み込み中…")) : t("左の一覧から版を選ぶと、ここに表示されます")}
             </span>
             <button type="button" className="btn btn-primary shrink-0" disabled={!content || busy} onClick={() => void restore()}>
-              この版に戻す
+              {t("この版に戻す")}
             </button>
           </div>
         </div>

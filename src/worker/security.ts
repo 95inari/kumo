@@ -4,6 +4,7 @@ import type { AppEnv, Env } from "./env";
 import type { AccessEvent, BlockKind } from "../shared/types";
 import { newId, now, randomToken } from "./lib/util";
 import { notify } from "./hub";
+import { translator, userLocale, type Translate } from "./i18n";
 
 /**
  * アクセスの足跡とブロック。
@@ -201,26 +202,26 @@ export async function touchSession(env: Env, sessionId: string, info: ClientInfo
     .run();
 }
 
-/** 管理者全員に受信トレイで知らせる */
-export async function notifyAdmins(env: Env, body: string, extraBootstrap: string[] = []) {
-  const { results } = await env.DB.prepare("SELECT id FROM users WHERE role = 'admin' AND disabled = 0").all<{ id: string }>();
-  const ids = new Set(results.map((r) => r.id));
+/** 管理者全員に受信トレイで知らせる（文面は管理者それぞれの言語で作る） */
+export async function notifyAdmins(env: Env, body: (t: Translate) => string, extraBootstrap: string[] = []) {
+  const { results } = await env.DB.prepare("SELECT id, locale FROM users WHERE role = 'admin' AND disabled = 0").all<{ id: string; locale: string | null }>();
+  const admins = new Map(results.map((r) => [r.id, r.locale]));
   for (const email of extraBootstrap) {
-    const u = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first<{ id: string }>();
-    if (u) ids.add(u.id);
+    const u = await env.DB.prepare("SELECT id, locale FROM users WHERE email = ?").bind(email).first<{ id: string; locale: string | null }>();
+    if (u) admins.set(u.id, u.locale);
   }
-  if (!ids.size) return;
+  if (!admins.size) return;
   await env.DB.batch(
-    [...ids].map((uid) =>
+    [...admins].map(([uid, locale]) =>
       env.DB.prepare("INSERT INTO notifications (id, user_id, actor_id, page_id, kind, body, created_at) VALUES (?, ?, NULL, NULL, 'security', ?, ?)").bind(
         newId(),
         uid,
-        body.slice(0, 300),
+        body(translator(userLocale(env, locale))).slice(0, 300),
         now(),
       ),
     ),
   );
-  for (const uid of ids) await notify(env, { type: "notifications", userId: uid });
+  for (const uid of admins.keys()) await notify(env, { type: "notifications", userId: uid });
 }
 
 const blockedLogAt = new Map<string, number>();
@@ -245,7 +246,8 @@ export const blockGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
     c.executionCtx.waitUntil(logAccess(c.env, { event: "blocked", info, deviceId, detail: `${hit.kind}:${hit.value} ${path}` }).catch(() => {}));
   }
   if (!isUpgrade && (path === "/auth/google" || path === "/auth/google/callback")) return c.redirect("/blocked");
-  return c.json({ error: "blocked", message: "このアクセスは管理者によってブロックされています" }, 403);
+  const t = c.get("t");
+  return c.json({ error: "blocked", message: t("このアクセスは管理者によってブロックされています") }, 403);
 };
 
 /** 古い足跡・期限切れのセッションとブロックを消す（毎日の定期実行から呼ぶ） */

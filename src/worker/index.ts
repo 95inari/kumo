@@ -18,6 +18,7 @@ import { templateRoutes } from "./routes/templates";
 import { importRoutes } from "./routes/import";
 import { runScheduled } from "./cron";
 import { blockGuard, pruneSecurity } from "./security";
+import { requestLocale, translator } from "./i18n";
 
 export { DocRoom } from "./do/DocRoom";
 // ボードの部屋は Excalidraw 版で BoardRoomV2 に改名（以前の tldraw 版のインスタンスを確実に入れ替えるため。データは移行で引き継ぐ）
@@ -29,6 +30,14 @@ const app = new Hono<AppEnv>();
 app.onError((err, c) => {
   console.error(err);
   return c.json({ error: "internal_error", message: err.message }, 500);
+});
+
+// このリクエストの言語（エラーや、サーバーで作る文言の言語）
+app.use("*", async (c, next) => {
+  const locale = requestLocale(c.req.raw);
+  c.set("locale", locale);
+  c.set("t", translator(locale));
+  await next();
 });
 
 // ブロックされた IP・端末・国からのアクセスはここで止める（API・ログイン・WebSocket・ファイルすべて）

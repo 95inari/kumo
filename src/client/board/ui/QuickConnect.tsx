@@ -5,8 +5,9 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { toast } from "../../components/ui";
 import { addConnectedNode, addConnectedNodeAt, boxOf, centerOf, connectNodes, isNode, nextKindOf, nextSizeOf, outlinePoint, overlaps, type Direction } from "../nodes/actions";
 import { toScene, toView, type BoardSnap } from "./context";
+import { t } from "../../lib/i18n";
 
-const DIR_LABEL: Record<Direction, string> = { right: "右", down: "下", left: "左", up: "上" };
+const DIR_LABEL: Record<Direction, string> = { right: t("右"), down: t("下"), left: t("左"), up: t("上") };
 const DRAG_THRESHOLD = 6;
 
 interface DragState {
@@ -110,7 +111,7 @@ export function QuickConnect({ api, snap }: { api: ExcalidrawImperativeAPI; snap
           ? {
               width: size.w * s.zoom,
               height: size.h * s.zoom,
-              label: kind?.short ?? "",
+              label: kind ? t(kind.short) : "",
               round: (kind?.type ?? src.type) === "ellipse",
               stroke: kind?.stroke ?? src.strokeColor,
               fill: kind?.bg ?? src.backgroundColor,
@@ -129,7 +130,7 @@ export function QuickConnect({ api, snap }: { api: ExcalidrawImperativeAPI; snap
       }
       const { p, canvas, target } = locate(ev);
       if (target) {
-        if (connectNodes(api, src.id, target.id) === "exists") toast("この2つのノードはすでに矢印でつながっています");
+        if (connectNodes(api, src.id, target.id) === "exists") toast(t("この2つのノードはすでに矢印でつながっています"));
         return;
       }
       // 何もない所で離した → そこに次のノードを置いてつなぐ（ツールバーやパレットの上で離したら取り消し）
@@ -172,8 +173,8 @@ export function QuickConnect({ api, snap }: { api: ExcalidrawImperativeAPI; snap
           className="kumo-qc-handle"
           data-hidden={!!drag}
           style={handles[dir]}
-          title={`${DIR_LABEL[dir]}に次のノードを追加（ドラッグして別のノードの上で離すとつなぐ／何もない所で離すとそこに追加）`}
-          aria-label={`${DIR_LABEL[dir]}に接続ノードを追加`}
+          title={t("{0}に次のノードを追加（ドラッグして別のノードの上で離すとつなぐ／何もない所で離すとそこに追加）", DIR_LABEL[dir])}
+          aria-label={t("{0}に接続ノードを追加", DIR_LABEL[dir])}
           onPointerDown={(e) => onPointerDown(e, dir)}
           onClick={(e) => {
             // キーボード（Enter / Space）で押したとき

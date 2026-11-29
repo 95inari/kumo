@@ -6,6 +6,7 @@ import { CompactValue, InlineTitle } from "./Card";
 import { visibleProps } from "./viewUtils";
 import { useDb, useDbUi } from "./useDatabase";
 import { useEmbedMaxHeight } from "./hooks";
+import { t } from "../lib/i18n";
 
 export function ListView({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onNewRow: () => void }) {
   const db = useDb();
@@ -19,7 +20,7 @@ export function ListView({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]
 
   return (
     <div ref={boxRef} style={{ maxHeight: embedMaxH }} className={clsx("pt-1", ui.embedded && "overflow-y-auto scrollbar-thin")}>
-      {rows.length === 0 && <div className="py-6 text-center text-sm text-faint">ページがありません</div>}
+      {rows.length === 0 && <div className="py-6 text-center text-sm text-faint">{t("ページがありません")}</div>}
       {rows.map((row) => {
         const values = props.filter((p) => !db.compute.isEmpty(row, p));
         const editing = ui.editTitleOf === row.id && db.canEdit;
@@ -71,7 +72,7 @@ export function ListView({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]
             )}
             <span className="shrink-0 w-5 text-center">{row.icon ?? <FileText size={16} className="inline text-faint" strokeWidth={1.6} />}</span>
             <div className="flex-1 min-w-0 text-[14px] font-medium leading-5 py-1.5">
-              {editing ? <InlineTitle row={row} /> : <span className={clsx("block truncate", !row.title && "text-faint font-normal")}>{row.title || "無題"}</span>}
+              {editing ? <InlineTitle row={row} /> : <span className={clsx("block truncate", !row.title && "text-faint font-normal")}>{row.title || t("無題")}</span>}
             </div>
             <div className="flex items-center gap-3 min-w-0 shrink overflow-hidden justify-end max-w-[60%] text-[13px] text-soft">
               {values.slice(0, 6).map((p, i) => (
@@ -85,7 +86,7 @@ export function ListView({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]
       })}
       {db.canEdit && (
         <button type="button" className="flex items-center gap-1.5 h-[36px] px-2 w-full rounded-md text-faint text-sm hover-bg text-left" onClick={onNewRow}>
-          <Plus size={15} /> 新規
+          <Plus size={15} /> {t("新規")}
         </button>
       )}
     </div>

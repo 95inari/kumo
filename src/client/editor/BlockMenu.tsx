@@ -15,6 +15,7 @@ import {
 import { ChevronRight, Clapperboard, Code, Copy, FileText, Heading1, Heading2, Heading3, Lightbulb, List, ListChecks, ListOrdered, MessageCircle, Palette, Quote, Repeat2, Trash2, Type } from "lucide-react";
 import { Api } from "../lib/api";
 import { toast } from "../components/ui";
+import { t } from "../lib/i18n";
 import { DocPageContext } from "./context";
 
 /**
@@ -37,28 +38,28 @@ type Target = { label: string; icon: ReactNode; type: string; props?: Record<str
 
 const ICON = 16;
 const TARGETS: Target[] = [
-  { label: "テキスト", icon: <Type size={ICON} />, type: "paragraph" },
-  { label: "見出し1", icon: <Heading1 size={ICON} />, type: "heading", props: { level: 1, isToggleable: false } },
-  { label: "見出し2", icon: <Heading2 size={ICON} />, type: "heading", props: { level: 2, isToggleable: false } },
-  { label: "見出し3", icon: <Heading3 size={ICON} />, type: "heading", props: { level: 3, isToggleable: false } },
-  { label: "箇条書きリスト", icon: <List size={ICON} />, type: "bulletListItem" },
-  { label: "番号付きリスト", icon: <ListOrdered size={ICON} />, type: "numberedListItem" },
-  { label: "ToDoリスト", icon: <ListChecks size={ICON} />, type: "checkListItem" },
-  { label: "トグルリスト", icon: <ChevronRight size={ICON} />, type: "toggleListItem" },
-  { label: "コード", icon: <Code size={ICON} />, type: "codeBlock" },
-  { label: "引用", icon: <Quote size={ICON} />, type: "quote" },
-  { label: "コールアウト", icon: <Lightbulb size={ICON} />, type: "callout" },
-  { label: "トグル見出し1", icon: <Heading1 size={ICON} />, type: "heading", props: { level: 1, isToggleable: true } },
-  { label: "トグル見出し2", icon: <Heading2 size={ICON} />, type: "heading", props: { level: 2, isToggleable: true } },
-  { label: "トグル見出し3", icon: <Heading3 size={ICON} />, type: "heading", props: { level: 3, isToggleable: true } },
-  { label: "セリフ", icon: <MessageCircle size={ICON} />, type: "dialogue" },
-  { label: "ト書き", icon: <Clapperboard size={ICON} />, type: "direction" },
+  { label: t("テキスト"), icon: <Type size={ICON} />, type: "paragraph" },
+  { label: t("見出し1"), icon: <Heading1 size={ICON} />, type: "heading", props: { level: 1, isToggleable: false } },
+  { label: t("見出し2"), icon: <Heading2 size={ICON} />, type: "heading", props: { level: 2, isToggleable: false } },
+  { label: t("見出し3"), icon: <Heading3 size={ICON} />, type: "heading", props: { level: 3, isToggleable: false } },
+  { label: t("箇条書きリスト"), icon: <List size={ICON} />, type: "bulletListItem" },
+  { label: t("番号付きリスト"), icon: <ListOrdered size={ICON} />, type: "numberedListItem" },
+  { label: t("ToDoリスト"), icon: <ListChecks size={ICON} />, type: "checkListItem" },
+  { label: t("トグルリスト"), icon: <ChevronRight size={ICON} />, type: "toggleListItem" },
+  { label: t("コード"), icon: <Code size={ICON} />, type: "codeBlock" },
+  { label: t("引用"), icon: <Quote size={ICON} />, type: "quote" },
+  { label: t("コールアウト"), icon: <Lightbulb size={ICON} />, type: "callout" },
+  { label: t("トグル見出し1"), icon: <Heading1 size={ICON} />, type: "heading", props: { level: 1, isToggleable: true } },
+  { label: t("トグル見出し2"), icon: <Heading2 size={ICON} />, type: "heading", props: { level: 2, isToggleable: true } },
+  { label: t("トグル見出し3"), icon: <Heading3 size={ICON} />, type: "heading", props: { level: 3, isToggleable: true } },
+  { label: t("セリフ"), icon: <MessageCircle size={ICON} />, type: "dialogue" },
+  { label: t("ト書き"), icon: <Clapperboard size={ICON} />, type: "direction" },
 ];
 
-function isCurrent(block: AnyBlock, t: Target) {
-  if (block.type !== t.type) return false;
-  if (t.type !== "heading") return true;
-  return block.props.level === t.props?.level && !!block.props.isToggleable === t.props?.isToggleable;
+function isCurrent(block: AnyBlock, target: Target) {
+  if (block.type !== target.type) return false;
+  if (target.type !== "heading") return true;
+  return block.props.level === target.props?.level && !!block.props.isToggleable === target.props?.isToggleable;
 }
 
 /** 文字だけを取り出す（コードブロック・ページ名用） */
@@ -107,17 +108,17 @@ function TurnIntoItem() {
   const { editor, block } = useMenuBlock();
   const { pageId, canEdit } = useContext(DocPageContext);
   if (!block || !isTextual(editor, block.type)) return null;
-  const targets = TARGETS.filter((t) => editor.schema.blockSchema[t.type]);
+  const targets = TARGETS.filter((target) => editor.schema.blockSchema[target.type]);
 
-  const convert = (t: Target) => {
+  const convert = (target: Target) => {
     const blocks = targetBlocks(editor, block).filter((b) => isTextual(editor, b.type));
     editor.transact(() => {
       for (const b of blocks) {
-        if (isCurrent(b, t)) continue;
+        if (isCurrent(b, target)) continue;
         // コードブロックとのあいだは書式を持ち越せないので文字だけにする
-        if (contentKind(editor, t.type) === "plain" || contentKind(editor, b.type) === "plain") {
-          editor.updateBlock(b, { type: t.type, props: t.props ?? {}, content: plainText(b.content) });
-        } else editor.updateBlock(b, { type: t.type, props: t.props ?? {} });
+        if (contentKind(editor, target.type) === "plain" || contentKind(editor, b.type) === "plain") {
+          editor.updateBlock(b, { type: target.type, props: target.props ?? {}, content: plainText(b.content) });
+        } else editor.updateBlock(b, { type: target.type, props: target.props ?? {} });
       }
     });
   };
@@ -137,20 +138,20 @@ function TurnIntoItem() {
     <Components.Generic.Menu.Root position="right" sub portalElement={portal}>
       <Components.Generic.Menu.Trigger sub>
         <Components.Generic.Menu.Item className="bn-menu-item kumo-menu-item" subTrigger icon={<Repeat2 size={ICON} />}>
-          ブロックタイプの変換
+          {t("ブロックタイプの変換")}
         </Components.Generic.Menu.Item>
       </Components.Generic.Menu.Trigger>
       <Components.Generic.Menu.Dropdown sub className="bn-menu-dropdown kumo-turn-into">
-        {targets.map((t) => (
-          <Components.Generic.Menu.Item key={t.label} className="bn-menu-item kumo-menu-item" icon={t.icon} checked={isCurrent(block, t)} onClick={() => convert(t)}>
-            {t.label}
+        {targets.map((target) => (
+          <Components.Generic.Menu.Item key={target.label} className="bn-menu-item kumo-menu-item" icon={target.icon} checked={isCurrent(block, target)} onClick={() => convert(target)}>
+            {target.label}
           </Components.Generic.Menu.Item>
         ))}
         {canEdit && pageId && block.children.length === 0 && editor.schema.blockSchema.pageLink && (
           <>
             <Components.Generic.Menu.Divider />
             <Components.Generic.Menu.Item className="bn-menu-item kumo-menu-item" icon={<FileText size={ICON} />} onClick={() => void toPage()}>
-              ページ
+              {t("ページ")}
             </Components.Generic.Menu.Item>
           </>
         )}
@@ -172,7 +173,7 @@ function DuplicateItem() {
         editor.insertBlocks(blocks.map(cloneBlock), blocks[blocks.length - 1], "after");
       }}
     >
-      複製
+      {t("複製")}
     </Components.Generic.Menu.Item>
   );
 }
@@ -183,17 +184,17 @@ function KumoDragHandleMenu() {
       <TurnIntoItem />
       <BlockColorsItem>
         <span className="inline-flex items-center gap-2.5">
-          <Palette size={ICON} /> カラー
+          <Palette size={ICON} /> {t("カラー")}
         </span>
       </BlockColorsItem>
       <DuplicateItem />
       <RemoveBlockItem>
         <span className="inline-flex items-center gap-2.5">
-          <Trash2 size={ICON} /> 削除
+          <Trash2 size={ICON} /> {t("削除")}
         </span>
       </RemoveBlockItem>
-      <TableRowHeaderItem>見出し行</TableRowHeaderItem>
-      <TableColumnHeaderItem>見出し列</TableColumnHeaderItem>
+      <TableRowHeaderItem>{t("見出し行")}</TableRowHeaderItem>
+      <TableColumnHeaderItem>{t("見出し列")}</TableColumnHeaderItem>
     </DragHandleMenu>
   );
 }

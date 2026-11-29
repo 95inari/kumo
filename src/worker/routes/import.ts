@@ -112,6 +112,7 @@ importRoutes.post("/pages", async (c) => {
 
 /** データベースを指定のプロパティで作成（テーブル＋ボード/カレンダーのビュー付き） */
 importRoutes.post("/database", async (c) => {
+  const t = c.get("t");
   const user = c.get("user");
   const body = await c.req.json<{
     parentId: string | null;
@@ -129,12 +130,12 @@ importRoutes.post("/database", async (c) => {
   for (const p of body.properties ?? []) {
     if (!PROPERTY_TYPES.includes(p.type)) continue;
     if (p.type === "title" && props.some((x) => x.type === "title")) continue;
-    let name = clean(p.name, 100).trim() || "名前";
+    let name = clean(p.name, 100).trim() || t("名前");
     while (seen.has(name)) name += "_";
     seen.add(name);
     props.push({ id: newId(), name, type: p.type, config: p.config ?? {} });
   }
-  if (!props.some((p) => p.type === "title")) props.unshift({ id: newId(), name: seen.has("名前") ? "タイトル" : "名前", type: "title", config: {} });
+  if (!props.some((p) => p.type === "title")) props.unshift({ id: newId(), name: seen.has(t("名前")) ? t("タイトル") : t("名前"), type: "title", config: {} });
   else props.sort((a, b) => Number(b.type === "title") - Number(a.type === "title"));
 
   const dbId = await insertPage(c.env, user, {
@@ -144,13 +145,13 @@ importRoutes.post("/database", async (c) => {
     icon: cleanIcon(body.icon),
     fullWidth: true,
   });
-  const t = now();
+  const at = now();
   const sortKeys = generateNKeysBetween(null, null, props.length);
-  const views: { id: string; name: string; type: string; config: string; sort: string }[] = [{ id: newId(), name: "テーブル", type: "table", config: "{}", sort: "" }];
+  const views: { id: string; name: string; type: string; config: string; sort: string }[] = [{ id: newId(), name: t("テーブル"), type: "table", config: "{}", sort: "" }];
   const group = props.find((p) => p.type === "status") ?? props.find((p) => p.type === "select");
-  if (group) views.push({ id: newId(), name: "ボード", type: "board", config: JSON.stringify({ groupBy: group.id }), sort: "" });
+  if (group) views.push({ id: newId(), name: t("ボード::ビュー"), type: "board", config: JSON.stringify({ groupBy: group.id }), sort: "" });
   const date = props.find((p) => p.type === "date");
-  if (date) views.push({ id: newId(), name: "カレンダー", type: "calendar", config: JSON.stringify({ calendarBy: date.id }), sort: "" });
+  if (date) views.push({ id: newId(), name: t("カレンダー"), type: "calendar", config: JSON.stringify({ calendarBy: date.id }), sort: "" });
   let vk: string | null = null;
   for (const v of views) v.sort = vk = generateKeyBetween(vk, null);
   await c.env.DB.batch([
@@ -158,12 +159,12 @@ importRoutes.post("/database", async (c) => {
       `INSERT INTO db_properties (id, database_id, name, type, config, sort_key, created_at)
        SELECT json_extract(value, '$.id'), ?, json_extract(value, '$.name'), json_extract(value, '$.type'), json_extract(value, '$.config'), json_extract(value, '$.sort'), ?
        FROM json_each(?)`,
-    ).bind(dbId, t, JSON.stringify(props.map((p, i) => ({ id: p.id, name: p.name, type: p.type, config: JSON.stringify(p.config), sort: sortKeys[i] })))),
+    ).bind(dbId, at, JSON.stringify(props.map((p, i) => ({ id: p.id, name: p.name, type: p.type, config: JSON.stringify(p.config), sort: sortKeys[i] })))),
     c.env.DB.prepare(
       `INSERT INTO db_views (id, database_id, name, type, config, sort_key, created_at)
        SELECT json_extract(value, '$.id'), ?, json_extract(value, '$.name'), json_extract(value, '$.type'), json_extract(value, '$.config'), json_extract(value, '$.sort'), ?
        FROM json_each(?)`,
-    ).bind(dbId, t, JSON.stringify(views)),
+    ).bind(dbId, at, JSON.stringify(views)),
   ]);
   return c.json({ id: dbId, properties: Object.fromEntries(props.map((p) => [p.name, p.id])) }, 201);
 });
@@ -200,13 +201,14 @@ importRoutes.post("/rows", async (c) => {
 
 /** 本文（BlockNote の Yjs 更新）を空のページに書き込む */
 importRoutes.post("/pages/:id/content", async (c) => {
+  const t = c.get("t");
   const user = c.get("user");
   const id = c.req.param("id");
   const r = await requireEdit(c.env, user, id);
   if (typeof r === "string") return c.json({ error: r }, r === "not_found" ? 404 : 403);
   if (r.type !== "doc") return c.json({ error: "not a document" }, 400);
   const body = await c.req.arrayBuffer();
-  if (body.byteLength > 1_500_000) return c.json({ error: "本文が大きすぎます" }, 413);
+  if (body.byteLength > 1_500_000) return c.json({ error: t("本文が大きすぎます") }, 413);
   const stub = await docStub(c.env, id);
   const res = await stub.fetch("https://do/init", { method: "POST", body, headers: { [H_USER]: headerJson(user) } });
   return c.json({ ok: res.ok }, res.ok ? 200 : 500);

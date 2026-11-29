@@ -144,11 +144,12 @@ function filterFrom(c: Ctx): FilterOptions {
 }
 
 function respond(c: Ctx, scenes: SceneScript[], titleOf: (id: string) => string | undefined, source: { type: "page" | "database"; id: string; title: string }) {
+  const t = c.get("t");
   const format = parseFormat(c.req.query("format"));
   const f = filterFrom(c);
   const header = c.req.query("header") === "en" ? "en" : "ja";
   const raw = c.req.query("raw") === "1";
-  const base = safeFileName(source.title || "無題") + (f.speaker ? `_${safeFileName(f.speaker)}` : "") + "_台本";
+  const base = t("{0}_台本", safeFileName(source.title || t("無題")) + (f.speaker ? `_${safeFileName(f.speaker)}` : ""));
   let body: string;
   let type: string;
   if (format === "json") {
@@ -156,7 +157,7 @@ function respond(c: Ctx, scenes: SceneScript[], titleOf: (id: string) => string 
     type = "application/json; charset=utf-8";
   } else {
     const rows = toExportRows(scenes, f, titleOf);
-    body = toDelimited(rows, { delimiter: format === "tsv" ? "\t" : ",", header, bom: c.req.query("bom") !== "0", sanitize: !raw });
+    body = toDelimited(t, rows, { delimiter: format === "tsv" ? "\t" : ",", header, bom: c.req.query("bom") !== "0", sanitize: !raw });
     type = format === "tsv" ? "text/tab-separated-values; charset=utf-8" : "text/csv; charset=utf-8";
   }
   const headers: Record<string, string> = { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff" };
@@ -184,10 +185,11 @@ async function databaseScenes(env: Env, user: User, dbId: string, idsParam: stri
 
 // ---------- 書き出し ----------
 scenarioRoutes.get("/pages/:pageId/export", async (c) => {
+  const t = c.get("t");
   const user = c.get("user");
   const r = await requireView(c.env, user, c.req.param("pageId"));
   if ("error" in r) return c.json({ error: r.error }, r.status);
-  if (r.row.type !== "doc") return c.json({ error: "not_a_document", message: "ドキュメントのページだけ書き出せます" }, 400);
+  if (r.row.type !== "doc") return c.json({ error: "not_a_document", message: t("ドキュメントのページだけ書き出せます") }, 400);
   let next: string[] = [];
   if (r.row.database_id) {
     const props = await loadProperties(c.env, r.row.database_id);

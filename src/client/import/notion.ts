@@ -1,5 +1,6 @@
 import { unzip } from "fflate";
 import { parseCsv } from "./csv";
+import { t } from "../lib/i18n";
 
 /**
  * Notion の「エクスポート → Markdown と CSV」の ZIP を、ページ・データベースの木構造にする。
@@ -64,7 +65,7 @@ export async function filesFromEntries(roots: FileSystemEntry[], onStatus?: (s: 
       const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
       filePaths.set(file, prefix + entry.name);
       out.push(file);
-      if (out.length % 100 === 0) onStatus?.(`フォルダを読み込み中…（${out.length} ファイル）`);
+      if (out.length % 100 === 0) onStatus?.(t("フォルダを読み込み中…（{0} ファイル）", out.length));
       return;
     }
     if (!entry.isDirectory) return;
@@ -90,7 +91,7 @@ export async function readFiles(files: File[], onStatus?: (s: string) => void): 
     for (const [name, data] of Object.entries(out)) {
       if (name.endsWith("/") || name.startsWith("__MACOSX/") || /(^|\/)\.DS_Store$/.test(name)) continue;
       if (/\.zip$/i.test(name) && depth < 3) {
-        onStatus?.(`${name} を展開中…`);
+        onStatus?.(t("{0} を展開中…", name));
         await addZip(data, prefix, depth + 1);
       } else {
         // Mac で作り直した ZIP などは濁点が分かれていることがあるので NFC にそろえる
@@ -101,7 +102,7 @@ export async function readFiles(files: File[], onStatus?: (s: string) => void): 
   for (const f of files) {
     const u8 = new Uint8Array(await f.arrayBuffer());
     if (/\.zip$/i.test(f.name)) {
-      onStatus?.(`${f.name} を展開中…`);
+      onStatus?.(t("{0} を展開中…", f.name));
       await addZip(u8, "", 0);
     } else {
       entries.set((filePaths.get(f) || (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name).normalize("NFC"), u8);
@@ -133,8 +134,8 @@ export const normTitle = (s: string) =>
     .toLowerCase()
     .slice(0, 50);
 
-/** Notion でタイトルを付けなかったページの名前（日本語版は「無題」） */
-export const isUntitledTitle = (s: string) => /^(無題|untitled|名称未設定)$/i.test(s.trim());
+/** Notion でタイトルを付けなかったページの名前（日本語版は「無題」）。タイトルが読めなかったページに付ける t("無題") も含める */
+export const isUntitledTitle = (s: string) => /^(無題|untitled|名称未設定)$/i.test(s.trim()) || s.trim() === t("無題");
 
 /** 行ページの先頭にある「列名: 値」の行を読む */
 function rowProps(md: string): Map<string, string> {
@@ -174,7 +175,7 @@ export function buildModel(entries: Entries): NotionModel {
     const { title, id } = splitName(base);
     const md = text(entries.get(p)!);
     const h1 = md.match(/^﻿?#\s+(.+)\s*$/m);
-    const node: NNode = { kind: "page", path: p, key: joinKey(dirOf(p), base), notionId: id, title: (h1?.[1] ?? title).trim() || "無題", children: [] };
+    const node: NNode = { kind: "page", path: p, key: joinKey(dirOf(p), base), notionId: id, title: (h1?.[1] ?? title).trim() || t("無題"), children: [] };
     byKey.set(node.key, node);
     byPath.set(p, node);
     if (id) byNotionId.set(id, node);
@@ -183,13 +184,13 @@ export function buildModel(entries: Entries): NotionModel {
     const base = key.slice(key.lastIndexOf("/") + 1);
     const { title, id } = splitName(base);
     const rows = parseCsv(text(entries.get(p)!));
-    const header = rows[0] ?? ["名前"];
+    const header = rows[0] ?? [t("名前")];
     const node: NNode = {
       kind: "database",
       path: p,
       key,
       notionId: id,
-      title: title || "データベース",
+      title: title || t("データベース"),
       children: [],
       header,
       rows: rows.slice(1).map((values) => ({ title: (values[0] ?? "").trim(), values, page: null })),
@@ -319,7 +320,7 @@ export function buildModel(entries: Entries): NotionModel {
       }
       if (row) row.page = node;
       // CSV（全件）にない無題のページはデータベースのテンプレート
-      else if (untitled) skipped.push(`データベースのテンプレートは取り込みません：${parent.title} / ${node.title}`);
+      else if (untitled) skipped.push(t("データベースのテンプレートは取り込みません：{0} / {1}", parent.title, node.title));
       else parent.rows!.push({ title: node.title, values: [node.title], page: node });
       continue;
     }

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import type { PageSummary, PageType } from "../../shared/types";
 import { Api } from "./api";
 import { toast } from "../components/ui";
+import { t } from "./i18n";
 
 export function buildChildren(pages: PageSummary[]) {
   const ids = new Set(pages.map((p) => p.id));
@@ -53,7 +54,7 @@ export function usePageActions() {
       try {
         await Api.archivePage(id);
         await refresh();
-        toast("ゴミ箱に移動しました");
+        toast(t("ゴミ箱に移動しました"));
         if (currentId === id) navigate("/");
       } catch (e) {
         toast((e as Error).message, "error");
@@ -61,7 +62,7 @@ export function usePageActions() {
     },
     duplicate: async (id: string) => {
       try {
-        toast("複製しています…");
+        toast(t("複製しています…"));
         const r = await Api.duplicatePage(id);
         await refresh();
         navigate(`/p/${r.id}`);
@@ -83,7 +84,7 @@ export function usePageActions() {
     },
     copyLink: async (id: string) => {
       await navigator.clipboard.writeText(`${location.origin}/p/${id}`);
-      toast("リンクをコピーしました");
+      toast(t("リンクをコピーしました"));
     },
     refresh,
   };

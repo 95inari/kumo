@@ -7,6 +7,7 @@ import type { PageSummary } from "../../shared/types";
 import { Api } from "../lib/api";
 import { defaultIcon, pageTitle, useApp } from "../lib/app";
 import { useCreatePage } from "../lib/hooks";
+import { formatDateTime, formatNumber, t } from "../lib/i18n";
 import { Avatar, Modal, Spinner, toast } from "./ui";
 
 // ---------- 検索（⌘K） ----------
@@ -18,8 +19,8 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
   const recents = useQuery({ queryKey: ["recents"], queryFn: Api.recents, enabled: open });
   const { pages } = useApp();
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(q.trim()), 180);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebounced(q.trim()), 180);
+    return () => clearTimeout(timer);
   }, [q]);
   useEffect(() => {
     if (open) {
@@ -52,7 +53,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
         <input
           autoFocus
           className="flex-1 bg-transparent outline-none py-3.5 text-[16px]"
-          placeholder="ページを検索（本文・ボード上のテキストも対象）"
+          placeholder={t("ページを検索（本文・ボード上のテキストも対象）")}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -73,8 +74,8 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
         {results.isFetching && <Spinner />}
       </div>
       <div className="py-2 max-h-[60vh] overflow-auto">
-        <div className="px-4 py-1 text-xs text-faint">{debounced ? "検索結果" : "最近見たページ"}</div>
-        {items.length === 0 && <div className="px-4 py-6 text-center text-sm text-faint">{debounced ? "見つかりませんでした" : "まだありません"}</div>}
+        <div className="px-4 py-1 text-xs text-faint">{debounced ? t("検索結果") : t("最近見たページ")}</div>
+        {items.length === 0 && <div className="px-4 py-6 text-center text-sm text-faint">{debounced ? t("見つかりませんでした") : t("まだありません")}</div>}
         {items.map((it, i) => (
           <button
             key={it.id}
@@ -120,11 +121,11 @@ export function TrashDialog({ open, onClose }: { open: boolean; onClose: () => v
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["trash"] }), qc.invalidateQueries({ queryKey: ["pages"] }), qc.invalidateQueries({ queryKey: ["page"] })]);
   const list = (trash.data ?? []).filter((p) => pageTitle(p).toLowerCase().includes(filter.toLowerCase()));
   return (
-    <Modal open={open} onClose={onClose} title="ゴミ箱" width={560}>
+    <Modal open={open} onClose={onClose} title={t("ゴミ箱")} width={560}>
       <div className="p-3">
-        <input className="input mb-2" placeholder="ゴミ箱内を絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <input className="input mb-2" placeholder={t("ゴミ箱内を絞り込み")} value={filter} onChange={(e) => setFilter(e.target.value)} />
         {trash.isLoading && <Spinner />}
-        {!trash.isLoading && list.length === 0 && <div className="py-8 text-center text-sm text-faint">ゴミ箱は空です</div>}
+        {!trash.isLoading && list.length === 0 && <div className="py-8 text-center text-sm text-faint">{t("ゴミ箱は空です")}</div>}
         {list.map((p) => (
           <div key={p.id} className="flex items-center gap-2 px-2 py-1.5 rounded hover-bg">
             <span>{p.icon ?? defaultIcon(p.type)}</span>
@@ -136,15 +137,15 @@ export function TrashDialog({ open, onClose }: { open: boolean; onClose: () => v
               }}
             >
               {pageTitle(p)}
-              <span className="ml-2 text-xs text-faint">{new Date(p.archivedAt).toLocaleString("ja-JP")}</span>
+              <span className="ml-2 text-xs text-faint">{formatDateTime(p.archivedAt)}</span>
             </button>
             <button
               className="btn btn-ghost p-1"
-              title="復元"
+              title={t("復元")}
               onClick={async () => {
                 await Api.restorePage(p.id);
                 await refresh();
-                toast("復元しました");
+                toast(t("復元しました"));
               }}
             >
               <RotateCcw size={15} />
@@ -152,16 +153,16 @@ export function TrashDialog({ open, onClose }: { open: boolean; onClose: () => v
             {p.access === "full" && (
               <button
                 className="btn btn-ghost p-1 text-red-500"
-                title="完全に削除"
+                title={t("完全に削除")}
                 onClick={async () => {
-                  if (!confirm(`「${pageTitle(p)}」と中のページを完全に削除します。元に戻せません。よろしいですか？`)) return;
+                  if (!confirm(t("「{0}」と中のページを完全に削除します。元に戻せません。よろしいですか？", pageTitle(p)))) return;
                   let notified = false;
                   await Api.deletePermanently(p.id, (remaining) => {
-                    if (!notified) toast(`ページが多いので少しずつ削除しています（残り ${remaining} ページ）…`);
+                    if (!notified) toast(t("ページが多いので少しずつ削除しています（残り {0} ページ）…", formatNumber(remaining)));
                     notified = true;
                   });
                   await refresh();
-                  toast("完全に削除しました");
+                  toast(t("完全に削除しました"));
                 }}
               >
                 <Trash2 size={15} />
@@ -193,11 +194,11 @@ export function PagePicker({
     .slice(0, 50);
   return (
     <div className="p-2">
-      <input autoFocus className="input mb-2" placeholder="ページを検索" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input autoFocus className="input mb-2" placeholder={t("ページを検索")} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="max-h-[50vh] overflow-auto">
         {allowRoot && (
           <button className="menu-item" onClick={() => onPick(null)}>
-            <FileText size={15} className="text-faint" /> ワークスペースのトップ
+            <FileText size={15} className="text-faint" /> {t("ワークスペースのトップ")}
           </button>
         )}
         {list.map((p) => (
@@ -206,7 +207,7 @@ export function PagePicker({
             <span className="truncate">{pageTitle(p)}</span>
           </button>
         ))}
-        {list.length === 0 && <div className="text-sm text-faint p-2">見つかりません</div>}
+        {list.length === 0 && <div className="text-sm text-faint p-2">{t("見つかりません")}</div>}
       </div>
     </div>
   );
@@ -218,33 +219,33 @@ export function TemplatesDialog({ open, onClose, parentId }: { open: boolean; on
   const createPage = useCreatePage();
   const navigate = useNavigate();
   return (
-    <Modal open={open} onClose={onClose} title="テンプレート" width={560}>
+    <Modal open={open} onClose={onClose} title={t("テンプレート")} width={560}>
       <div className="p-3">
-        <p className="text-sm text-soft mb-3">ページの「…」メニュー →「テンプレートにする」で、どのページもテンプレートとして使えます。</p>
+        <p className="text-sm text-soft mb-3">{t("ページの「…」メニュー →「テンプレートにする」で、どのページもテンプレートとして使えます。")}</p>
         {templates.isLoading && <Spinner />}
-        {!templates.isLoading && (templates.data ?? []).length === 0 && <div className="py-8 text-center text-sm text-faint">テンプレートはまだありません</div>}
-        {(templates.data ?? []).map((t) => (
-          <div key={t.id} className="flex items-center gap-2 px-2 py-1.5 rounded hover-bg">
+        {!templates.isLoading && (templates.data ?? []).length === 0 && <div className="py-8 text-center text-sm text-faint">{t("テンプレートはまだありません")}</div>}
+        {(templates.data ?? []).map((tpl) => (
+          <div key={tpl.id} className="flex items-center gap-2 px-2 py-1.5 rounded hover-bg">
             <LayoutTemplate size={15} className="text-faint" />
-            <span>{t.icon ?? defaultIcon(t.type)}</span>
-            <span className="flex-1 truncate">{pageTitle(t)}</span>
+            <span>{tpl.icon ?? defaultIcon(tpl.type)}</span>
+            <span className="flex-1 truncate">{pageTitle(tpl)}</span>
             <button
               className="btn btn-ghost text-xs"
               onClick={() => {
                 onClose();
-                navigate(`/p/${t.id}`);
+                navigate(`/p/${tpl.id}`);
               }}
             >
-              編集
+              {t("編集")}
             </button>
             <button
               className="btn btn-primary text-xs"
               onClick={async () => {
                 onClose();
-                await createPage({ templateId: t.id, parentId: parentId ?? null });
+                await createPage({ templateId: tpl.id, parentId: parentId ?? null });
               }}
             >
-              このテンプレートで作成
+              {t("このテンプレートで作成")}
             </button>
           </div>
         ))}
@@ -266,29 +267,29 @@ export function InboxDialog({ open, onClose }: { open: boolean; onClose: () => v
     }
     if (marked.current) return;
     marked.current = true;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       await Api.readNotifications();
       await qc.invalidateQueries({ queryKey: ["notifications"] });
     }, 1500);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [open, qc]);
   const label = (kind: string, body: string) =>
     kind === "mention"
-      ? "があなたをメンションしました"
+      ? t("があなたをメンションしました")
       : kind === "comment"
-        ? "がコメントしました"
+        ? t("がコメントしました")
         : kind === "due"
-          ? `期限のお知らせ：${body}`
+          ? t("期限のお知らせ：{0}", body)
           : kind === "security"
-            ? `セキュリティ：${body}`
-          : `がページを共有しました（${body === "view" ? "閲覧" : body === "edit" ? "編集" : "フルアクセス"}）`;
+            ? t("セキュリティ：{0}", body)
+          : t("がページを共有しました（{0}）", body === "view" ? t("閲覧") : body === "edit" ? t("編集") : t("フルアクセス"));
   return (
-    <Modal open={open} onClose={onClose} title="受信トレイ" width={520}>
+    <Modal open={open} onClose={onClose} title={t("受信トレイ")} width={520}>
       <div className="p-2">
         {(n.data ?? []).length === 0 && (
           <div className="py-10 text-center text-sm text-faint">
             <Bell className="mx-auto mb-2 opacity-50" />
-            通知はありません
+            {t("通知はありません")}
           </div>
         )}
         {(n.data ?? []).map((x) => (
@@ -312,14 +313,14 @@ export function InboxDialog({ open, onClose }: { open: boolean; onClose: () => v
                   label(x.kind, x.body)
                 ) : (
                   <>
-                    <b>{x.actor?.name ?? "誰か"}</b>
+                    <b>{x.actor?.name ?? t("誰か")}</b>
                     {label(x.kind, x.body)}
                   </>
                 )}
               </span>
-              <span className="block text-sm text-soft truncate">{x.pageTitle || "無題"}</span>
+              <span className="block text-sm text-soft truncate">{x.pageTitle || t("無題")}</span>
               {x.kind === "comment" && x.body && <span className="block text-xs text-faint truncate">{x.body}</span>}
-              <span className="block text-xs text-faint">{new Date(x.createdAt).toLocaleString("ja-JP")}</span>
+              <span className="block text-xs text-faint">{formatDateTime(x.createdAt)}</span>
             </span>
             {!x.readAt && <span className="mt-2 h-2 w-2 rounded-full bg-[var(--accent)]" />}
             {x.readAt && <Check size={14} className="mt-1 text-faint" />}

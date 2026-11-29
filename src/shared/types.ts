@@ -13,6 +13,10 @@ export interface User {
   avatarUrl: string | null;
   role: Role;
   color: string;
+  /** 画面の言語（未設定なら null） */
+  locale?: string | null;
+  /** タイムゾーン（IANA 名。未設定なら null） */
+  timezone?: string | null;
 }
 
 export interface PageSummary {

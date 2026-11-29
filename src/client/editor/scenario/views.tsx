@@ -7,6 +7,7 @@ import { DocPageContext } from "../context";
 import { Popover, toast } from "../../components/ui";
 import { Api } from "../../lib/api";
 import { pageTitle, useApp } from "../../lib/app";
+import { t } from "../../lib/i18n";
 import { scenarioContextKey, usePageTitle, useScenarioContext, type ScenarioContext } from "./data";
 import { dialogueEntries, setEditorCharacters, speakerHue, subscribePicker, type PMNodeLike, type SpeakerRef } from "./speakers";
 
@@ -114,7 +115,7 @@ export function DialogueView({ block, editor, contentRef }: { block: { id: strin
   const inner = (
     <>
       {character?.icon && <span className="shrink-0">{character.icon}</span>}
-      <span className="kumo-sp-name">{name || (editable ? "話者" : "—")}</span>
+      <span className="kumo-sp-name">{name || (editable ? t("話者") : "—")}</span>
       {editable && <ChevronDown size={12} className="shrink-0 opacity-50" />}
     </>
   );
@@ -128,7 +129,7 @@ export function DialogueView({ block, editor, contentRef }: { block: { id: strin
             className="kumo-sp"
             data-empty={name ? undefined : ""}
             style={style}
-            title="話者を選ぶ（Tab / Shift+Tab で切り替え）"
+            title={t("話者を選ぶ（Tab / Shift+Tab で切り替え）")}
             aria-haspopup="listbox"
             aria-expanded={open}
             onMouseDown={(e) => e.preventDefault()}
@@ -142,7 +143,7 @@ export function DialogueView({ block, editor, contentRef }: { block: { id: strin
           </span>
         )}
         {expression && (
-          <span className="kumo-dialogue-expr" title={`表情・演出: ${expression}`}>
+          <span className="kumo-dialogue-expr" title={t("表情・演出: {0}", expression)}>
             {expression}
           </span>
         )}
@@ -204,12 +205,12 @@ function SpeakerPicker({
       used.add(o.name);
       out.push(o);
     };
-    for (const r of chars) if (sceneIds.has(r.id)) push({ key: `c:${r.id}`, name: r.title.trim(), characterId: r.id, icon: r.icon, group: "このシーンの登場人物" });
+    for (const r of chars) if (sceneIds.has(r.id)) push({ key: `c:${r.id}`, name: r.title.trim(), characterId: r.id, icon: r.icon, group: t("このシーンの登場人物") });
     for (const s of docSpeakers) {
       const c = chars.find((r) => r.id === s.characterId) ?? chars.find((r) => r.title.trim() === s.speaker);
-      push({ key: `d:${s.speaker}`, name: c?.title.trim() || s.speaker, characterId: c?.id ?? "", icon: c?.icon, group: "この台本の話者" });
+      push({ key: `d:${s.speaker}`, name: c?.title.trim() || s.speaker, characterId: c?.id ?? "", icon: c?.icon, group: t("この台本の話者") });
     }
-    for (const r of chars) push({ key: `c:${r.id}`, name: r.title.trim(), characterId: r.id, icon: r.icon, group: ctx?.characters?.title?.trim() || "キャラクター" });
+    for (const r of chars) push({ key: `c:${r.id}`, name: r.title.trim(), characterId: r.id, icon: r.icon, group: ctx?.characters?.title?.trim() || t("キャラクター") });
     const typed = q.trim();
     if (typed && !out.some((o) => o.name === typed)) out.push({ key: "free", name: typed, characterId: "", group: "", free: true });
     return out;
@@ -229,14 +230,14 @@ function SpeakerPicker({
 
   let lastGroup = "";
   return (
-    <div className="w-[280px] text-sm" role="dialog" aria-label="話者を選ぶ">
+    <div className="w-[280px] text-sm" role="dialog" aria-label={t("話者を選ぶ")}>
       <div className="p-2 border-b border-c">
         <div className="relative">
           <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-faint" />
           <input
             autoFocus
             className="input pl-7 py-1"
-            placeholder="話者の名前（新しい名前も可）"
+            placeholder={t("話者の名前（新しい名前も可）")}
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -259,7 +260,7 @@ function SpeakerPicker({
         </div>
       </div>
       <div className="max-h-[260px] overflow-auto scrollbar-thin p-1" role="listbox">
-        {options.length === 0 && <div className="px-2 py-3 text-[13px] text-faint">名前を入力すると、その名前を話者にできます</div>}
+        {options.length === 0 && <div className="px-2 py-3 text-[13px] text-faint">{t("名前を入力すると、その名前を話者にできます")}</div>}
         {options.map((o, i) => {
           const header = o.group && o.group !== lastGroup ? o.group : null;
           if (o.group) lastGroup = o.group;
@@ -282,8 +283,8 @@ function SpeakerPicker({
                     {o.icon || o.name.slice(0, 1)}
                   </span>
                 )}
-                <span className="flex-1 truncate">{o.free ? `「${o.name}」を話者にする` : o.name}</span>
-                {o.name === currentName && !o.free && <span className="text-[11px] text-faint">現在</span>}
+                <span className="flex-1 truncate">{o.free ? t("「{0}」を話者にする", o.name) : o.name}</span>
+                {o.name === currentName && !o.free && <span className="text-[11px] text-faint">{t("現在")}</span>}
               </button>
             </div>
           );
@@ -291,10 +292,10 @@ function SpeakerPicker({
       </div>
       <div className="border-t border-c p-2 space-y-1.5">
         <label className="block">
-          <span className="block text-[11px] text-faint mb-0.5">表情・演出（任意）</span>
+          <span className="block text-[11px] text-faint mb-0.5">{t("表情・演出（任意）")}</span>
           <input
             className="input py-1 text-[13px]"
-            placeholder="例: 笑顔 / 小声 / 遠くから"
+            placeholder={t("例: 笑顔 / 小声 / 遠くから")}
             value={expr}
             onChange={(e) => {
               exprDirty.current = true;
@@ -318,15 +319,15 @@ function SpeakerPicker({
           />
         </label>
         <div className="flex items-center justify-between gap-2 text-[11px] text-faint">
-          <span>Tab / Shift+Tab で話者を切り替え</span>
+          <span>{t("Tab / Shift+Tab で話者を切り替え")}</span>
           {block.props.speaker && (
             <button type="button" className="inline-flex items-center gap-0.5 hover:underline" onClick={() => choose({ name: "", characterId: "" })}>
-              <X size={11} /> 話者なし
+              <X size={11} /> {t("話者なし")}
             </button>
           )}
         </div>
         {ctx?.databaseId && !ctx.characters && (
-          <div className="text-[11px] text-faint leading-4">シーンのデータベースにキャラクターDBへのリレーションを追加すると、ここにキャラクターが並びます</div>
+          <div className="text-[11px] text-faint leading-4">{t("シーンのデータベースにキャラクターDBへのリレーションを追加すると、ここにキャラクターが並びます")}</div>
         )}
       </div>
     </div>
@@ -340,7 +341,7 @@ export function DirectionView({ contentRef }: { contentRef: ContentRef }) {
   return (
     <div className="kumo-direction">
       <span className="kumo-direction-label" contentEditable={false}>
-        ト書き
+        {t("ト書き")}
       </span>
       <div className="kumo-direction-text" ref={contentRef} />
     </div>
@@ -381,7 +382,7 @@ export function ChoiceView({ block, editor, contentRef }: { block: { id: string;
     [editor, block.id],
   );
 
-  const label = target ? pageTitle(target) : missing ? "見つからないページ" : "分岐先";
+  const label = target ? pageTitle(target) : missing ? t("見つからないページ") : t("分岐先");
   const chipBody = (
     <>
       <ArrowRight size={12} className="shrink-0" />
@@ -399,19 +400,19 @@ export function ChoiceView({ block, editor, contentRef }: { block: { id: string;
       <div className="kumo-choice-meta" contentEditable={false} ref={metaRef}>
         {condition ? (
           editable ? (
-            <button type="button" className="kumo-chip kumo-chip-cond" title="条件を編集" onMouseDown={(e) => e.preventDefault()} onClick={() => setPicker("condition")}>
-              <span>条件: {condition}</span>
+            <button type="button" className="kumo-chip kumo-chip-cond" title={t("条件を編集")} onMouseDown={(e) => e.preventDefault()} onClick={() => setPicker("condition")}>
+              <span>{t("条件: {0}", condition)}</span>
             </button>
           ) : (
-            <span className="kumo-chip kumo-chip-cond" title={`条件: ${condition}`}>
-              <span>条件: {condition}</span>
+            <span className="kumo-chip kumo-chip-cond" title={t("条件: {0}", condition)}>
+              <span>{t("条件: {0}", condition)}</span>
             </span>
           )
         ) : (
           editable && (
             <button type="button" className="kumo-chip kumo-chip-ghost" onMouseDown={(e) => e.preventDefault()} onClick={() => setPicker("condition")}>
               <Plus size={11} />
-              <span>条件</span>
+              <span>{t("条件")}</span>
             </button>
           )
         )}
@@ -420,7 +421,7 @@ export function ChoiceView({ block, editor, contentRef }: { block: { id: string;
             {publicToken || missing ? (
               <span className="kumo-chip kumo-chip-target">{chipBody}</span>
             ) : (
-              <Link to={`/p/${targetId}`} className="kumo-chip kumo-chip-target no-underline" title="分岐先のシーンを開く" onMouseDown={(e) => e.preventDefault()}>
+              <Link to={`/p/${targetId}`} className="kumo-chip kumo-chip-target no-underline" title={t("分岐先のシーンを開く")} onMouseDown={(e) => e.preventDefault()}>
                 {chipBody}
               </Link>
             )}
@@ -428,8 +429,8 @@ export function ChoiceView({ block, editor, contentRef }: { block: { id: string;
               <button
                 type="button"
                 className="kumo-chip kumo-chip-cond !px-1"
-                title="分岐先を変更（Tab）"
-                aria-label="分岐先を変更"
+                title={t("分岐先を変更（Tab）")}
+                aria-label={t("分岐先を変更")}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setPicker("target")}
               >
@@ -438,13 +439,13 @@ export function ChoiceView({ block, editor, contentRef }: { block: { id: string;
             )}
           </span>
         ) : editable ? (
-          <button type="button" className="kumo-chip kumo-chip-empty" title="分岐先のシーンを選ぶ（Tab）" onMouseDown={(e) => e.preventDefault()} onClick={() => setPicker("target")}>
+          <button type="button" className="kumo-chip kumo-chip-empty" title={t("分岐先のシーンを選ぶ（Tab）")} onMouseDown={(e) => e.preventDefault()} onClick={() => setPicker("target")}>
             <ArrowRight size={12} />
-            <span>分岐先を選択</span>
+            <span>{t("分岐先を選択")}</span>
           </button>
         ) : (
           <span className="kumo-chip kumo-chip-empty">
-            <span>分岐先なし</span>
+            <span>{t("分岐先なし")}</span>
           </span>
         )}
       </div>
@@ -469,11 +470,11 @@ function ConditionEditor({ editor, block, onDone }: { editor: AnyEditor; block: 
   };
   return (
     <div className="w-[280px] p-2 text-sm space-y-1.5">
-      <div className="text-[11px] text-faint">この選択肢を表示する条件（任意・自由記述）</div>
+      <div className="text-[11px] text-faint">{t("この選択肢を表示する条件（任意・自由記述）")}</div>
       <input
         autoFocus
         className="input py-1"
-        placeholder="例: 好感度 >= 3 / flag_met_alice"
+        placeholder={t("例: 好感度 >= 3 / flag_met_alice")}
         value={v}
         onChange={(e) => setV(e.target.value)}
         onKeyDown={(e) => {
@@ -500,11 +501,11 @@ function ConditionEditor({ editor, block, onDone }: { editor: AnyEditor; block: 
               onDone(true);
             }}
           >
-            条件を外す
+            {t("条件を外す")}
           </button>
         )}
         <button type="button" className="btn btn-primary text-[12px] py-0.5" onClick={save}>
-          保存
+          {t("保存")}
         </button>
       </div>
     </div>
@@ -530,7 +531,7 @@ function TargetPicker({ editor, block, ctx, onDone }: { editor: AnyEditor; block
 
   const options = useMemo(() => {
     const ql = q.trim().toLowerCase();
-    const match = (t: string) => !ql || t.toLowerCase().includes(ql);
+    const match = (s: string) => !ql || s.toLowerCase().includes(ql);
     const out: TargetOption[] = [];
     const seen = new Set<string>([pageId]);
     const push = (o: TargetOption) => {
@@ -538,7 +539,7 @@ function TargetPicker({ editor, block, ctx, onDone }: { editor: AnyEditor; block
       seen.add(o.id);
       out.push(o);
     };
-    const sceneGroup = ctx?.databaseTitle?.trim() ? `${ctx.databaseTitle.trim()} のシーン` : "同じデータベースのシーン";
+    const sceneGroup = ctx?.databaseTitle?.trim() ? t("{0} のシーン", ctx.databaseTitle.trim()) : t("同じデータベースのシーン");
     let n = 0;
     for (const s of ctx?.scenes ?? []) {
       if (!match(pageTitle(s))) continue;
@@ -549,9 +550,9 @@ function TargetPicker({ editor, block, ctx, onDone }: { editor: AnyEditor; block
     for (const p of pages) {
       if (p.type !== "doc" || p.isTemplate || !match(pageTitle(p))) continue;
       if (n++ >= (ql ? 12 : 6)) break;
-      push({ id: p.id, title: pageTitle(p), icon: p.icon, group: "ページ" });
+      push({ id: p.id, title: pageTitle(p), icon: p.icon, group: t("ページ::複数") });
     }
-    for (const r of search.data ?? []) if (r.type === "doc") push({ id: r.id, title: pageTitle(r), icon: r.icon, group: "検索結果" });
+    for (const r of search.data ?? []) if (r.type === "doc") push({ id: r.id, title: pageTitle(r), icon: r.icon, group: t("検索結果") });
     if (canEdit && ctx?.databaseId && q.trim() && !out.some((o) => o.title === q.trim()))
       out.push({ id: "__create__", title: q.trim(), icon: null, group: "", create: true });
     return out;
@@ -580,14 +581,14 @@ function TargetPicker({ editor, block, ctx, onDone }: { editor: AnyEditor; block
 
   let lastGroup = "";
   return (
-    <div className="w-[320px] text-sm" role="dialog" aria-label="分岐先を選ぶ">
+    <div className="w-[320px] text-sm" role="dialog" aria-label={t("分岐先を選ぶ")}>
       <div className="p-2 border-b border-c">
         <div className="relative">
           <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-faint" />
           <input
             autoFocus
             className="input pl-7 py-1"
-            placeholder={ctx?.databaseId ? "シーンを検索・新しいシーン名" : "ページを検索"}
+            placeholder={ctx?.databaseId ? t("シーンを検索・新しいシーン名") : t("ページを検索")}
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -609,7 +610,7 @@ function TargetPicker({ editor, block, ctx, onDone }: { editor: AnyEditor; block
         </div>
       </div>
       <div className="max-h-[300px] overflow-auto scrollbar-thin p-1" role="listbox">
-        {options.length === 0 && <div className="px-2 py-3 text-[13px] text-faint">{search.isFetching ? "検索中…" : "見つかりません"}</div>}
+        {options.length === 0 && <div className="px-2 py-3 text-[13px] text-faint">{search.isFetching ? t("検索中…") : t("見つかりません")}</div>}
         {options.map((o, i) => {
           const header = o.group && o.group !== lastGroup ? o.group : null;
           if (o.group) lastGroup = o.group;
@@ -627,8 +628,8 @@ function TargetPicker({ editor, block, ctx, onDone }: { editor: AnyEditor; block
                 onClick={() => void choose(o)}
               >
                 {o.create ? <Plus size={14} className="shrink-0 text-faint" /> : <span className="w-4 shrink-0 text-center">{o.icon ?? "📄"}</span>}
-                <span className="flex-1 truncate">{o.create ? `新しいシーン「${o.title}」を作成` : o.title}</span>
-                {o.id === block.props.pageId && <span className="text-[11px] text-faint">現在</span>}
+                <span className="flex-1 truncate">{o.create ? t("新しいシーン「{0}」を作成", o.title) : o.title}</span>
+                {o.id === block.props.pageId && <span className="text-[11px] text-faint">{t("現在")}</span>}
               </button>
             </div>
           );
@@ -644,7 +645,7 @@ function TargetPicker({ editor, block, ctx, onDone }: { editor: AnyEditor; block
               onDone(true);
             }}
           >
-            <X size={14} className="shrink-0" /> 分岐先を外す
+            <X size={14} className="shrink-0" /> {t("分岐先を外す")}
           </button>
         </div>
       )}
@@ -652,16 +653,16 @@ function TargetPicker({ editor, block, ctx, onDone }: { editor: AnyEditor; block
   );
 }
 
-/** 書き出し・コピー用（話者：セリフ） */
+/** 書き出し・コピー用（話者：セリフ）。括弧は台本の書式なので訳さない */
 export function DialogueExternal({ block, contentRef }: { block: { props: DialogueProps }; contentRef: ContentRef }) {
   const { speaker, expression } = block.props;
   return (
     <p>
       {speaker && <strong>{speaker}</strong>}
-      {expression && `（${expression}）`}
-      {speaker ? "「" : ""}
+      {expression && `（${expression}）` /* i18n-ignore（台本の書式） */}
+      {speaker ? "「" : "" /* i18n-ignore（台本の書式） */}
       <span ref={contentRef} />
-      {speaker ? "」" : ""}
+      {speaker ? "」" : "" /* i18n-ignore（台本の書式） */}
     </p>
   );
 }
@@ -669,6 +670,7 @@ export function DirectionExternal({ contentRef }: { contentRef: ContentRef }) {
   return (
     <p>
       <em>
+        {/* i18n-ignore（台本の書式） */}
         （<span ref={contentRef} />）
       </em>
     </p>
@@ -682,10 +684,10 @@ export function ChoiceExternal({ block, contentRef }: { block: { props: ChoicePr
       {block.props.pageId && (
         <>
           {" → "}
-          <a href={`/p/${block.props.pageId}`}>分岐先</a>
+          <a href={`/p/${block.props.pageId}`}>{t("分岐先")}</a>
         </>
       )}
-      {block.props.condition && `（条件: ${block.props.condition}）`}
+      {block.props.condition && t("（条件: {0}）", block.props.condition)}
     </p>
   );
 }

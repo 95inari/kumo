@@ -4,6 +4,7 @@ import { ImageIcon, Smile, X } from "lucide-react";
 import type { Page } from "../../shared/types";
 import { Api, uploadFile } from "../lib/api";
 import { EmojiPicker, Popover, toast } from "../components/ui";
+import { t } from "../lib/i18n";
 
 const GRADIENTS = [
   "linear-gradient(120deg,#fbc2eb 0%,#a6c1ee 100%)",
@@ -33,10 +34,10 @@ function CoverPicker({ onPick }: { onPick: (c: string | null) => void }) {
       </div>
       <div className="flex gap-2">
         <button className="btn flex-1 justify-center" onClick={() => fileRef.current?.click()}>
-          画像をアップロード
+          {t("画像をアップロード")}
         </button>
         <button className="btn" onClick={() => onPick(null)}>
-          削除
+          {t("削除")}
         </button>
       </div>
       <input
@@ -56,9 +57,9 @@ function CoverPicker({ onPick }: { onPick: (c: string | null) => void }) {
         }}
       />
       <div className="flex gap-2">
-        <input className="input" placeholder="画像URLを貼り付け" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <input className="input" placeholder={t("画像URLを貼り付け")} value={url} onChange={(e) => setUrl(e.target.value)} />
         <button className="btn" disabled={!/^https?:\/\//.test(url)} onClick={() => onPick(url)}>
-          適用
+          {t("適用")}
         </button>
       </div>
     </div>
@@ -136,7 +137,7 @@ export function PageHeader({ page, canEdit, onEnter, compact }: { page: Page; ca
           {canEdit && (
             <div className="absolute right-4 bottom-3 hidden group-hover/cover:flex gap-1">
               <button className="btn text-xs bg-[var(--bg)]/90" onClick={(e) => setCoverAnchor(e.currentTarget)}>
-                カバーを変更
+                {t("カバーを変更")}
               </button>
               <button className="btn text-xs bg-[var(--bg)]/90" onClick={() => update({ cover: null })}>
                 <X size={12} />
@@ -160,12 +161,12 @@ export function PageHeader({ page, canEdit, onEnter, compact }: { page: Page; ca
             <div className="flex gap-1 h-8 mt-1 opacity-0 group-hover/header:opacity-100 transition-opacity text-faint text-sm">
               {!page.icon && (
                 <button className="btn btn-ghost text-faint" onClick={(e) => setIconAnchor(e.currentTarget)}>
-                  <Smile size={15} /> アイコンを追加
+                  <Smile size={15} /> {t("アイコンを追加")}
                 </button>
               )}
               {!page.cover && !compact && (
                 <button className="btn btn-ghost text-faint" onClick={(e) => setCoverAnchor(e.currentTarget)}>
-                  <ImageIcon size={15} /> カバーを追加
+                  <ImageIcon size={15} /> {t("カバーを追加")}
                 </button>
               )}
             </div>
@@ -175,7 +176,7 @@ export function PageHeader({ page, canEdit, onEnter, compact }: { page: Page; ca
             rows={1}
             value={title}
             readOnly={!canEdit}
-            placeholder="無題"
+            placeholder={t("無題")}
             className={`w-full resize-none bg-transparent outline-none font-bold leading-tight placeholder:text-[var(--fg-faint)] ${compact ? "text-2xl" : "text-[40px]"} overflow-hidden`}
             onFocus={() => (focused.current = true)}
             onBlur={() => {

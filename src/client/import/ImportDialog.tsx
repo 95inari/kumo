@@ -4,11 +4,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { CheckCircle2, FileUp, FolderTree, Upload } from "lucide-react";
 import { useApp } from "../lib/app";
+import { formatDate, t } from "../lib/i18n";
 import { Modal, Spinner, Toggle, toast } from "../components/ui";
 import { buildModel, filesFromEntries, readFiles, topFolderOf, type NNode, type NotionModel } from "./notion";
 import { runImport, type ImportProgress, type ImportResult } from "./runner";
 
-const today = () => new Date().toLocaleDateString("ja-JP");
+const today = () => formatDate(Date.now());
 
 function TreePreview({ nodes, depth = 0 }: { nodes: NNode[]; depth?: number }) {
   const shown = nodes.slice(0, depth === 0 ? 30 : 8);
@@ -19,14 +20,14 @@ function TreePreview({ nodes, depth = 0 }: { nodes: NNode[]; depth?: number }) {
           <div className="flex items-center gap-1.5 py-0.5 text-[13px]" style={{ paddingLeft: depth * 16 }}>
             <span>{n.kind === "database" ? "🗂️" : n.kind === "folder" ? "📁" : "📄"}</span>
             <span className="truncate">{n.title}</span>
-            {n.kind === "database" && <span className="text-[11px] text-faint shrink-0">{n.rows?.length ?? 0} 行</span>}
+            {n.kind === "database" && <span className="text-[11px] text-faint shrink-0">{t("{0} 行", n.rows?.length ?? 0)}</span>}
           </div>
           {depth < 2 && n.children.length > 0 && <TreePreview nodes={n.children} depth={depth + 1} />}
         </div>
       ))}
       {nodes.length > shown.length && (
         <div className="text-[11px] text-faint py-0.5" style={{ paddingLeft: depth * 16 }}>
-          ほか {nodes.length - shown.length} 件
+          {t("ほか {0} 件", nodes.length - shown.length)}
         </div>
       )}
     </div>
@@ -65,21 +66,21 @@ export default function ImportDialog({ open, onClose, parentId = null }: { open:
     if (!files.length) return;
     reset();
     const folder = files.length > 3 ? topFolderOf(files[0]) : "";
-    setFileNames(folder ? [`${folder}（${files.length} ファイル）`] : files.map((f) => f.name));
-    setStatus("ファイルを読み込み中…");
+    setFileNames(folder ? [t("{0}（{1} ファイル）", folder, files.length)] : files.map((f) => f.name));
+    setStatus(t("ファイルを読み込み中…"));
     try {
       const entries = await readFiles(files, setStatus);
       const m = buildModel(entries);
       if (!m.roots.length) {
         setStatus(null);
-        toast("取り込めるページが見つかりませんでした（Notion の「Markdown と CSV」形式で書き出した ZIP を選んでください）", "error");
+        toast(t("取り込めるページが見つかりませんでした（Notion の「Markdown と CSV」形式で書き出した ZIP を選んでください）"), "error");
         return;
       }
       setModel(m);
       setStatus(null);
     } catch (e) {
       setStatus(null);
-      toast(`読み込みに失敗しました：${(e as Error).message}`, "error");
+      toast(t("読み込みに失敗しました：{0}", (e as Error).message), "error");
     }
   };
 
@@ -89,14 +90,14 @@ export default function ImportDialog({ open, onClose, parentId = null }: { open:
     try {
       const r = await runImport(model, {
         parentId,
-        wrapTitle: wrap ? `Notion から取り込み（${today()}）` : null,
+        wrapTitle: wrap ? t("Notion から取り込み（{0}）", today()) : null,
         users,
         onProgress: setProgress,
       });
       setResult(r);
       await Promise.all([qc.invalidateQueries({ queryKey: ["pages"] }), qc.invalidateQueries({ queryKey: ["database-any"] })]);
     } catch (e) {
-      toast(`取り込みに失敗しました：${(e as Error).message}`, "error");
+      toast(t("取り込みに失敗しました：{0}", (e as Error).message), "error");
       setProgress(null);
     }
   };
@@ -110,18 +111,22 @@ export default function ImportDialog({ open, onClose, parentId = null }: { open:
   const pct = progress ? Math.round((progress.done / Math.max(1, progress.total)) * 100) : 0;
 
   return (
-    <Modal open={open} onClose={close} title="Notion から取り込む" width={600}>
+    <Modal open={open} onClose={close} title={t("Notion から取り込む")} width={600}>
       <div className="p-4 space-y-4 text-sm">
         {!model && !result && (
           <>
             <ol className="text-[13px] text-soft space-y-1 list-decimal pl-5">
               <li>
-                Notion で書き出したいページ（ワークスペース全体なら「設定 → 一般 → コンテンツをすべてエクスポート」）の「…」→「<b>エクスポート</b>」
+                {t("Notion で書き出したいページ（ワークスペース全体なら「設定 → 一般 → コンテンツをすべてエクスポート」）の「…」→「")}
+                <b>{t("エクスポート")}</b>
+                {t("」")}
               </li>
               <li>
-                形式は「<b>Markdown と CSV</b>」、「サブページを含める」をオン、「サブページ用のフォルダを作成」をオン
+                {t("形式は「")}
+                <b>{t("Markdown と CSV")}</b>
+                {t("」、「サブページを含める」をオン、「サブページ用のフォルダを作成」をオン")}
               </li>
-              <li>ダウンロードした ZIP をそのままここにドロップ（解凍は不要です。Safari などで自動的に展開されたときは、そのフォルダをドロップ）</li>
+              <li>{t("ダウンロードした ZIP をそのままここにドロップ（解凍は不要です。Safari などで自動的に展開されたときは、そのフォルダをドロップ）")}</li>
             </ol>
             <div
               className={clsx(
@@ -143,12 +148,12 @@ export default function ImportDialog({ open, onClose, parentId = null }: { open:
                   .filter((x): x is FileSystemEntry => !!x);
                 const plain = [...e.dataTransfer.files];
                 if (!roots.some((r) => r.isDirectory)) return void load(plain);
-                setStatus("フォルダを読み込み中…");
+                setStatus(t("フォルダを読み込み中…"));
                 void filesFromEntries(roots, setStatus)
                   .then(load)
                   .catch((err) => {
                     setStatus(null);
-                    toast(`フォルダを読み込めませんでした：${(err as Error).message}`, "error");
+                    toast(t("フォルダを読み込めませんでした：{0}", (err as Error).message), "error");
                   });
               }}
             >
@@ -159,8 +164,8 @@ export default function ImportDialog({ open, onClose, parentId = null }: { open:
               ) : (
                 <>
                   <FileUp className="mx-auto mb-2 text-faint" size={28} />
-                  <div className="font-medium">ZIP ファイル・フォルダをドロップ、またはクリックして選択</div>
-                  <div className="text-xs text-faint mt-1">.zip（Notion の書き出し）や展開済みのフォルダのほか、.md・.csv も直接取り込めます</div>
+                  <div className="font-medium">{t("ZIP ファイル・フォルダをドロップ、またはクリックして選択")}</div>
+                  <div className="text-xs text-faint mt-1">{t(".zip（Notion の書き出し）や展開済みのフォルダのほか、.md・.csv も直接取り込めます")}</div>
                   <button
                     type="button"
                     className="btn btn-ghost text-xs mt-2"
@@ -169,7 +174,7 @@ export default function ImportDialog({ open, onClose, parentId = null }: { open:
                       folderRef.current?.click();
                     }}
                   >
-                    フォルダを選ぶ
+                    {t("フォルダを選ぶ")}
                   </button>
                 </>
               )}
@@ -202,14 +207,14 @@ export default function ImportDialog({ open, onClose, parentId = null }: { open:
           <>
             <div className="flex items-center gap-2 text-xs text-soft">
               <FolderTree size={15} />
-              <span className="truncate">{fileNames.join("、")}</span>
+              <span className="truncate">{fileNames.join(t("、"))}</span>
             </div>
             <div className="grid grid-cols-4 gap-2 text-center">
               {[
-                ["ページ", model.counts.pages],
-                ["データベース", model.counts.databases],
-                ["行", model.counts.rows],
-                ["画像・ファイル", model.counts.files],
+                [t("ページ::複数"), model.counts.pages],
+                [t("データベース"), model.counts.databases],
+                [t("行"), model.counts.rows],
+                [t("画像・ファイル"), model.counts.files],
               ].map(([label, n]) => (
                 <div key={label as string} className="rounded-lg border border-c py-2">
                   <div className="text-lg font-semibold tabular-nums">{n as number}</div>
@@ -222,8 +227,8 @@ export default function ImportDialog({ open, onClose, parentId = null }: { open:
             </div>
             <label className="flex items-center justify-between gap-3">
               <span>
-                「Notion から取り込み（{today()}）」というページの中にまとめる
-                <span className="block text-xs text-faint">オフにすると{parentId ? "このページ" : "ワークスペースのトップ"}に直接並びます</span>
+                {t("「Notion から取り込み（{0}）」というページの中にまとめる", today())}
+                <span className="block text-xs text-faint">{parentId ? t("オフにするとこのページに直接並びます") : t("オフにするとワークスペースのトップに直接並びます")}</span>
               </span>
               <Toggle checked={wrap} onChange={setWrap} disabled={running} />
             </label>
@@ -234,21 +239,21 @@ export default function ImportDialog({ open, onClose, parentId = null }: { open:
                 </div>
                 <div className="flex justify-between text-xs text-soft gap-2">
                   <span className="truncate">
-                    {progress.phase === "pages" ? "ページとデータベースを作成中" : "本文・画像を取り込み中"}：{progress.current}
+                    {progress.phase === "pages" ? t("ページとデータベースを作成中：{0}", progress.current) : t("本文・画像を取り込み中：{0}", progress.current)}
                   </span>
                   <span className="tabular-nums shrink-0">
                     {progress.done}/{progress.total}
                   </span>
                 </div>
-                <div className="text-[11px] text-faint">取り込みが終わるまでこの画面を閉じないでください。</div>
+                <div className="text-[11px] text-faint">{t("取り込みが終わるまでこの画面を閉じないでください。")}</div>
               </div>
             ) : (
               <div className="flex justify-end gap-2">
                 <button className="btn" onClick={reset}>
-                  選び直す
+                  {t("選び直す")}
                 </button>
                 <button className="btn btn-primary" onClick={start}>
-                  <Upload size={14} /> 取り込む
+                  <Upload size={14} /> {t("取り込む")}
                 </button>
               </div>
             )}
@@ -258,14 +263,14 @@ export default function ImportDialog({ open, onClose, parentId = null }: { open:
         {result && (
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-base font-medium">
-              <CheckCircle2 className="text-emerald-500" size={20} /> 取り込みが完了しました
+              <CheckCircle2 className="text-emerald-500" size={20} /> {t("取り込みが完了しました")}
             </div>
             <div className="text-soft">
-              ページ {result.pages}・データベース {result.databases}（{result.rows} 行）・画像やファイル {result.files} を取り込みました。
+              {t("ページ {0}・データベース {1}（{2} 行）・画像やファイル {3} を取り込みました。", result.pages, result.databases, result.rows, result.files)}
             </div>
             {result.errors.length > 0 && (
               <details className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-3 py-2">
-                <summary className="cursor-pointer text-[13px]">うまく取り込めなかったもの（{result.errors.length} 件）</summary>
+                <summary className="cursor-pointer text-[13px]">{t("うまく取り込めなかったもの（{0} 件）", result.errors.length)}</summary>
                 <ul className="mt-2 space-y-1 text-xs max-h-40 overflow-auto">
                   {result.errors.map((e, i) => (
                     <li key={i}>{e}</li>
@@ -275,7 +280,7 @@ export default function ImportDialog({ open, onClose, parentId = null }: { open:
             )}
             <div className="flex justify-end gap-2">
               <button className="btn" onClick={reset}>
-                続けて取り込む
+                {t("続けて取り込む")}
               </button>
               {result.rootId && (
                 <button
@@ -286,7 +291,7 @@ export default function ImportDialog({ open, onClose, parentId = null }: { open:
                     navigate(`/p/${id}`);
                   }}
                 >
-                  開く
+                  {t("開く")}
                 </button>
               )}
             </div>

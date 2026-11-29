@@ -11,6 +11,7 @@ import { GROUPABLE } from "./Panels";
 import { visibleProps } from "./viewUtils";
 import { useDb, useDbUi } from "./useDatabase";
 import { useEmbedMaxHeight } from "./hooks";
+import { t } from "../lib/i18n";
 
 const NONE = "__none__";
 
@@ -93,8 +94,8 @@ export function BoardView({ view, rows }: { view: DbView; rows: DbRow[] }) {
     for (const r of rows) for (const k of groupKeys(r, gp)) map.set(k, [...(map.get(k) ?? []), r]);
     const list: BoardGroup[] = [];
     if (gp.type === "checkbox") {
-      list.push({ key: "false", label: <span className="inline-flex items-center gap-1.5"><CheckBox checked={false} size={14} /> チェックなし</span>, rows: map.get("false") ?? [] });
-      list.push({ key: "true", label: <span className="inline-flex items-center gap-1.5"><CheckBox checked size={14} /> チェックあり</span>, rows: map.get("true") ?? [] });
+      list.push({ key: "false", label: <span className="inline-flex items-center gap-1.5"><CheckBox checked={false} size={14} /> {t("チェックなし")}</span>, rows: map.get("false") ?? [] });
+      list.push({ key: "true", label: <span className="inline-flex items-center gap-1.5"><CheckBox checked size={14} /> {t("チェックあり")}</span>, rows: map.get("true") ?? [] });
       return list;
     }
     if (gp.type === "person") {
@@ -104,7 +105,7 @@ export function BoardView({ view, rows }: { view: DbView; rows: DbRow[] }) {
       for (const o of gp.config.options ?? []) list.push({ key: o.id, option: o, label: <OptionTag option={o} dot={gp.type === "status"} />, rows: map.get(o.id) ?? [] });
     }
     // 「なし」は末尾（ドラッグ中に現れても他の列がずれないように）
-    list.push({ key: NONE, label: <span className="text-soft">{gp.type === "person" ? "担当なし" : `${gp.name}なし`}</span>, rows: map.get(NONE) ?? [] });
+    list.push({ key: NONE, label: <span className="text-soft">{gp.type === "person" ? t("担当なし") : t("{0}なし", gp.name)}</span>, rows: map.get(NONE) ?? [] });
     return list;
   }, [gp, rows, db.compute]);
 
@@ -194,7 +195,7 @@ export function BoardView({ view, rows }: { view: DbView; rows: DbRow[] }) {
                 <span className="text-faint text-[13px]">{g.rows.length}</span>
                 <span className="flex-1" />
                 {db.canEdit && (
-                  <button type="button" className="h-6 w-6 inline-flex items-center justify-center rounded text-faint hover-bg" title="新規" onClick={() => void create(g.key)}>
+                  <button type="button" className="h-6 w-6 inline-flex items-center justify-center rounded text-faint hover-bg" title={t("新規")} onClick={() => void create(g.key)}>
                     <Plus size={14} />
                   </button>
                 )}
@@ -236,7 +237,7 @@ export function BoardView({ view, rows }: { view: DbView; rows: DbRow[] }) {
                 {dropIdx != null && dropIdx >= k && <DropLine />}
                 {db.canEdit && (
                   <button type="button" className="flex items-center gap-1.5 h-8 px-2 rounded-md text-faint text-sm hover-bg text-left" onClick={() => void create(g.key)}>
-                    <Plus size={14} /> 新規
+                    <Plus size={14} /> {t("新規")}
                   </button>
                 )}
               </div>
@@ -249,7 +250,7 @@ export function BoardView({ view, rows }: { view: DbView; rows: DbRow[] }) {
               <input
                 autoFocus
                 className="input py-1 text-sm"
-                placeholder="グループ名"
+                placeholder={t("グループ名")}
                 value={adding}
                 onChange={(e) => setAdding(e.target.value)}
                 onBlur={() => {
@@ -266,7 +267,7 @@ export function BoardView({ view, rows }: { view: DbView; rows: DbRow[] }) {
               />
             ) : (
               <button type="button" className="flex items-center gap-1.5 h-8 px-2 rounded-md text-faint text-sm hover-bg" onClick={() => setAdding("")}>
-                <Plus size={14} /> グループを追加
+                <Plus size={14} /> {t("グループを追加")}
               </button>
             )}
           </div>
@@ -290,23 +291,23 @@ function NoGroupProp({ view }: { view: DbView }) {
   const candidates = db.data.properties.filter((p) => GROUPABLE.includes(p.type));
   return (
     <div className="py-10 text-center text-sm text-soft space-y-3">
-      <div>ボードをグループ化するプロパティがありません</div>
+      <div>{t("ボードをグループ化するプロパティがありません")}</div>
       {db.canEdit && (
         <div className="flex items-center justify-center gap-2 flex-wrap">
           {candidates.map((p) => (
             <button type="button" key={p.id} className="btn text-[13px]" onClick={() => void db.actions.updateView(view.id, { config: { groupBy: p.id } })}>
-              「{p.name}」でグループ化
+              {t("「{0}」でグループ化", p.name)}
             </button>
           ))}
           <button
             type="button"
             className="btn btn-primary text-[13px]"
             onClick={async () => {
-              const p = await db.actions.createProperty({ name: "ステータス", type: "status" });
+              const p = await db.actions.createProperty({ name: t("ステータス"), type: "status" });
               if (p) void db.actions.updateView(view.id, { config: { groupBy: p.id } });
             }}
           >
-            ステータスを作成
+            {t("ステータスを作成")}
           </button>
         </div>
       )}

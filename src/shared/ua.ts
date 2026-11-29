@@ -1,3 +1,5 @@
+import { makeTranslator, type Translate } from "./i18n";
+
 /** User-Agent を「Chrome / macOS」のような表示用に簡易解析する（外部サービスは使わない） */
 export interface UaInfo {
   browser: string;
@@ -6,14 +8,18 @@ export interface UaInfo {
   label: string;
 }
 
-export function parseUserAgent(ua: string | null | undefined): UaInfo {
+/**
+ * browser・os・label は表示用の文言（t: 画面の言語の翻訳関数。省略時は日本語のまま {0} だけ埋める）。
+ * device は判定に使う値なので訳さない
+ */
+export function parseUserAgent(ua: string | null | undefined, t: Translate = makeTranslator("ja")): UaInfo {
   const s = ua ?? "";
-  if (!s) return { browser: "不明", os: "不明", device: "unknown", label: "不明な端末" };
+  if (!s) return { browser: t("不明"), os: t("不明"), device: "unknown", label: t("不明な端末") };
   if (/bot|crawler|spider|curl|wget|python-requests|node-fetch|undici|axios|postman/i.test(s)) {
-    const name = s.match(/(curl|wget|python-requests|node-fetch|undici|axios|PostmanRuntime|[\w-]*bot)/i)?.[1] ?? "ボット";
-    return { browser: name, os: "-", device: "bot", label: `プログラム（${name}）` };
+    const name = s.match(/(curl|wget|python-requests|node-fetch|undici|axios|PostmanRuntime|[\w-]*bot)/i)?.[1] ?? t("ボット");
+    return { browser: name, os: "-", device: "bot", label: t("プログラム（{0}）", name) };
   }
-  let os = "不明";
+  let os = t("不明");
   if (/iPad/.test(s) || (/Macintosh/.test(s) && /Mobile\//.test(s))) os = "iPadOS";
   else if (/iPhone|iPod/.test(s)) os = "iOS";
   else if (/Android/.test(s)) os = "Android";
@@ -22,14 +28,14 @@ export function parseUserAgent(ua: string | null | undefined): UaInfo {
   else if (/Mac OS X|Macintosh/.test(s)) os = "macOS";
   else if (/Linux/.test(s)) os = "Linux";
 
-  let browser = "不明";
+  let browser = t("不明");
   if (/Edg\//.test(s)) browser = "Edge";
   else if (/OPR\/|Opera/.test(s)) browser = "Opera";
   else if (/SamsungBrowser/.test(s)) browser = "Samsung Internet";
   else if (/Firefox\/|FxiOS/.test(s)) browser = "Firefox";
   else if (/CriOS|Chrome\//.test(s)) browser = "Chrome";
   else if (/Safari\//.test(s)) browser = "Safari";
-  if (/Electron\//.test(s)) browser = "デスクトップアプリ";
+  if (/Electron\//.test(s)) browser = t("デスクトップアプリ");
 
   const device: UaInfo["device"] = os === "iPadOS" || (/Android/.test(s) && !/Mobile/.test(s)) ? "tablet" : /Mobile|iPhone|Android/.test(s) ? "mobile" : "desktop";
   return { browser, os, device, label: `${browser} / ${os}` };

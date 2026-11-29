@@ -12,6 +12,7 @@ import { useAppSafe, useDb, useDbUi } from "./useDatabase";
 import { FlowNode, NODE_WIDTH, estimateNodeHeight } from "./flow/FlowNode";
 import { FlowSettings, nextSceneName, useCreateEdgeRelation } from "./flow/FlowSettings";
 import { boundsOf, edgeGeometry, fitTransform, layoutFlow, zoomAt, type Point } from "./flow/layout";
+import { t } from "../lib/i18n";
 
 /**
  * フロー（分岐図）ビュー
@@ -197,12 +198,12 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
 
   // ---------- 表示（パン・ズーム） ----------
   const viewportRef = useRef<HTMLDivElement>(null);
-  const [t, setT] = useState<Transform>(() => transforms.get(view.id) ?? { x: 48, y: 48, k: 1 });
-  const tRef = useRef(t);
-  tRef.current = t;
+  const [tf, setT] = useState<Transform>(() => transforms.get(view.id) ?? { x: 48, y: 48, k: 1 });
+  const tRef = useRef(tf);
+  tRef.current = tf;
   useEffect(() => {
-    transforms.set(view.id, t);
-  }, [view.id, t]);
+    transforms.set(view.id, tf);
+  }, [view.id, tf]);
   const fitted = useRef(transforms.has(view.id));
 
   const fit = useCallback(() => {
@@ -502,7 +503,7 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
   const linkCount = edges.length - relationCount;
   const showNoRelation = !edgeProp;
   const canConnect = !!edgeProp;
-  const grid = 24 * t.k;
+  const grid = 24 * tf.k;
 
   return (
     <div className="pt-1 pb-2">
@@ -510,7 +511,7 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
         ref={viewportRef}
         tabIndex={0}
         role="application"
-        aria-label={`分岐フロー（${rows.length}件）。矢印キーで移動、+/- で拡大縮小、F で全体を表示`}
+        aria-label={t("分岐フロー（{0}件）。矢印キーで移動、+/- で拡大縮小、F で全体を表示", rows.length)}
         className={clsx(
           "relative overflow-hidden rounded-lg border border-c outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] select-none",
           ui.embedded ? "h-[480px]" : "h-[calc(100vh-230px)] min-h-[440px]",
@@ -519,9 +520,9 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
         style={{
           touchAction: "none",
           background: dark ? "#1c1c1c" : "var(--bg-soft)",
-          backgroundImage: `radial-gradient(${dark ? "rgba(255,255,255,0.09)" : "rgba(55,53,47,0.13)"} ${Math.max(0.6, t.k)}px, transparent 0)`,
+          backgroundImage: `radial-gradient(${dark ? "rgba(255,255,255,0.09)" : "rgba(55,53,47,0.13)"} ${Math.max(0.6, tf.k)}px, transparent 0)`,
           backgroundSize: `${grid}px ${grid}px`,
-          backgroundPosition: `${t.x}px ${t.y}px`,
+          backgroundPosition: `${tf.x}px ${tf.y}px`,
         }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -530,7 +531,7 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
         onDoubleClick={onDoubleClick}
         onKeyDown={onCanvasKey}
       >
-        <div className="absolute left-0 top-0" style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${t.k})`, transformOrigin: "0 0" }}>
+        <div className="absolute left-0 top-0" style={{ transform: `translate(${tf.x}px, ${tf.y}px) scale(${tf.k})`, transformOrigin: "0 0" }}>
           <svg className="absolute overflow-visible" style={{ left: box.x, top: box.y, width: box.w, height: box.h, pointerEvents: "none" }} aria-hidden>
             <defs>
               {(["relation", "link", "sel"] as const).map((m) => (
@@ -554,7 +555,7 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
                       d={g.d}
                       fill="none"
                       stroke="transparent"
-                      strokeWidth={14 / Math.max(0.5, t.k)}
+                      strokeWidth={14 / Math.max(0.5, tf.k)}
                       style={{ pointerEvents: "stroke", cursor: "pointer" }}
                       onPointerDown={(ev) => {
                         ev.stopPropagation();
@@ -562,7 +563,7 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
                         viewportRef.current?.focus({ preventScroll: true });
                       }}
                     >
-                      <title>{e.kind === "relation" ? `${edgeProp?.name ?? "リレーション"}（クリックして選択・Delete で削除）` : "本文の選択肢・ページリンク"}</title>
+                      <title>{e.kind === "relation" ? t("{0}（クリックして選択・Delete で削除）", edgeProp?.name ?? t("リレーション")) : t("本文の選択肢・ページリンク")}</title>
                     </path>
                     <path
                       d={g.d}
@@ -622,8 +623,8 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
         {selectedEdge &&
           (() => {
             const g = anchors(selectedEdge);
-            const sx = t.x + g.mid.x * t.k;
-            const sy = t.y + g.mid.y * t.k;
+            const sx = tf.x + g.mid.x * tf.k;
+            const sy = tf.y + g.mid.y * tf.k;
             const from = rowById.get(selectedEdge.source);
             return (
               <div
@@ -637,16 +638,16 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
                     <span className="text-faint px-1">{edgeProp?.name}</span>
                     {db.canEdit && (
                       <button type="button" className="btn btn-ghost text-[12px] py-0.5 px-1.5 text-red-600 dark:text-red-400" onClick={() => removeEdge(selectedEdge)}>
-                        <Trash2 size={13} /> 矢印を削除
+                        <Trash2 size={13} /> {t("矢印を削除")}
                       </button>
                     )}
                   </>
                 ) : (
                   <>
-                    <span className="text-faint px-1">本文の選択肢・リンク</span>
+                    <span className="text-faint px-1">{t("本文の選択肢・リンク")}</span>
                     {db.canOpenRows && from && (
                       <button type="button" className="btn btn-ghost text-[12px] py-0.5 px-1.5" onClick={() => db.openRow(from.id)}>
-                        <ExternalLink size={13} /> 元のシーンを開く
+                        <ExternalLink size={13} /> {t("元のシーンを開く")}
                       </button>
                     )}
                   </>
@@ -657,20 +658,20 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
 
         {/* ツールバー */}
         <div data-flow-ui className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-md border border-c bg-[var(--bg)] p-0.5 shadow-sm" onPointerDown={(e) => e.stopPropagation()}>
-          <ToolButton label="縮小（-）" onClick={() => zoomBy(1 / 1.2)}>
+          <ToolButton label={t("縮小（-）")} onClick={() => zoomBy(1 / 1.2)}>
             <Minus size={14} />
           </ToolButton>
-          <button type="button" className="h-7 min-w-[46px] rounded px-1 text-[12px] tabular-nums text-soft hover-bg" title="100% に戻す（0）" onClick={() => setT((cur) => ({ ...cur, k: 1 }))}>
-            {Math.round(t.k * 100)}%
+          <button type="button" className="h-7 min-w-[46px] rounded px-1 text-[12px] tabular-nums text-soft hover-bg" title={t("100% に戻す（0）")} onClick={() => setT((cur) => ({ ...cur, k: 1 }))}>
+            {Math.round(tf.k * 100)}%
           </button>
-          <ToolButton label="拡大（+）" onClick={() => zoomBy(1.2)}>
+          <ToolButton label={t("拡大（+）")} onClick={() => zoomBy(1.2)}>
             <Plus size={14} />
           </ToolButton>
-          <ToolButton label="全体を表示（F）" onClick={fit}>
+          <ToolButton label={t("全体を表示（F）")} onClick={fit}>
             <Maximize size={14} />
-            <span className="hidden sm:inline text-[12px]">全体を表示</span>
+            <span className="hidden sm:inline text-[12px]">{t("全体を表示")}</span>
           </ToolButton>
-          <ToolButton label="フローの設定" onClick={(e) => setSettingsAnchor(settingsAnchor ? null : e.currentTarget)} active={!!settingsAnchor}>
+          <ToolButton label={t("フローの設定")} onClick={(e) => setSettingsAnchor(settingsAnchor ? null : e.currentTarget)} active={!!settingsAnchor}>
             <Settings2 size={14} />
           </ToolButton>
         </div>
@@ -697,7 +698,7 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
               <svg width="22" height="6" aria-hidden>
                 <line x1="0" y1="3" x2="22" y2="3" style={{ stroke: "var(--fg-soft)" }} strokeWidth="1.6" />
               </svg>
-              {edgeProp.name}（{relationCount}）
+              {t("{0}（{1}）", edgeProp.name, relationCount)}
             </span>
           )}
           {showLinks && !db.publicMode && (
@@ -705,10 +706,10 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
               <svg width="22" height="6" aria-hidden>
                 <line x1="0" y1="3" x2="22" y2="3" strokeWidth="1.6" strokeDasharray="5 4" style={{ stroke: "color-mix(in srgb, var(--accent) 70%, var(--fg-faint))" }} />
               </svg>
-              本文の選択肢・リンク（{linkCount}）
+              {t("本文の選択肢・リンク（{0}）", linkCount)}
             </span>
           )}
-          {db.canEdit && <span className="hidden md:inline text-faint">ダブルクリックで新規 ・ ● をドラッグでつなぐ ・ 矢印をクリックで削除</span>}
+          {db.canEdit && <span className="hidden md:inline text-faint">{t("ダブルクリックで新規 ・ ● をドラッグでつなぐ ・ 矢印をクリックで削除")}</span>}
         </div>
 
         {/* 空の状態 */}
@@ -716,13 +717,13 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <div data-flow-ui className="pointer-events-auto text-center text-sm text-soft space-y-2">
               <GitFork size={28} strokeWidth={1.4} className="mx-auto text-faint" />
-              <div>表示するシーン（行）がありません</div>
+              <div>{t("表示するシーン（行）がありません")}</div>
               {db.canEdit && (
                 <button type="button" className="btn text-[13px]" onClick={onNewRow}>
-                  <Plus size={14} /> 新規
+                  <Plus size={14} /> {t("新規")}
                 </button>
               )}
-              {db.canEdit && <div className="text-[12px] text-faint">背景をダブルクリックしても作成できます</div>}
+              {db.canEdit && <div className="text-[12px] text-faint">{t("背景をダブルクリックしても作成できます")}</div>}
             </div>
           </div>
         )}
@@ -731,17 +732,18 @@ function FlowCanvas({ view, rows, onNewRow }: { view: DbView; rows: DbRow[]; onN
             <div className="flex items-start gap-2">
               <GitFork size={18} className="mt-0.5 shrink-0 text-[var(--accent)]" />
               <div className="space-y-1.5 min-w-0">
-                <div className="font-medium">矢印に使うリレーションがありません</div>
+                <div className="font-medium">{t("矢印に使うリレーションがありません")}</div>
                 <div className="text-[13px] text-soft leading-5">
-                  このデータベース自身へのリレーション（例:「次のシーン」）を追加すると、シーンどうしを矢印でつなげます。
-                  {linkCount > 0 ? " 点線は本文の選択肢・ページリンクです。" : " 本文の「選択肢」ブロックで分岐先を選ぶと、点線でも表示されます。"}
+                  {t("このデータベース自身へのリレーション（例:「次のシーン」）を追加すると、シーンどうしを矢印でつなげます。")}
+                  {" "}
+                  {linkCount > 0 ? t("点線は本文の選択肢・ページリンクです。") : t("本文の「選択肢」ブロックで分岐先を選ぶと、点線でも表示されます。")}
                 </div>
                 {db.canEdit ? (
                   <button type="button" className="btn btn-primary text-[13px]" onClick={() => void createRelation()}>
-                    <Plus size={14} /> 「{nextSceneName(db.data.properties)}」リレーションを作成
+                    <Plus size={14} /> {t("「{0}」リレーションを作成", nextSceneName(db.data.properties))}
                   </button>
                 ) : (
-                  <div className="text-[12px] text-faint">編集できる人が、プロパティの追加 →「リレーション」→ このデータベース を選ぶと作れます。</div>
+                  <div className="text-[12px] text-faint">{t("編集できる人が、プロパティの追加 →「リレーション」→ このデータベース を選ぶと作れます。")}</div>
                 )}
               </div>
             </div>
@@ -781,7 +783,7 @@ function NewNodeInput({ at, onSubmit, onCancel }: { at: Point; onSubmit: (title:
       <input
         autoFocus
         className="w-full bg-transparent outline-none text-sm font-medium px-1 py-0.5"
-        placeholder="新しいシーンのタイトル"
+        placeholder={t("新しいシーンのタイトル")}
         value={v}
         onChange={(e) => setV(e.target.value)}
         onBlur={() => finish(true)}
@@ -796,7 +798,7 @@ function NewNodeInput({ at, onSubmit, onCancel }: { at: Point; onSubmit: (title:
           }
         }}
       />
-      <div className="px-1 text-[11px] text-faint">Enter で作成 ・ Esc でキャンセル</div>
+      <div className="px-1 text-[11px] text-faint">{t("Enter で作成 ・ Esc でキャンセル")}</div>
     </div>
   );
 }

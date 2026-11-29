@@ -10,6 +10,7 @@ import { AddPropertyMenu, PropertyMenu } from "./PropertyMenu";
 import { colWidth, orderedProps, visibleProps } from "./viewUtils";
 import { useDb, useDbUi } from "./useDatabase";
 import { useEmbedMaxHeight } from "./hooks";
+import { t } from "../lib/i18n";
 
 const GUTTER = 30;
 const ADD_COL = 44;
@@ -147,17 +148,17 @@ export function TableView({ view, rows, onNewRow }: { view: DbView; rows: DbRow[
     <div ref={rootRef} className="relative">
       {selected.size > 0 && canEdit && (
         <div className="flex items-center gap-2 py-1 text-[13px]">
-          <span className="text-[var(--accent)] font-medium">{selected.size}件を選択中</span>
+          <span className="text-[var(--accent)] font-medium">{t("{0}件を選択中", selected.size)}</span>
           <button
             type="button"
             className="btn btn-ghost py-0.5 px-2 text-[13px] text-red-600 dark:text-red-400"
             onClick={() => {
-              if (!confirm(`${selected.size}件のページをゴミ箱に移動しますか？`)) return;
+              if (!confirm(t("{0}件のページをゴミ箱に移動しますか？", selected.size))) return;
               void db.actions.deleteRows([...selected]);
               setSelected(new Set());
             }}
           >
-            <Trash size={13} /> 削除
+            <Trash size={13} /> {t("削除")}
           </button>
           {selected.size === 1 && (
             <button
@@ -168,10 +169,10 @@ export function TableView({ view, rows, onNewRow }: { view: DbView; rows: DbRow[
                 setSelected(new Set());
               }}
             >
-              <Copy size={13} /> 複製
+              <Copy size={13} /> {t("複製")}
             </button>
           )}
-          <button type="button" className="btn btn-ghost p-1" aria-label="選択を解除" onClick={() => setSelected(new Set())}>
+          <button type="button" className="btn btn-ghost p-1" aria-label={t("選択を解除")} onClick={() => setSelected(new Set())}>
             <X size={14} />
           </button>
         </div>
@@ -246,7 +247,7 @@ export function TableView({ view, rows, onNewRow }: { view: DbView; rows: DbRow[
                 type="button"
                 className="shrink-0 flex items-center justify-center h-[33px] text-faint hover-bg"
                 style={{ width: ADD_COL }}
-                title="プロパティを追加"
+                title={t("プロパティを追加")}
                 onClick={(e) => setAddColAnchor(e.currentTarget)}
               >
                 <Plus size={15} />
@@ -290,7 +291,7 @@ export function TableView({ view, rows, onNewRow }: { view: DbView; rows: DbRow[
                       {!sorted && (
                         <span
                           draggable
-                          title="ドラッグして移動"
+                          title={t("ドラッグして移動")}
                           className="opacity-0 group-hover/row:opacity-100 cursor-grab text-faint hover:text-[var(--fg)] rounded hover-bg py-0.5 hidden sm:inline-flex"
                           onDragStart={(e) => {
                             setDragRow(row.id);
@@ -335,7 +336,7 @@ export function TableView({ view, rows, onNewRow }: { view: DbView; rows: DbRow[
                         <>
                           {row.icon && <span className="mr-1.5 shrink-0">{row.icon}</span>}
                           <span className={clsx("min-w-0 font-medium", wrap ? "whitespace-pre-wrap break-words" : "truncate")}>
-                            {row.title || <span className="text-faint font-normal">無題</span>}
+                            {row.title || <span className="text-faint font-normal">{t("無題")}</span>}
                           </span>
                           {db.canOpenRows && (
                             <button
@@ -346,7 +347,7 @@ export function TableView({ view, rows, onNewRow }: { view: DbView; rows: DbRow[
                                 db.openRow(row.id);
                               }}
                             >
-                              <Maximize2 size={12} /> 開く
+                              <Maximize2 size={12} /> {t("開く")}
                             </button>
                           )}
                         </>
@@ -376,13 +377,13 @@ export function TableView({ view, rows, onNewRow }: { view: DbView; rows: DbRow[
                 style={{ paddingLeft: GUTTER + 6 }}
                 onClick={() => onNewRow()}
               >
-                <Plus size={15} /> 新規
+                <Plus size={15} /> {t("新規")}
               </button>
             ) : (
               <div className="flex-1 h-[34px]" />
             )}
             <span className="px-3 text-[12px] whitespace-nowrap sticky right-0 bg-[var(--bg)]">
-              <span className="text-[10px] tracking-wider mr-1">件数</span>
+              <span className="text-[10px] tracking-wider mr-1">{t("件数")}</span>
               {rows.length}
             </span>
           </div>

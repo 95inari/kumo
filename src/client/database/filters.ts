@@ -1,6 +1,7 @@
 import type { DbProperty, DbRow, DbView, FilterOperator, ViewFilter, ViewSort } from "../../shared/types";
 import { asDate, asFiles, asIds, parseDateStr, resolveDateFilterValue, startOfDay, toISODate, type DbCompute } from "./compute";
 import { isDate, isEmptyValue, valueToString, type FValue } from "./formula";
+import { collator, t } from "../lib/i18n";
 
 export type FilterKind = "text" | "number" | "select" | "multi" | "person" | "date" | "checkbox" | "files" | "relation" | "computed";
 
@@ -58,38 +59,38 @@ export const needsValue = (op: FilterOperator) => !["is_empty", "is_not_empty", 
 
 export function operatorLabel(op: FilterOperator, kind: FilterKind): string {
   if (kind === "number" || (kind === "computed" && ["gt", "gte", "lt", "lte"].includes(op))) {
-    const m: Partial<Record<FilterOperator, string>> = { equals: "＝", not_equals: "≠", gt: "＞", gte: "≧", lt: "＜", lte: "≦" };
+    const m: Partial<Record<FilterOperator, string>> = { equals: "＝", not_equals: "≠", gt: "＞", gte: "≧", lt: "＜", lte: "≦" }; // i18n-ignore（記号）
     if (m[op]) return m[op]!;
   }
   if (kind === "date") {
     const m: Partial<Record<FilterOperator, string>> = {
-      equals: "が次の日付",
-      before: "が次より前",
-      after: "が次より後",
-      on_or_before: "が次の日付以前",
-      on_or_after: "が次の日付以降",
+      equals: t("が次の日付"),
+      before: t("が次より前"),
+      after: t("が次より後"),
+      on_or_before: t("が次の日付以前"),
+      on_or_after: t("が次の日付以降"),
     };
     if (m[op]) return m[op]!;
   }
   const labels: Record<FilterOperator, string> = {
-    equals: "が次と一致",
-    not_equals: "が次と一致しない",
-    contains: "を含む",
-    not_contains: "を含まない",
-    starts_with: "で始まる",
-    ends_with: "で終わる",
-    is_empty: "が空",
-    is_not_empty: "が空ではない",
-    gt: "＞",
+    equals: t("が次と一致"),
+    not_equals: t("が次と一致しない"),
+    contains: t("を含む"),
+    not_contains: t("を含まない"),
+    starts_with: t("で始まる"),
+    ends_with: t("で終わる"),
+    is_empty: t("が空"),
+    is_not_empty: t("が空ではない"),
+    gt: "＞", // i18n-ignore（記号）
     gte: "≧",
-    lt: "＜",
+    lt: "＜", // i18n-ignore（記号）
     lte: "≦",
-    before: "より前",
-    after: "より後",
-    on_or_before: "以前",
-    on_or_after: "以降",
-    is_checked: "がチェックあり",
-    is_not_checked: "がチェックなし",
+    before: t("より前"),
+    after: t("より後"),
+    on_or_before: t("以前"),
+    on_or_after: t("以降"),
+    is_checked: t("がチェックあり"),
+    is_not_checked: t("がチェックなし"),
   };
   return labels[op];
 }
@@ -261,8 +262,6 @@ export function matchFilter(row: DbRow, f: ViewFilter, compute: DbCompute, meId:
 }
 
 // ---------- 並べ替え ----------
-const collator = new Intl.Collator("ja", { numeric: true, sensitivity: "base" });
-
 function sortValue(row: DbRow, prop: DbProperty, compute: DbCompute): number | string | null {
   const raw = row.properties[prop.id];
   switch (prop.type) {

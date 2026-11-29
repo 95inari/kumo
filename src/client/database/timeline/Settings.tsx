@@ -7,6 +7,7 @@ import { useDb } from "../useDatabase";
 import { CheckBox } from "../PropertyValue";
 import { TL_GROUPABLE } from "./groups";
 import { ZOOMS, type Zoom } from "./layout";
+import { t } from "../../lib/i18n";
 
 const selCls = "input py-1 px-1.5 text-[13px] w-auto min-w-0 flex-1";
 
@@ -15,7 +16,7 @@ export const selfRelations = (props: DbProperty[], dbId: string) => props.filter
 
 export function ZoomSwitch({ zoom, onZoom, className }: { zoom: Zoom; onZoom: (z: Zoom) => void; className?: string }) {
   return (
-    <div role="radiogroup" aria-label="表示単位" className={clsx("inline-flex items-center rounded-md p-0.5 bg-[var(--bg-hover)]", className)}>
+    <div role="radiogroup" aria-label={t("表示単位")} className={clsx("inline-flex items-center rounded-md p-0.5 bg-[var(--bg-hover)]", className)}>
       {ZOOMS.map((z) => (
         <button
           type="button"
@@ -53,9 +54,9 @@ export function TimelineSettings({ view, dateProp, zoom, onZoom }: { view: DbVie
 
   return (
     <div className="p-2 w-[300px] max-w-[calc(100vw-16px)] text-sm space-y-2.5">
-      <div className="px-1 text-[11px] text-faint">タイムラインの設定</div>
+      <div className="px-1 text-[11px] text-faint">{t("タイムラインの設定")}</div>
       <label className="flex items-center gap-2 px-1">
-        <span className="shrink-0 w-[84px] text-soft">日付</span>
+        <span className="shrink-0 w-[84px] text-soft">{t("日付")}</span>
         <select className={selCls} disabled={readOnly} value={dateProp.id} onChange={(e) => set({ timelineBy: e.target.value })}>
           {dateProps.map((p) => (
             <option key={p.id} value={p.id}>
@@ -65,13 +66,13 @@ export function TimelineSettings({ view, dateProp, zoom, onZoom }: { view: DbVie
         </select>
       </label>
       <div className="flex items-center gap-2 px-1">
-        <span className="shrink-0 w-[84px] text-soft">表示単位</span>
+        <span className="shrink-0 w-[84px] text-soft">{t("表示単位")}</span>
         <ZoomSwitch zoom={zoom} onZoom={onZoom} />
       </div>
       <label className="flex items-center gap-2 px-1">
-        <span className="shrink-0 w-[84px] text-soft">グループ</span>
+        <span className="shrink-0 w-[84px] text-soft">{t("グループ")}</span>
         <select className={selCls} disabled={readOnly} value={groupOk ? cfg.groupBy! : ""} onChange={(e) => set({ groupBy: e.target.value || null })}>
-          <option value="">なし</option>
+          <option value="">{t("なし")}</option>
           {groupProps.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -81,15 +82,15 @@ export function TimelineSettings({ view, dateProp, zoom, onZoom }: { view: DbVie
       </label>
       {groupOk && (
         <label className="flex items-center justify-between gap-2 px-1">
-          <span className="text-soft">空のグループを非表示</span>
+          <span className="text-soft">{t("空のグループを非表示")}</span>
           <Toggle checked={!!cfg.hideEmptyGroups} disabled={readOnly} onChange={(v) => set({ hideEmptyGroups: v })} />
         </label>
       )}
       <div className="px-1 space-y-1">
         <label className="flex items-center gap-2">
-          <span className="shrink-0 w-[84px] text-soft">依存関係</span>
+          <span className="shrink-0 w-[84px] text-soft">{t("依存関係")}</span>
           <select className={selCls} disabled={readOnly} value={depOk ? cfg.timelineDependency! : ""} onChange={(e) => set({ timelineDependency: e.target.value || null })}>
-            <option value="">なし</option>
+            <option value="">{t("なし")}</option>
             {relProps.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -102,17 +103,17 @@ export function TimelineSettings({ view, dateProp, zoom, onZoom }: { view: DbVie
             type="button"
             className="menu-item text-[13px] text-soft"
             onClick={async () => {
-              const p = await db.actions.createProperty({ name: "前提タスク", type: "relation", config: { relationDatabaseId: db.databaseId } });
+              const p = await db.actions.createProperty({ name: t("前提タスク"), type: "relation", config: { relationDatabaseId: db.databaseId } });
               if (p) set({ timelineDependency: p.id });
             }}
           >
-            <Plus size={14} /> 「前提タスク」プロパティを作成
+            <Plus size={14} /> {t("「前提タスク」プロパティを作成")}
           </button>
         )}
-        <div className="text-[11px] text-faint leading-4 pl-[92px]">バーの右端の ● を別のバーへドラッグすると、前提タスクとしてつながります</div>
+        <div className="text-[11px] text-faint leading-4 pl-[92px]">{t("バーの右端の ● を別のバーへドラッグすると、前提タスクとしてつながります")}</div>
       </div>
       <div className="border-t border-c pt-2">
-        <div className="px-1 pb-1 text-[11px] text-faint">左側に表示するプロパティ</div>
+        <div className="px-1 pb-1 text-[11px] text-faint">{t("左側に表示するプロパティ")}</div>
         <div className="max-h-[200px] overflow-auto scrollbar-thin">
           {props
             .filter((p) => p.type !== "title")

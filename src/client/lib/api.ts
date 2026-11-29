@@ -1,3 +1,4 @@
+import { locale, t } from "./i18n";
 import type {
   AccessLog,
   ActiveSession,
@@ -31,7 +32,7 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
   const res = await fetch(path, {
     credentials: "same-origin",
     ...rest,
-    headers: { ...(json !== undefined ? { "content-type": "application/json" } : {}), ...(rest.headers ?? {}) },
+    headers: { "x-kumo-locale": locale, ...(json !== undefined ? { "content-type": "application/json" } : {}), ...(rest.headers ?? {}) },
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   });
   if (res.status === 401 && !path.startsWith("/auth") && !location.pathname.startsWith("/login") && !location.pathname.startsWith("/share/")) {
@@ -76,6 +77,8 @@ export const Api = {
   devLogin: (email: string, name?: string) => api<{ ok: true; user: User }>("/auth/dev-login", { method: "POST", json: { email, name } }),
   logout: () => api("/auth/logout", { method: "POST" }),
   me: () => api<User>("/api/me"),
+  /** 画面の言語とタイムゾーンを保存する */
+  updateMe: (body: { locale?: string; timezone?: string }) => api<User>("/api/me", { method: "PATCH", json: body }),
   users: () => api<User[]>("/api/users"),
 
   pages: () => api<{ pages: PageSummary[]; favorites: string[] }>("/api/pages"),
@@ -120,7 +123,7 @@ export const Api = {
       if (r.done !== false) return r;
       onProgress?.(r.remaining ?? 0);
     }
-    throw new Error("削除が終わりませんでした。もう一度お試しください。");
+    throw new Error(t("削除が終わりませんでした。もう一度お試しください。"));
   },
   trash: () => api<(PageSummary & { archivedAt: number })[]>("/api/trash"),
   favorite: (id: string, on: boolean) => api(`/api/favorites/${id}`, { method: on ? "PUT" : "DELETE" }),

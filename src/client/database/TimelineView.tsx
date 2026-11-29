@@ -37,6 +37,7 @@ import {
 import { beginPointer } from "./timeline/pointer";
 import { buildGroups, initialGroupValue, TL_GROUPABLE, type TlGroup } from "./timeline/groups";
 import { selfRelations, TimelineSettings, ZoomSwitch } from "./timeline/Settings";
+import { t } from "../lib/i18n";
 
 const LINE_H = 36;
 const BAR_H = 24;
@@ -82,17 +83,17 @@ function NoDateProp({ view }: { view: DbView }) {
   return (
     <div className="py-10 text-center text-sm text-soft space-y-3">
       <CalendarOff size={28} className="mx-auto text-faint" strokeWidth={1.5} />
-      <div>タイムラインに表示する日付プロパティがありません</div>
+      <div>{t("タイムラインに表示する日付プロパティがありません")}</div>
       {db.canEdit && (
         <button
           type="button"
           className="btn btn-primary text-[13px]"
           onClick={async () => {
-            const p = await db.actions.createProperty({ name: "期間", type: "date" });
+            const p = await db.actions.createProperty({ name: t("期間"), type: "date" });
             if (p) void db.actions.updateView(view.id, { config: { timelineBy: p.id } });
           }}
         >
-          「期間」プロパティを作成
+          {t("「期間」プロパティを作成")}
         </button>
       )}
     </div>
@@ -435,8 +436,8 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
   const addDependency = (aId: string, bId: string) => {
     if (!depProp) return;
     const cur = depsOf(aId);
-    if (cur.includes(bId)) return toast("すでに前提タスクに設定されています");
-    if (dependsOn(bId, aId, depsOf)) return toast("循環する依存関係は作れません", "error");
+    if (cur.includes(bId)) return toast(t("すでに前提タスクに設定されています"));
+    if (dependsOn(bId, aId, depsOf)) return toast(t("循環する依存関係は作れません"), "error");
     void db.actions.setValue(aId, depProp.id, [...cur, bId]);
   };
   const removeDependency = (aId: string, bId: string) => {
@@ -551,7 +552,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
     const linkTarget = drag?.kind === "link" && drag.over === row.id;
     const color = colorOf(row);
     const done = isDone(row);
-    const title = row.title || "無題";
+    const title = row.title || t("無題");
     const tip = `${title}\n${formatSpan(sp)}`;
     const y = lineIdx * LINE_H + LINE_H / 2;
     const dateLabel = dragging && (
@@ -562,7 +563,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
     const linkDot = (x: number) =>
       canEdit && depProp ? (
         <span
-          title="ドラッグして別のバーにつなぐ（前提タスク）"
+          title={t("ドラッグして別のバーにつなぐ（前提タスク）")}
           onPointerDown={(e) => startLink(e, row, x, y)}
           className={clsx(
             "absolute top-1/2 -translate-y-1/2 h-[11px] w-[11px] rounded-full border-2 border-[var(--accent)] bg-[var(--bg)] cursor-crosshair touch-none",
@@ -595,7 +596,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
           />
           {canEdit && (
             <span
-              title="ドラッグして期間にする"
+              title={t("ドラッグして期間にする")}
               onPointerDown={(e) => startBar(e, row, sp, "end")}
               className="absolute right-0 top-0 bottom-0 w-[6px] cursor-ew-resize touch-none"
             />
@@ -636,7 +637,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
       >
         {dateLabel}
         {canEdit && (
-          <span title="開始日を変更" onPointerDown={(e) => startBar(e, row, sp, "start")} className="absolute left-0 top-0 bottom-0 w-[7px] cursor-ew-resize rounded-l-[5px] touch-none hover:bg-black/10 dark:hover:bg-white/15" />
+          <span title={t("開始日を変更")} onPointerDown={(e) => startBar(e, row, sp, "start")} className="absolute left-0 top-0 bottom-0 w-[7px] cursor-ew-resize rounded-l-[5px] touch-none hover:bg-black/10 dark:hover:bg-white/15" />
         )}
         {inside && (
           <span className="flex items-center gap-1 min-w-0 flex-1 pl-2 pr-1.5 text-[12.5px] font-medium leading-none">
@@ -647,7 +648,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
           </span>
         )}
         {canEdit && (
-          <span title="終了日を変更" onPointerDown={(e) => startBar(e, row, sp, "end")} className="absolute right-0 top-0 bottom-0 w-[7px] cursor-ew-resize rounded-r-[5px] touch-none hover:bg-black/10 dark:hover:bg-white/15" />
+          <span title={t("終了日を変更")} onPointerDown={(e) => startBar(e, row, sp, "end")} className="absolute right-0 top-0 bottom-0 w-[7px] cursor-ew-resize rounded-r-[5px] touch-none hover:bg-black/10 dark:hover:bg-white/15" />
         )}
         {linkDot(x0 + w)}
         {!inside && (
@@ -689,7 +690,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
       <button
         type="button"
         className="h-6 w-6 shrink-0 inline-flex items-center justify-center rounded text-faint hover-bg"
-        aria-label={isCollapsed ? "展開" : "折りたたむ"}
+        aria-label={isCollapsed ? t("展開") : t("折りたたむ")}
         onClick={() => toggleGroup(g.key)}
       >
         {isCollapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
@@ -698,7 +699,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
       <span className="text-faint text-[12px] shrink-0">{g.rowIds.length}</span>
       <span className="flex-1" />
       {canEdit && (
-        <button type="button" className="h-6 w-6 shrink-0 inline-flex items-center justify-center rounded text-faint hover-bg" title="新規" onClick={() => void createIn(g.key)}>
+        <button type="button" className="h-6 w-6 shrink-0 inline-flex items-center justify-center rounded text-faint hover-bg" title={t("新規")} onClick={() => void createIn(g.key)}>
           <Plus size={14} />
         </button>
       )}
@@ -739,7 +740,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
                 className="flex items-center gap-1.5 h-full w-full px-2 text-[13px] text-faint hover-bg text-left"
                 onClick={() => (gp ? void createIn(ln.group) : onNewRow())}
               >
-                <Plus size={14} /> 新規
+                <Plus size={14} /> {t("新規")}
               </button>
             )}
           </div>
@@ -782,7 +783,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
                 className={clsx("flex items-center gap-1.5 min-w-0 px-2", db.canOpenRows && !editing && "cursor-pointer")}
                 style={{ width: titleW }}
                 onClick={() => !editing && db.canOpenRows && db.openRow(row.id)}
-                title={row.title || "無題"}
+                title={row.title || t("無題")}
               >
                 {row.icon ? <span className="shrink-0 text-[14px] leading-none">{row.icon}</span> : <FileText size={14} className="shrink-0 text-faint" />}
                 {editing ? (
@@ -790,7 +791,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
                     <InlineTitle row={row} />
                   </span>
                 ) : (
-                  <span className={clsx("truncate text-[13.5px]", !row.title && "text-faint")}>{row.title || "無題"}</span>
+                  <span className={clsx("truncate text-[13.5px]", !row.title && "text-faint")}>{row.title || t("無題")}</span>
                 )}
               </div>
               {!narrow &&
@@ -818,7 +819,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
       {/* ツールバー */}
       <div className="flex items-center gap-1.5 flex-wrap mb-2">
         <button type="button" className="btn h-7 py-0 px-2.5 text-[13px]" onClick={() => scrollToDay(today + 0.5)}>
-          今日へ
+          {t("今日へ")}
         </button>
         <ZoomSwitch zoom={zoom} onZoom={changeZoom} />
         <div className="flex-1" />
@@ -826,7 +827,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
           <button
             type="button"
             className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-[12.5px] text-red-600 dark:text-red-400 hover-bg"
-            title="前提タスクが終わる前に始まるタスクがあります"
+            title={t("前提タスクが終わる前に始まるタスクがあります")}
             onClick={() => {
               const c = conflicts[0];
               const i = lineOf.get(c.a);
@@ -836,14 +837,14 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
               if (sp) scrollToDay(sp.s, 0.4);
             }}
           >
-            <TriangleAlert size={14} /> 日程の衝突 {conflicts.length}
+            <TriangleAlert size={14} /> {t("日程の衝突 {0}", conflicts.length)}
           </button>
         )}
         <button
           type="button"
           className="h-7 w-7 inline-flex items-center justify-center rounded-md text-soft hover-bg"
-          title={paneOpen ? "左の一覧を隠す" : "左の一覧を表示"}
-          aria-label={paneOpen ? "左の一覧を隠す" : "左の一覧を表示"}
+          title={paneOpen ? t("左の一覧を隠す") : t("左の一覧を表示")}
+          aria-label={paneOpen ? t("左の一覧を隠す") : t("左の一覧を表示")}
           onClick={() => {
             setPaneOpen(!paneOpen);
             writeLocal(paneKey, paneOpen ? "0" : null);
@@ -854,8 +855,8 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
         <button
           type="button"
           className="h-7 w-7 inline-flex items-center justify-center rounded-md text-soft hover-bg"
-          title="タイムラインの設定"
-          aria-label="タイムラインの設定"
+          title={t("タイムラインの設定")}
+          aria-label={t("タイムラインの設定")}
           onClick={(e) => setSettingsAnchor(settingsAnchor ? null : e.currentTarget)}
         >
           <Settings2 size={15} />
@@ -874,8 +875,8 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
             }}
           >
             {trayOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-            日付なし <span className="text-faint">{undated.length}</span>
-            {trayOpen && canEdit && <span className="ml-2 text-[12px] text-faint truncate hidden sm:inline">タイムラインへドラッグすると日付を設定できます</span>}
+            {t("日付なし")} <span className="text-faint">{undated.length}</span>
+            {trayOpen && canEdit && <span className="ml-2 text-[12px] text-faint truncate hidden sm:inline">{t("タイムラインへドラッグすると日付を設定できます")}</span>}
           </button>
           {trayOpen && (
             <div className="flex flex-wrap gap-1.5 max-h-[108px] overflow-auto scrollbar-thin px-2 pb-2">
@@ -884,7 +885,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
                   key={r.id}
                   role="button"
                   tabIndex={0}
-                  title={canEdit ? "ドラッグして日付を設定・クリックで開く" : r.title || "無題"}
+                  title={canEdit ? t("ドラッグして日付を設定・クリックで開く") : r.title || t("無題")}
                   onPointerDown={(e) => startPlace(e, r)}
                   onKeyDown={(e) => e.key === "Enter" && db.openRow(r.id)}
                   className={clsx(
@@ -894,7 +895,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
                   )}
                 >
                   {r.icon ? <span className="shrink-0">{r.icon}</span> : <FileText size={12} className="shrink-0 text-faint" />}
-                  <span className={clsx("truncate", !r.title && "text-faint")}>{r.title || "無題"}</span>
+                  <span className={clsx("truncate", !r.title && "text-faint")}>{r.title || t("無題")}</span>
                 </div>
               ))}
             </div>
@@ -916,7 +917,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
               {leftW > 0 && (
                 <div className="flex items-center w-full text-[12px] text-faint" style={{ height: LOWER_H }}>
                   <div className="px-2 truncate" style={{ width: titleW }}>
-                    {titleProp?.name ?? "名前"}
+                    {titleProp?.name ?? t("名前")}
                   </div>
                   {!narrow &&
                     columns.map((p) => (
@@ -1037,7 +1038,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
 
             {lines.length === 0 && (
               <div className="absolute left-0 right-0 top-6 text-center text-[13px] text-faint pointer-events-none" style={{ paddingLeft: leftW }}>
-                {rows.length ? "日付のある項目がありません" : "項目がありません"}
+                {rows.length ? t("日付のある項目がありません") : t("項目がありません")}
               </div>
             )}
           </div>
@@ -1050,7 +1051,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
           style={{ left: placing.cx + 10, top: placing.cy + 10 }}
         >
           {placingRow.icon ? <span>{placingRow.icon}</span> : <FileText size={12} className="text-faint" />}
-          <span className="truncate">{placingRow.title || "無題"}</span>
+          <span className="truncate">{placingRow.title || t("無題")}</span>
           {placing.day != null && <span className="text-faint tabular-nums ml-1">{formatSpan({ s: placing.day, e: placing.day + DEFAULT_DAYS[zoom] - 1, milestone: false })}</span>}
         </div>
       )}
@@ -1063,11 +1064,11 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
         <Popover anchor={arrowAnchor} open onClose={() => setArrowMenu(null)}>
           <div className="p-1 w-[260px] text-sm">
             <div className="px-2 pt-1 pb-1.5 text-[12px] text-soft leading-5">
-              「{rowMap.get(arrowMenu.a)?.title || "無題"}」は「{rowMap.get(arrowMenu.b)?.title || "無題"}」の完了後に開始
+              {t("「{0}」は「{1}」の完了後に開始", rowMap.get(arrowMenu.a)?.title || t("無題"), rowMap.get(arrowMenu.b)?.title || t("無題"))}
             </div>
             {arrowMenu.conflict && (
               <div className="px-2 pb-1.5 text-[12px] text-red-600 dark:text-red-400 flex items-center gap-1">
-                <TriangleAlert size={13} /> 前提タスクが終わる前に始まっています
+                <TriangleAlert size={13} /> {t("前提タスクが終わる前に始まっています")}
               </div>
             )}
             <button
@@ -1078,7 +1079,7 @@ function Timeline({ view, rows, dp, onNewRow }: { view: DbView; rows: DbRow[]; d
                 setArrowMenu(null);
               }}
             >
-              <Link2Off size={14} /> 依存関係を削除
+              <Link2Off size={14} /> {t("依存関係を削除")}
             </button>
           </div>
         </Popover>

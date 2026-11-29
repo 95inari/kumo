@@ -159,7 +159,7 @@ export const SPEAKER_PREFIX = /^([^\s「」『』、。，．,.！？!?：:]{1,2
 /** 変換してよいか（誤変換を減らすため、トリガーごとに条件を変える） */
 export function acceptSpeakerPrefix(name: string, trigger: string, known: Set<string>, docHasScenario: boolean): boolean {
   if (known.has(name)) return true;
-  if (trigger === "「") return [...name].length <= 12;
-  if (trigger === "：") return docHasScenario;
+  if (trigger === "「") return [...name].length <= 12; // i18n-ignore（台本の書式）
+  if (trigger === "：") return docHasScenario; // i18n-ignore（台本の書式）
   return false; // 半角コロンは既知の話者だけ（URL や "Note:" を誤変換しない）
 }

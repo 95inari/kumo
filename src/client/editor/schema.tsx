@@ -8,6 +8,7 @@ import { EmojiPicker, Popover, Spinner, TAG_COLORS } from "../components/ui";
 import { DatabaseView } from "../database/DatabaseView";
 import { scenarioBlockSpecs } from "./scenario/blocks";
 import { EmbedBlock } from "./blocks/EmbedBlock";
+import { t } from "../lib/i18n";
 
 const BoardEditor = lazy(() => import("../board/BoardEditor"));
 
@@ -87,11 +88,11 @@ function PageLinkView({ pageId }: { pageId: string }) {
   const { pageById } = useApp();
   const { publicToken } = useContext(DocPageContext);
   const p = pageById(pageId);
-  if (!pageId) return <div className="text-faint text-sm py-1">（ページ未選択）</div>;
+  if (!pageId) return <div className="text-faint text-sm py-1">{t("（ページ未選択）")}</div>;
   const content = (
     <span className="inline-flex items-center gap-1.5 py-1 px-1 -mx-1 rounded hover-bg w-full">
       <span className="text-lg leading-none">{p?.icon ?? (p ? defaultIcon(p.type) : <FileText size={18} className="text-faint" />)}</span>
-      <span className="underline decoration-[var(--border)] underline-offset-4 font-medium">{p ? pageTitle(p) : "アクセスできないページ"}</span>
+      <span className="underline decoration-[var(--border)] underline-offset-4 font-medium">{p ? pageTitle(p) : t("アクセスできないページ")}</span>
     </span>
   );
   if (publicToken) return <div contentEditable={false}>{content}</div>;
@@ -112,17 +113,17 @@ function BoardEmbedView({ pageId }: { pageId: string }) {
   const { pageById } = useApp();
   const { publicToken } = useContext(DocPageContext);
   const p = pageById(pageId);
-  if (!pageId) return <div className="text-faint text-sm">（ボード未選択）</div>;
+  if (!pageId) return <div className="text-faint text-sm">{t("（ボード未選択）")}</div>;
   return (
     <div contentEditable={false} className="w-full rounded-lg border border-c overflow-hidden my-1">
       <div className="flex items-center justify-between px-3 py-1.5 border-b border-c bg-soft text-sm">
         <span className="flex items-center gap-1.5">
           <span>{p?.icon ?? "🎨"}</span>
-          <span className="font-medium">{p ? pageTitle(p) : "ボード"}</span>
+          <span className="font-medium">{p ? pageTitle(p) : t("ボード")}</span>
         </span>
         {!publicToken && (
           <Link to={`/p/${pageId}`} className="flex items-center gap-1 text-soft hover:underline">
-            <ExternalLink size={14} /> 全画面で開く
+            <ExternalLink size={14} /> {t("全画面で開く")}
           </Link>
         )}
       </div>
@@ -146,7 +147,7 @@ export const DatabaseEmbedBlock = createReactBlockSpec(
   {
     render: ({ block }) => (
       <div contentEditable={false} className="w-full my-1" onKeyDown={(e) => e.stopPropagation()}>
-        {block.props.pageId ? <DatabaseEmbedInner pageId={block.props.pageId} /> : <div className="text-faint text-sm">（データベース未選択）</div>}
+        {block.props.pageId ? <DatabaseEmbedInner pageId={block.props.pageId} /> : <div className="text-faint text-sm">{t("（データベース未選択）")}</div>}
       </div>
     ),
   },
@@ -170,9 +171,9 @@ export const TocBlock = createReactBlockSpec(
       return (
         <div contentEditable={false} className="w-full py-1">
           <div className="flex items-center gap-1 text-faint text-xs mb-1">
-            <ListTree size={14} /> 目次
+            <ListTree size={14} /> {t("目次")}
           </div>
-          {headings.length === 0 && <div className="text-faint text-sm">見出しを追加すると、ここに目次が表示されます</div>}
+          {headings.length === 0 && <div className="text-faint text-sm">{t("見出しを追加すると、ここに目次が表示されます")}</div>}
           {headings.map((h) => {
             const level = (h.props as { level?: number }).level ?? 1;
             const text = Array.isArray(h.content) ? (h.content as { text?: string }[]).map((c) => c.text ?? "").join("") : "";
@@ -183,7 +184,7 @@ export const TocBlock = createReactBlockSpec(
                 style={{ paddingLeft: (level - 1) * 16 }}
                 onClick={() => document.querySelector(`[data-id="${h.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
               >
-                {text || "無題の見出し"}
+                {text || t("無題の見出し")}
               </button>
             );
           })}
@@ -224,7 +225,7 @@ export const PageMentionInline = createReactInlineContentSpec(
           onClick={() => !publicToken && navigate(`/p/${inlineContent.props.pageId}`)}
         >
           <span>{p?.icon ?? <Link2 size={13} className="inline" />}</span>
-          <span className="font-medium">{p ? pageTitle(p) : inlineContent.props.title || "ページ"}</span>
+          <span className="font-medium">{p ? pageTitle(p) : inlineContent.props.title || t("ページ")}</span>
         </span>
       );
     },

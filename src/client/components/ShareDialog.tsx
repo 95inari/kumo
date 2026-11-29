@@ -4,9 +4,10 @@ import { Copy, Globe, Lock, Trash2, Users } from "lucide-react";
 import type { Access, PagePermission } from "../../shared/types";
 import { Api } from "../lib/api";
 import { useApp } from "../lib/app";
+import { t } from "../lib/i18n";
 import { Avatar, Modal, Spinner, Toggle, toast } from "./ui";
 
-const LABEL: Record<Access, string> = { none: "アクセス不可", view: "閲覧のみ", edit: "編集できる", full: "フルアクセス" };
+const LABEL: Record<Access, string> = { none: t("アクセス不可"), view: t("閲覧のみ"), edit: t("編集できる"), full: t("フルアクセス") };
 
 function AccessSelect({ value, onChange, allowNone = true, disabled }: { value: Access; onChange: (a: Access) => void; allowNone?: boolean; disabled?: boolean }) {
   return (
@@ -48,7 +49,7 @@ export function ShareDialog({ open, onClose, pageId }: { open: boolean; onClose:
     try {
       await Api.setPermissions(pageId, { restricted, defaultAccess, permissions: perms });
       await Promise.all([qc.invalidateQueries({ queryKey: ["permissions", pageId] }), qc.invalidateQueries({ queryKey: ["pages"] }), qc.invalidateQueries({ queryKey: ["page"] })]);
-      toast("共有設定を保存しました");
+      toast(t("共有設定を保存しました"));
       setDirty(false);
     } catch (e) {
       toast((e as Error).message, "error");
@@ -67,7 +68,7 @@ export function ShareDialog({ open, onClose, pageId }: { open: boolean; onClose:
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="共有" width={520}>
+    <Modal open={open} onClose={onClose} title={t("共有")} width={520}>
       {!info.data ? (
         <div className="p-6 flex justify-center">
           <Spinner />
@@ -76,14 +77,14 @@ export function ShareDialog({ open, onClose, pageId }: { open: boolean; onClose:
         <div className="p-4 space-y-5 text-sm">
           {info.data.inheritedFrom && !restricted && (
             <div className="rounded-md bg-soft px-3 py-2 text-soft">
-              権限は親ページ「{info.data.inheritedFrom.title || "無題"}」から継承されています。
+              {t("権限は親ページ「{0}」から継承されています。", info.data.inheritedFrom.title || t("無題"))}
             </div>
           )}
           <section>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-medium">
                 {restricted ? <Lock size={16} /> : <Users size={16} />}
-                {restricted ? "アクセスを制限中" : "ワークスペースの全員がフルアクセス"}
+                {restricted ? t("アクセスを制限中") : t("ワークスペースの全員がフルアクセス")}
               </div>
               <Toggle
                 checked={restricted}
@@ -94,12 +95,12 @@ export function ShareDialog({ open, onClose, pageId }: { open: boolean; onClose:
                 }}
               />
             </div>
-            <p className="text-faint text-xs mt-1">制限すると、このページと中のページは下の設定に従います（管理者と作成者は常にフルアクセス）。</p>
+            <p className="text-faint text-xs mt-1">{t("制限すると、このページと中のページは下の設定に従います（管理者と作成者は常にフルアクセス）。")}</p>
             {restricted && (
               <div className="mt-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2">
-                    <Users size={16} className="text-faint" /> ワークスペースのその他全員
+                    <Users size={16} className="text-faint" /> {t("ワークスペースのその他全員")}
                   </span>
                   <AccessSelect
                     value={defaultAccess}
@@ -152,7 +153,7 @@ export function ShareDialog({ open, onClose, pageId }: { open: boolean; onClose:
                 <input
                   className="input"
                   list="kumo-user-emails"
-                  placeholder="メールアドレスを追加"
+                  placeholder={t("メールアドレスを追加")}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && addPerm()}
@@ -166,14 +167,14 @@ export function ShareDialog({ open, onClose, pageId }: { open: boolean; onClose:
                 </datalist>
                 <AccessSelect value={newAccess} onChange={setNewAccess} allowNone={false} />
                 <button className="btn" onClick={addPerm}>
-                  追加
+                  {t("追加")}
                 </button>
               </div>
             )}
             {canManage && (
               <div className="flex justify-end mt-3">
                 <button className="btn btn-primary" disabled={!dirty || saving} onClick={save}>
-                  {saving ? "保存中…" : "保存"}
+                  {saving ? t("保存中…") : t("保存")}
                 </button>
               </div>
             )}
@@ -182,7 +183,7 @@ export function ShareDialog({ open, onClose, pageId }: { open: boolean; onClose:
           <section className="border-t border-c pt-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-medium">
-                <Globe size={16} /> Web に公開
+                <Globe size={16} /> {t("Web に公開")}
               </div>
               <Toggle
                 checked={!!shareUrl}
@@ -197,7 +198,7 @@ export function ShareDialog({ open, onClose, pageId }: { open: boolean; onClose:
                 }}
               />
             </div>
-            <p className="text-faint text-xs mt-1">リンクを知っている人はログインなしで閲覧できます（このページのみ・編集不可）。</p>
+            <p className="text-faint text-xs mt-1">{t("リンクを知っている人はログインなしで閲覧できます（このページのみ・編集不可）。")}</p>
             {shareUrl && (
               <div className="flex gap-2 mt-2">
                 <input className="input text-xs" readOnly value={shareUrl} onFocus={(e) => e.currentTarget.select()} />
@@ -205,15 +206,15 @@ export function ShareDialog({ open, onClose, pageId }: { open: boolean; onClose:
                   className="btn"
                   onClick={async () => {
                     await navigator.clipboard.writeText(shareUrl);
-                    toast("公開リンクをコピーしました");
+                    toast(t("公開リンクをコピーしました"));
                   }}
                 >
-                  <Copy size={14} /> コピー
+                  <Copy size={14} /> {t("コピー")}
                 </button>
               </div>
             )}
           </section>
-          {!canManage && <p className="text-xs text-faint">共有設定を変更するにはフルアクセス権限が必要です。</p>}
+          {!canManage && <p className="text-xs text-faint">{t("共有設定を変更するにはフルアクセス権限が必要です。")}</p>}
         </div>
       )}
     </Modal>

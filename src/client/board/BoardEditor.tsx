@@ -15,6 +15,7 @@ import { canWriteAccess, parseRoomAccess, requestRecheck } from "../lib/roomAcce
 import { BoardOverlay } from "./ui/BoardOverlay";
 import { ConnectionBanner } from "./ui/ConnectionBanner";
 import { BoardHistory } from "./ui/BoardHistory";
+import { excalidrawLangCode, t } from "../lib/i18n";
 
 // フォントは Kumo から配信する（外部の CDN に頼らない）
 (window as unknown as { EXCALIDRAW_ASSET_PATH?: string }).EXCALIDRAW_ASSET_PATH = `${location.origin}/excalidraw/`;
@@ -92,13 +93,13 @@ export default function BoardEditor({
       const rejected = !canEdit && !wasRo && !!syncRef.current;
       setServerEdit(canEdit);
       if (msg.changed) void queryClient.invalidateQueries({ queryKey: ["page", pageId] });
-      const why = msg.archived ? "このボードはゴミ箱に移動されたため、閲覧のみに切り替えました" : "編集の権限がなくなったため、閲覧のみに切り替えました";
+      const why = msg.archived ? t("このボードはゴミ箱に移動されたため、閲覧のみに切り替えました") : t("編集の権限がなくなったため、閲覧のみに切り替えました");
       if (rejected) {
         toast(why);
         // サーバーの内容で開き直す（保存されなかった変更が画面に残らないように）
         setGeneration((g) => g + 1);
       } else if (msg.changed && !canEdit) toast(why);
-      else if (msg.changed && wasRo) toast("このボードを編集できるようになりました");
+      else if (msg.changed && wasRo) toast(t("このボードを編集できるようになりました"));
     };
     provider.on("custom-message", onServerMessage);
     const timer = setTimeout(() => {
@@ -174,7 +175,7 @@ export default function BoardEditor({
         <Excalidraw
           excalidrawAPI={setApi}
           theme={theme.isDark ? "dark" : "light"}
-          langCode="ja-JP"
+          langCode={excalidrawLangCode}
           viewModeEnabled={ro || locked}
           isCollaborating
           autoFocus={!embedded}
@@ -189,7 +190,7 @@ export default function BoardEditor({
           <MainMenu>
             {!ro && !locked && (
               <MainMenu.Item icon={<History size={16} strokeWidth={1.75} />} onSelect={() => setHistoryOpen(true)}>
-                版の履歴…
+                {t("版の履歴…")}
               </MainMenu.Item>
             )}
             <MainMenu.DefaultItems.SaveAsImage />
@@ -203,7 +204,7 @@ export default function BoardEditor({
       {conn?.synced && net && <ConnectionBanner net={net} isPublic={!!publicToken} onReconnect={() => watchRef.current?.reconnect()} />}
       {!conn?.synced && (
         <div className="absolute inset-0 flex items-center justify-center text-faint gap-2 text-sm">
-          {conn?.failed ? <span className="text-red-500">ボードに接続できませんでした。ページを再読み込みしてください。</span> : (<><Spinner /> ボードに接続中…</>)}
+          {conn?.failed ? <span className="text-red-500">{t("ボードに接続できませんでした。ページを再読み込みしてください。")}</span> : (<><Spinner /> {t("ボードに接続中…")}</>)}
         </div>
       )}
     </div>

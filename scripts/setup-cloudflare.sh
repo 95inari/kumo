@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Cloudflare への初回セットアップ & デプロイ
 #   bash scripts/setup-cloudflare.sh
+#   KUMO_LOCATION=weur bash scripts/setup-cloudflare.sh   … D1 / R2 を置く地域を指定するとき（wnam enam weur eeur apac oc。省略すると Cloudflare が近くを選ぶ）
 # やること: ログイン確認 → D1 / R2 作成 → マイグレーション → ビルド → デプロイ → シークレット設定
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -19,7 +20,7 @@ npx wrangler whoami | sed -n '1,8p'
 
 echo "== 2. D1 データベース"
 if grep -q '00000000-0000-0000-0000-000000000000' wrangler.jsonc; then
-  OUT=$(npx wrangler d1 create kumo-db --location apac < /dev/null 2>&1 || true)
+  OUT=$(npx wrangler d1 create kumo-db ${KUMO_LOCATION:+--location "$KUMO_LOCATION"} < /dev/null 2>&1 || true)
   echo "$OUT" | tail -5
   ID=$(echo "$OUT" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1 || true)
   if [ -z "$ID" ]; then
@@ -33,7 +34,7 @@ else
 fi
 
 echo "== 3. R2 バケット"
-npx wrangler r2 bucket create kumo-files --location apac < /dev/null 2>&1 | tail -2 || true
+npx wrangler r2 bucket create kumo-files ${KUMO_LOCATION:+--location "$KUMO_LOCATION"} < /dev/null 2>&1 | tail -2 || true
 
 echo "== 4. ビルド"
 npx vite build

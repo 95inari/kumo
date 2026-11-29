@@ -3,6 +3,7 @@
  *
  * 例: if(prop("ステータス") == "完了", "✅", concat(prop("名前"), " (", format(prop("数値") * 2), ")"))
  */
+import { formatDate, m, t, weekdayShort } from "../lib/i18n";
 
 export type FValue = number | string | boolean | Date | null | FValue[];
 
@@ -33,12 +34,13 @@ function tokenize(src: string): Tok[] {
       i += m[0].length;
       continue;
     }
+    // i18n-ignore: 「」も引用符として受け付ける（入力の解釈）
     if (ch === '"' || ch === "'" || ch === "“" || ch === "”" || ch === "「") {
-      const close = ch === "“" || ch === "”" ? /[”“]/ : ch === "「" ? /」/ : new RegExp(ch === '"' ? '"' : "'");
+      const close = ch === "“" || ch === "”" ? /[”“]/ : ch === "「" ? /」/ : new RegExp(ch === '"' ? '"' : "'"); // i18n-ignore
       let s = "";
       let j = i + 1;
       for (;;) {
-        if (j >= src.length) throw new FormulaError(`文字列が閉じられていません（${i + 1}文字目）`);
+        if (j >= src.length) throw new FormulaError(t("文字列が閉じられていません（{0}文字目）", i + 1));
         const c = src[j];
         if (c === "\\" && j + 1 < src.length) {
           const n = src[j + 1];
@@ -66,14 +68,14 @@ function tokenize(src: string): Tok[] {
       i += op.length;
       continue;
     }
-    // 全角記号のゆるい対応
+    // 全角記号のゆるい対応（i18n-ignore: 入力の解釈）
     const wide: Record<string, string> = { "（": "(", "）": ")", "，": ",", "、": ",", "＋": "+", "－": "-", "＊": "*", "／": "/", "＝": "==" };
     if (wide[ch]) {
       out.push({ t: "op", v: wide[ch], pos: i });
       i++;
       continue;
     }
-    throw new FormulaError(`不正な文字「${ch}」（${i + 1}文字目）`);
+    throw new FormulaError(t("不正な文字「{0}」（{1}文字目）", ch, i + 1));
   }
   out.push({ t: "eof", pos: src.length });
   return out;
@@ -100,8 +102,8 @@ export function parse(src: string): Node {
     return t.t === "id" && t.v.toLowerCase() === v;
   };
   const expect = (v: string) => {
-    const t = next();
-    if (t.t !== "op" || t.v !== v) throw new FormulaError(`「${v}」が必要です（${t.pos + 1}文字目）`);
+    const tok = next();
+    if (tok.t !== "op" || tok.v !== v) throw new FormulaError(t("「{0}」が必要です（{1}文字目）", v, tok.pos + 1));
   };
 
   const orExpr = (): Node => {
@@ -177,16 +179,16 @@ export function parse(src: string): Node {
     return base;
   };
   const primary = (): Node => {
-    const t = next();
-    if (t.t === "num") return { k: "lit", v: t.v };
-    if (t.t === "str") return { k: "lit", v: t.v };
-    if (t.t === "op" && t.v === "(") {
+    const tok = next();
+    if (tok.t === "num") return { k: "lit", v: tok.v };
+    if (tok.t === "str") return { k: "lit", v: tok.v };
+    if (tok.t === "op" && tok.v === "(") {
       const e = orExpr();
       expect(")");
       return e;
     }
-    if (t.t === "id") {
-      const lower = t.v.toLowerCase();
+    if (tok.t === "id") {
+      const lower = tok.v.toLowerCase();
       if (isOp("(")) {
         next();
         const args: Node[] = [];
@@ -201,22 +203,22 @@ export function parse(src: string): Node {
           }
         }
         expect(")");
-        return { k: "call", name: t.v, args, pos: t.pos };
+        return { k: "call", name: tok.v, args, pos: tok.pos };
       }
       if (lower === "true") return { k: "lit", v: true };
       if (lower === "false") return { k: "lit", v: false };
       if (lower === "pi") return { k: "lit", v: Math.PI };
       if (lower === "e") return { k: "lit", v: Math.E };
-      throw new FormulaError(`不明な名前「${t.v}」（${t.pos + 1}文字目）。プロパティは prop("名前") で参照します`);
+      throw new FormulaError(t('不明な名前「{0}」（{1}文字目）。プロパティは prop("名前") で参照します', tok.v, tok.pos + 1));
     }
-    if (t.t === "eof") throw new FormulaError("式が途中で終わっています");
-    throw new FormulaError(`予期しない「${(t as { v: string }).v}」（${t.pos + 1}文字目）`);
+    if (tok.t === "eof") throw new FormulaError(t("式が途中で終わっています"));
+    throw new FormulaError(t("予期しない「{0}」（{1}文字目）", (tok as { v: string }).v, tok.pos + 1));
   };
 
   const root = orExpr();
   if (peek().t !== "eof") {
-    const t = peek() as { v?: string; pos: number };
-    throw new FormulaError(`予期しない「${t.v ?? ""}」（${t.pos + 1}文字目）`);
+    const tok = peek() as { v?: string; pos: number };
+    throw new FormulaError(t("予期しない「{0}」（{1}文字目）", tok.v ?? "", tok.pos + 1));
   }
   return root;
 }
@@ -233,7 +235,6 @@ export function isEmptyValue(v: FValue): boolean {
 }
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
-const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 
 export function formatDateValue(d: Date, fmt = "YYYY/MM/DD"): string {
   return fmt.replace(/YYYY|YY|MM|M|DD|D|HH|H|hh|h|mm|ss|dddd|ddd|A/g, (tok) => {
@@ -263,11 +264,11 @@ export function formatDateValue(d: Date, fmt = "YYYY/MM/DD"): string {
       case "ss":
         return pad(d.getSeconds());
       case "dddd":
-        return `${WEEK[d.getDay()]}曜日`;
+        return formatDate(d, { weekday: "long" });
       case "ddd":
-        return WEEK[d.getDay()];
+        return weekdayShort(d.getDay());
       case "A":
-        return d.getHours() < 12 ? "午前" : "午後";
+        return d.getHours() < 12 ? t("午前") : t("午後");
       default:
         return tok;
     }
@@ -294,7 +295,8 @@ export function valueToString(v: FValue): string {
   return String(v);
 }
 
-function toNum(v: FValue, fn = "数値"): number {
+/** fn: エラーの頭に付ける名前（関数名、または m() で印を付けた文言） */
+function toNum(v: FValue, fn = m("数値")): number {
   if (typeof v === "number") return v;
   if (typeof v === "boolean") return v ? 1 : 0;
   if (v == null || v === "") return 0;
@@ -302,10 +304,10 @@ function toNum(v: FValue, fn = "数値"): number {
   if (typeof v === "string") {
     const n = Number(v.replace(/,/g, ""));
     if (Number.isFinite(n)) return n;
-    throw new FormulaError(`${fn}: 「${v}」は数値ではありません`);
+    throw new FormulaError(t("{0}: 「{1}」は数値ではありません", t(fn), v));
   }
   if (Array.isArray(v) && v.length === 1) return toNum(v[0], fn);
-  throw new FormulaError(`${fn}: 数値が必要です`);
+  throw new FormulaError(t("{0}: 数値が必要です", t(fn)));
 }
 
 function toBool(v: FValue): boolean {
@@ -323,7 +325,7 @@ function toDate(v: FValue, fn: string): Date {
     if (d) return d;
   }
   if (Array.isArray(v) && v.length) return toDate(v[0], fn);
-  throw new FormulaError(`${fn}: 日付が必要です`);
+  throw new FormulaError(t("{0}: 日付が必要です", t(fn)));
 }
 
 /** "YYYY-MM-DD" はローカル日付の0時、それ以外は Date.parse */
@@ -344,9 +346,9 @@ function equals(a: FValue, b: FValue): boolean {
 }
 
 function compare(a: FValue, b: FValue): number {
-  if (isDate(a) || isDate(b)) return toDate(a, "比較").getTime() - toDate(b, "比較").getTime();
+  if (isDate(a) || isDate(b)) return toDate(a, m("比較")).getTime() - toDate(b, m("比較")).getTime();
   if (typeof a === "string" && typeof b === "string") return a < b ? -1 : a > b ? 1 : 0;
-  return toNum(a, "比較") - toNum(b, "比較");
+  return toNum(a, m("比較")) - toNum(b, m("比較"));
 }
 
 type Unit = "years" | "quarters" | "months" | "weeks" | "days" | "hours" | "minutes" | "seconds";
@@ -387,7 +389,7 @@ function normUnit(u: FValue): Unit {
     秒: "seconds",
   };
   const r = map[s];
-  if (!r) throw new FormulaError(`不明な単位「${s}」（"days" "weeks" "months" "years" など）`);
+  if (!r) throw new FormulaError(t('不明な単位「{0}」（"days" "weeks" "months" "years" など）', s));
   return r;
 }
 
@@ -464,43 +466,44 @@ export interface FunctionDoc {
   name: string;
   signature: string;
   description: string;
-  category: "論理" | "数値" | "文字列" | "日付" | "リスト" | "その他";
+  /** 分類の表示名（論理・数値・文字列・日付・リスト・その他） */
+  category: string;
 }
 
 export const FUNCTION_DOCS: FunctionDoc[] = [
-  { name: "prop", signature: 'prop("名前")', description: "プロパティの値を取得します", category: "その他" },
-  { name: "if", signature: "if(条件, 真のとき, 偽のとき)", description: "条件によって値を切り替えます", category: "論理" },
-  { name: "and", signature: "a and b", description: "両方が真なら真", category: "論理" },
-  { name: "or", signature: "a or b", description: "どちらかが真なら真", category: "論理" },
-  { name: "not", signature: "not a", description: "真偽を反転します", category: "論理" },
-  { name: "empty", signature: "empty(値)", description: "値が空（\"\"・0・false・空リスト）なら真", category: "論理" },
-  { name: "concat", signature: "concat(a, b, ...)", description: "文字列を連結します", category: "文字列" },
-  { name: "length", signature: "length(値)", description: "文字数またはリストの要素数", category: "文字列" },
-  { name: "contains", signature: "contains(値, 検索)", description: "文字列やリストに含まれていれば真", category: "文字列" },
-  { name: "replace", signature: "replace(文字列, 検索, 置換)", description: "すべての一致を置き換えます", category: "文字列" },
-  { name: "lower", signature: "lower(文字列)", description: "小文字にします", category: "文字列" },
-  { name: "upper", signature: "upper(文字列)", description: "大文字にします", category: "文字列" },
-  { name: "slice", signature: "slice(文字列, 開始, 終了?)", description: "部分文字列を取り出します", category: "文字列" },
-  { name: "format", signature: "format(値)", description: "値を文字列に変換します", category: "文字列" },
-  { name: "toNumber", signature: "toNumber(値)", description: "値を数値に変換します", category: "数値" },
-  { name: "round", signature: "round(数値, 桁?)", description: "四捨五入します", category: "数値" },
-  { name: "floor", signature: "floor(数値)", description: "切り捨てます", category: "数値" },
-  { name: "ceil", signature: "ceil(数値)", description: "切り上げます", category: "数値" },
-  { name: "abs", signature: "abs(数値)", description: "絶対値", category: "数値" },
-  { name: "min", signature: "min(a, b, ...)", description: "最小値", category: "数値" },
-  { name: "max", signature: "max(a, b, ...)", description: "最大値", category: "数値" },
-  { name: "sum", signature: "sum(a, b, ...)", description: "合計", category: "数値" },
-  { name: "sqrt", signature: "sqrt(数値)", description: "平方根", category: "数値" },
-  { name: "now", signature: "now()", description: "現在の日時", category: "日付" },
-  { name: "today", signature: "today()", description: "今日の日付", category: "日付" },
-  { name: "dateAdd", signature: 'dateAdd(日付, 数, "days")', description: '日付に加算（"days" "weeks" "months" "years"）', category: "日付" },
-  { name: "dateSubtract", signature: 'dateSubtract(日付, 数, "days")', description: "日付から減算", category: "日付" },
-  { name: "dateBetween", signature: 'dateBetween(日付1, 日付2, "days")', description: "日付1 − 日付2 の差", category: "日付" },
-  { name: "formatDate", signature: 'formatDate(日付, "YYYY/MM/DD")', description: "日付を書式化（YYYY MM DD HH mm ddd など）", category: "日付" },
-  { name: "year", signature: "year(日付)", description: "年", category: "日付" },
-  { name: "month", signature: "month(日付)", description: "月（1〜12）", category: "日付" },
-  { name: "day", signature: "day(日付)", description: "日（1〜31）", category: "日付" },
-  { name: "join", signature: 'join(リスト, ", ")', description: "リストを区切り文字で連結します", category: "リスト" },
+  { name: "prop", signature: t('prop("名前")'), description: t("プロパティの値を取得します"), category: t("その他") },
+  { name: "if", signature: t("if(条件, 真のとき, 偽のとき)"), description: t("条件によって値を切り替えます"), category: t("論理") },
+  { name: "and", signature: "a and b", description: t("両方が真なら真"), category: t("論理") },
+  { name: "or", signature: "a or b", description: t("どちらかが真なら真"), category: t("論理") },
+  { name: "not", signature: "not a", description: t("真偽を反転します"), category: t("論理") },
+  { name: "empty", signature: t("empty(値)"), description: t("値が空（\"\"・0・false・空リスト）なら真"), category: t("論理") },
+  { name: "concat", signature: "concat(a, b, ...)", description: t("文字列を連結します"), category: t("文字列") },
+  { name: "length", signature: t("length(値)"), description: t("文字数またはリストの要素数"), category: t("文字列") },
+  { name: "contains", signature: t("contains(値, 検索)"), description: t("文字列やリストに含まれていれば真"), category: t("文字列") },
+  { name: "replace", signature: t("replace(文字列, 検索, 置換)"), description: t("すべての一致を置き換えます"), category: t("文字列") },
+  { name: "lower", signature: t("lower(文字列)"), description: t("小文字にします"), category: t("文字列") },
+  { name: "upper", signature: t("upper(文字列)"), description: t("大文字にします"), category: t("文字列") },
+  { name: "slice", signature: t("slice(文字列, 開始, 終了?)"), description: t("部分文字列を取り出します"), category: t("文字列") },
+  { name: "format", signature: t("format(値)"), description: t("値を文字列に変換します"), category: t("文字列") },
+  { name: "toNumber", signature: t("toNumber(値)"), description: t("値を数値に変換します"), category: t("数値") },
+  { name: "round", signature: t("round(数値, 桁?)"), description: t("四捨五入します"), category: t("数値") },
+  { name: "floor", signature: t("floor(数値)"), description: t("切り捨てます"), category: t("数値") },
+  { name: "ceil", signature: t("ceil(数値)"), description: t("切り上げます"), category: t("数値") },
+  { name: "abs", signature: t("abs(数値)"), description: t("絶対値"), category: t("数値") },
+  { name: "min", signature: "min(a, b, ...)", description: t("最小値"), category: t("数値") },
+  { name: "max", signature: "max(a, b, ...)", description: t("最大値"), category: t("数値") },
+  { name: "sum", signature: "sum(a, b, ...)", description: t("合計"), category: t("数値") },
+  { name: "sqrt", signature: t("sqrt(数値)"), description: t("平方根"), category: t("数値") },
+  { name: "now", signature: "now()", description: t("現在の日時"), category: t("日付") },
+  { name: "today", signature: "today()", description: t("今日の日付"), category: t("日付") },
+  { name: "dateAdd", signature: t('dateAdd(日付, 数, "days")'), description: t('日付に加算（"days" "weeks" "months" "years"）'), category: t("日付") },
+  { name: "dateSubtract", signature: t('dateSubtract(日付, 数, "days")'), description: t("日付から減算"), category: t("日付") },
+  { name: "dateBetween", signature: t('dateBetween(日付1, 日付2, "days")'), description: t("日付1 − 日付2 の差"), category: t("日付") },
+  { name: "formatDate", signature: t('formatDate(日付, "YYYY/MM/DD")'), description: t("日付を書式化（YYYY MM DD HH mm ddd など）"), category: t("日付") },
+  { name: "year", signature: t("year(日付)"), description: t("年"), category: t("日付") },
+  { name: "month", signature: t("month(日付)"), description: t("月（1〜12）"), category: t("日付") },
+  { name: "day", signature: t("day(日付)"), description: t("日（1〜31）"), category: t("日付") },
+  { name: "join", signature: t('join(リスト, ", ")'), description: t("リストを区切り文字で連結します"), category: t("リスト") },
 ];
 
 // ---------- 評価 ----------
@@ -512,7 +515,7 @@ export interface EvalContext {
 const MAX_DEPTH = 2000;
 
 function evalNode(n: Node, ctx: EvalContext, depth: number): FValue {
-  if (depth > MAX_DEPTH) throw new FormulaError("式が深すぎます");
+  if (depth > MAX_DEPTH) throw new FormulaError(t("式が深すぎます"));
   const ev = (x: Node) => evalNode(x, ctx, depth + 1);
   switch (n.k) {
     case "lit":
@@ -520,7 +523,7 @@ function evalNode(n: Node, ctx: EvalContext, depth: number): FValue {
     case "un": {
       const v = ev(n.e);
       if (n.op === "not") return !toBool(v);
-      return -toNum(v, "マイナス");
+      return -toNum(v, m("マイナス"));
     }
     case "bin": {
       if (n.op === "and") return toBool(ev(n.l)) && toBool(ev(n.r));
@@ -537,12 +540,12 @@ function evalNode(n: Node, ctx: EvalContext, depth: number): FValue {
           return toNum(a, "*") * toNum(b, "*");
         case "/": {
           const d = toNum(b, "/");
-          if (d === 0) throw new FormulaError("0 で割ることはできません");
+          if (d === 0) throw new FormulaError(t("0 で割ることはできません"));
           return toNum(a, "/") / d;
         }
         case "%": {
           const d = toNum(b, "%");
-          if (d === 0) throw new FormulaError("0 で割ることはできません");
+          if (d === 0) throw new FormulaError(t("0 で割ることはできません"));
           return toNum(a, "%") % d;
         }
         case "^":
@@ -560,7 +563,7 @@ function evalNode(n: Node, ctx: EvalContext, depth: number): FValue {
         case "<=":
           return compare(a, b) <= 0;
       }
-      throw new FormulaError(`不明な演算子 ${n.op}`);
+      throw new FormulaError(t("不明な演算子 {0}", n.op));
     }
     case "call":
       return callFn(n, ctx, depth);
@@ -569,8 +572,8 @@ function evalNode(n: Node, ctx: EvalContext, depth: number): FValue {
 
 function arity(name: string, args: Node[], min: number, max = min) {
   if (args.length < min || args.length > max) {
-    const exp = min === max ? `${min}個` : max === Infinity ? `${min}個以上` : `${min}〜${max}個`;
-    throw new FormulaError(`${name}() の引数は${exp}です（${args.length}個指定）`);
+    const exp = min === max ? t("{0}個", min) : max === Infinity ? t("{0}個以上", min) : t("{0}〜{1}個", min, max);
+    throw new FormulaError(t("{0}() の引数は{1}です（{2}個指定）", name, exp, args.length));
   }
 }
 
@@ -584,7 +587,7 @@ function callFn(n: Extract<Node, { k: "call" }>, ctx: EvalContext, depth: number
     case "prop": {
       arity("prop", args, 1);
       const a = args[0];
-      if (a.k !== "lit" || typeof a.v !== "string") throw new FormulaError('prop() には "プロパティ名" を指定してください');
+      if (a.k !== "lit" || typeof a.v !== "string") throw new FormulaError(t('prop() には "プロパティ名" を指定してください'));
       return ctx.prop(a.v);
     }
     case "if": {
@@ -592,7 +595,7 @@ function callFn(n: Extract<Node, { k: "call" }>, ctx: EvalContext, depth: number
       return toBool(ev(args[0])) ? ev(args[1]) : ev(args[2]);
     }
     case "ifs": {
-      if (args.length < 3 || args.length % 2 === 0) throw new FormulaError("ifs(条件1, 値1, 条件2, 値2, ..., それ以外) の形で指定してください");
+      if (args.length < 3 || args.length % 2 === 0) throw new FormulaError(t("ifs(条件1, 値1, 条件2, 値2, ..., それ以外) の形で指定してください"));
       for (let i = 0; i + 1 < args.length; i += 2) if (toBool(ev(args[i]))) return ev(args[i + 1]);
       return ev(args[args.length - 1]);
     }
@@ -677,7 +680,7 @@ function callFn(n: Extract<Node, { k: "call" }>, ctx: EvalContext, depth: number
     case "sqrt": {
       arity("sqrt", args, 1);
       const x = toNum(ev(args[0]), "sqrt");
-      if (x < 0) throw new FormulaError("sqrt(): 負の数の平方根は計算できません");
+      if (x < 0) throw new FormulaError(t("sqrt(): 負の数の平方根は計算できません"));
       return Math.sqrt(x);
     }
     case "pow":
@@ -686,7 +689,7 @@ function callFn(n: Extract<Node, { k: "call" }>, ctx: EvalContext, depth: number
     case "mod": {
       arity("mod", args, 2);
       const d = toNum(ev(args[1]), "mod");
-      if (d === 0) throw new FormulaError("0 で割ることはできません");
+      if (d === 0) throw new FormulaError(t("0 で割ることはできません"));
       return toNum(ev(args[0]), "mod") % d;
     }
     case "min":
@@ -768,7 +771,7 @@ function callFn(n: Extract<Node, { k: "call" }>, ctx: EvalContext, depth: number
       arity("toString", args, 1);
       return valueToString(ev(args[0]));
     default:
-      throw new FormulaError(`不明な関数「${name}」`);
+      throw new FormulaError(t("不明な関数「{0}」", name));
   }
 }
 
@@ -800,7 +803,7 @@ export function evaluate(expr: string, ctx: EvalContext): FormulaResult {
     if (typeof v === "number" && !Number.isFinite(v)) return { ok: true, value: null };
     return { ok: true, value: v };
   } catch (e) {
-    return { ok: false, error: e instanceof FormulaError ? e.message : `エラー: ${String((e as Error)?.message ?? e)}` };
+    return { ok: false, error: e instanceof FormulaError ? e.message : t("エラー: {0}", String((e as Error)?.message ?? e)) };
   }
 }
 

@@ -6,6 +6,7 @@ import { RowCard } from "./Card";
 import { visibleProps } from "./viewUtils";
 import { useDb, useDbUi } from "./useDatabase";
 import { useEmbedMaxHeight } from "./hooks";
+import { t } from "../lib/i18n";
 
 const SIZES = {
   small: { min: 180, img: 110 },
@@ -76,11 +77,11 @@ export function GalleryView({ view, rows, onNewRow }: { view: DbView; rows: DbRo
             className="rounded-lg border border-dashed border-c text-faint text-sm hover-bg flex items-center justify-center gap-1.5"
             style={{ minHeight: showPreview ? size.img + 44 : 72 }}
           >
-            <Plus size={15} /> 新規
+            <Plus size={15} /> {t("新規")}
           </button>
         )}
       </div>
-      {rows.length === 0 && !db.canEdit && <div className="py-6 text-center text-sm text-faint">ページがありません</div>}
+      {rows.length === 0 && !db.canEdit && <div className="py-6 text-center text-sm text-faint">{t("ページがありません")}</div>}
     </div>
   );
 }

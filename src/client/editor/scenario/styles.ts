@@ -3,6 +3,11 @@
  * - BlockNote の既定のプレースホルダー（::after）はレイアウトが崩れるので消し、ブロックごとの文言を出す
  * - 話者の色は --sp-h（色相）から作る（ライト / ダーク）
  */
+import { t } from "../../lib/i18n";
+
+/** CSS の content: に入れる文字列（引用符で囲み、" と \ をエスケープ） */
+const cssString = (s: string) => JSON.stringify(s);
+
 const CSS = `
 .bn-block-content[data-content-type="dialogue"]::after,
 .bn-block-content[data-content-type="direction"]::after,
@@ -57,9 +62,9 @@ button.kumo-chip:focus-visible { outline: 2px solid var(--accent); outline-offse
 .bn-editor[contenteditable="true"] .kumo-choice-text:has(.ProseMirror-trailingBreak:only-child)::before {
   position: absolute; left: 0; top: 0; pointer-events: none; color: var(--fg-faint); font-weight: 400; white-space: nowrap;
 }
-.bn-editor[contenteditable="true"] .kumo-dialogue-text:has(.ProseMirror-trailingBreak:only-child)::before { content: "セリフ"; }
-.bn-editor[contenteditable="true"] .kumo-direction-text:has(.ProseMirror-trailingBreak:only-child)::before { content: "ト書き（状況・動作・演出）"; }
-.bn-editor[contenteditable="true"] .kumo-choice-text:has(.ProseMirror-trailingBreak:only-child)::before { content: "選択肢のテキスト"; }
+.bn-editor[contenteditable="true"] .kumo-dialogue-text:has(.ProseMirror-trailingBreak:only-child)::before { content: ${cssString(t("セリフ"))}; }
+.bn-editor[contenteditable="true"] .kumo-direction-text:has(.ProseMirror-trailingBreak:only-child)::before { content: ${cssString(t("ト書き（状況・動作・演出）"))}; }
+.bn-editor[contenteditable="true"] .kumo-choice-text:has(.ProseMirror-trailingBreak:only-child)::before { content: ${cssString(t("選択肢のテキスト"))}; }
 
 @media (max-width: 640px) {
   .kumo-dialogue { gap: 8px; }

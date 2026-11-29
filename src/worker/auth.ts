@@ -18,6 +18,8 @@ export interface UserRow {
   color: string;
   disabled: number;
   last_login_at?: number | null;
+  locale?: string | null;
+  timezone?: string | null;
 }
 
 export const toUser = (r: UserRow): User => ({
@@ -27,6 +29,8 @@ export const toUser = (r: UserRow): User => ({
   avatarUrl: r.avatar_url,
   role: (r.role as Role) ?? "member",
   color: r.color,
+  locale: r.locale ?? null,
+  timezone: r.timezone ?? null,
 });
 
 const bootstrapAdmins = (env: Env) =>
@@ -106,17 +110,21 @@ async function createSession(c: Context<AppEnv>, user: User) {
 
 /** いつもと違う国からのログインなら管理者に知らせる */
 async function checkNewLocation(env: Env, user: User, info: ClientInfo) {
-  if (!info.country) return;
+  const { country, city, ip } = info;
+  if (!country) return;
   const { results } = await env.DB.prepare(
     "SELECT DISTINCT country FROM access_logs WHERE user_id = ? AND event = 'login' AND country IS NOT NULL AND created_at > ? AND created_at < ?",
   )
     .bind(user.id, now() - 90 * 86400_000, now() - 1000)
     .all<{ country: string }>();
   if (!results.length) return; // 初回ログインは比較対象なし
-  if (results.some((r) => r.country === info.country)) return;
+  if (results.some((r) => r.country === country)) return;
   await notifyAdmins(
     env,
-    `${user.name}（${user.email}）が初めての国（${info.country}${info.city ? "・" + info.city : ""}）からログインしました。IP: ${info.ip}`,
+    (t) =>
+      city
+        ? t("{0}（{1}）が初めての国（{2}・{3}）からログインしました。IP: {4}", user.name, user.email, country, city, ip)
+        : t("{0}（{1}）が初めての国（{2}）からログインしました。IP: {3}", user.name, user.email, country, ip),
     bootstrapAdmins(env),
   );
 }
@@ -130,8 +138,16 @@ async function recordDenied(c: Context<AppEnv>, email: string, reason: string) {
     .first();
   await logAccess(c.env, { event: "login_denied", info, email, deviceId, detail: reason });
   if (!recent) {
+    const { country, ip } = info;
     c.executionCtx.waitUntil(
-      notifyAdmins(c.env, `未登録のアカウント（${email}）がログインしようとしました。IP: ${info.ip}${info.country ? `（${info.country}）` : ""}`, bootstrapAdmins(c.env)).catch(() => {}),
+      notifyAdmins(
+        c.env,
+        (t) =>
+          country
+            ? t("未登録のアカウント（{0}）がログインしようとしました。IP: {1}（{2}）", email, ip, country)
+            : t("未登録のアカウント（{0}）がログインしようとしました。IP: {1}", email, ip),
+        bootstrapAdmins(c.env),
+      ).catch(() => {}),
     );
   }
 }
@@ -212,7 +228,8 @@ authRoutes.get("/config", (c) => {
 
 // ---- Google OAuth (Authorization Code + PKCE) ----
 authRoutes.get("/google", async (c) => {
-  if (!c.env.GOOGLE_CLIENT_ID) return c.text("Google ログインが設定されていません（GOOGLE_CLIENT_ID）", 500);
+  const t = c.get("t");
+  if (!c.env.GOOGLE_CLIENT_ID) return c.text(t("Google ログインが設定されていません（GOOGLE_CLIENT_ID）"), 500);
   const state = randomToken(16);
   const verifier = randomToken(32);
   const challenge = base64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));

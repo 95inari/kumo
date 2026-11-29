@@ -6,6 +6,7 @@ import { TAG_COLORS } from "../../components/ui";
 import { CompactValue, InlineTitle } from "../Card";
 import { optionById } from "../compute";
 import { useDb } from "../useDatabase";
+import { t } from "../../lib/i18n";
 
 export const NODE_WIDTH = 224;
 /** 自動レイアウトで使う1枚分の高さ（タイトル2行 + プロパティの行数） */
@@ -58,7 +59,7 @@ export const FlowNode = memo(function FlowNode({
   const c = opt ? (TAG_COLORS[opt.color] ?? TAG_COLORS.default) : undefined;
   const strong = opt ? (STRONG[opt.color] ?? STRONG.default) : undefined;
   const values = props.filter((p) => !db.compute.isEmpty(row, p));
-  const title = row.title || "無題";
+  const title = row.title || t("無題");
   const id = row.id;
   const ref = useCallback((el: HTMLDivElement | null) => register(id, el), [register, id]);
   return (
@@ -67,7 +68,7 @@ export const FlowNode = memo(function FlowNode({
       data-flow-node={row.id}
       role="button"
       tabIndex={0}
-      aria-label={`${title}${opt ? `（${opt.name}）` : ""}`}
+      aria-label={opt ? t("{0}（{1}）", title, opt.name) : title}
       onKeyDown={(e) => onKeyDown(e, row.id)}
       className={clsx(
         "group/node absolute rounded-lg border border-c text-sm select-none outline-none",
@@ -109,7 +110,7 @@ export const FlowNode = memo(function FlowNode({
       {canEdit && canConnect && (
         <span
           data-flow-handle={row.id}
-          title="ドラッグして次のシーンへつなぐ"
+          title={t("ドラッグして次のシーンへつなぐ")}
           className="absolute -right-[8px] top-1/2 -translate-y-1/2 h-4 w-4 rounded-full border-2 border-[var(--accent)] bg-[var(--bg)] cursor-crosshair opacity-0 group-hover/node:opacity-100 group-focus-visible/node:opacity-100 hover:scale-125 transition-transform"
         />
       )}

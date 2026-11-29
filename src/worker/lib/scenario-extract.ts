@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import type { Translate } from "../i18n";
 
 /**
  * 台本（シナリオ）の書き出し用ユーティリティ。
@@ -254,28 +255,29 @@ export function toExportRows(scenes: SceneScript[], f: FilterOptions = {}, title
   return out;
 }
 
-const COLUMNS: { key: keyof ExportRow; ja: string; en: string }[] = [
-  { key: "sceneId", ja: "シーンID", en: "sceneId" },
-  { key: "scene", ja: "シーン", en: "scene" },
-  { key: "index", ja: "番号", en: "index" },
-  { key: "type", ja: "種類", en: "type" },
-  { key: "speaker", ja: "話者", en: "speaker" },
-  { key: "expression", ja: "表情・演出", en: "expression" },
-  { key: "text", ja: "テキスト", en: "text" },
-  { key: "targetPageId", ja: "分岐先ID", en: "targetPageId" },
-  { key: "targetTitle", ja: "分岐先", en: "targetTitle" },
-  { key: "condition", ja: "条件", en: "condition" },
-  { key: "characterId", ja: "キャラクターID", en: "characterId" },
-  { key: "lineId", ja: "行ID", en: "lineId" },
+/** 列（label: 見出し（書き出す人の言語）, en: 機械向けの英語のキー） */
+const columns = (t: Translate): { key: keyof ExportRow; label: string; en: string }[] => [
+  { key: "sceneId", label: t("シーンID"), en: "sceneId" },
+  { key: "scene", label: t("シーン"), en: "scene" },
+  { key: "index", label: t("番号"), en: "index" },
+  { key: "type", label: t("種類"), en: "type" },
+  { key: "speaker", label: t("話者"), en: "speaker" },
+  { key: "expression", label: t("表情・演出"), en: "expression" },
+  { key: "text", label: t("テキスト"), en: "text" },
+  { key: "targetPageId", label: t("分岐先ID"), en: "targetPageId" },
+  { key: "targetTitle", label: t("分岐先"), en: "targetTitle" },
+  { key: "condition", label: t("条件"), en: "condition" },
+  { key: "characterId", label: t("キャラクターID"), en: "characterId" },
+  { key: "lineId", label: t("行ID"), en: "lineId" },
 ];
 
-export const TYPE_LABELS: Record<ScriptLineType, string> = {
-  dialogue: "セリフ",
-  direction: "ト書き",
-  choice: "選択肢",
-  text: "本文",
-  heading: "見出し",
-};
+export const typeLabels = (t: Translate): Record<ScriptLineType, string> => ({
+  dialogue: t("セリフ"),
+  direction: t("ト書き"),
+  choice: t("選択肢"),
+  text: t("本文"),
+  heading: t("見出し"),
+});
 
 /**
  * CSV/TSV の1フィールド。
@@ -292,6 +294,7 @@ export function delimitedField(value: string | number, delimiter: string, saniti
 
 export interface DelimitedOptions {
   delimiter: "," | "\t";
+  /** "ja": 見出しと種類を書き出す人の言語で（t の言語）, "en": 機械向けの英語のキー・値のまま */
   header?: "ja" | "en";
   /** 先頭に UTF-8 BOM（Excel で文字化けしないように） */
   bom?: boolean;
@@ -299,15 +302,17 @@ export interface DelimitedOptions {
 }
 
 /** Excel / Google スプレッドシートで開ける CSV・TSV（CRLF 区切り） */
-export function toDelimited(rows: ExportRow[], o: DelimitedOptions): string {
+export function toDelimited(t: Translate, rows: ExportRow[], o: DelimitedOptions): string {
   const header = o.header ?? "ja";
   const sanitize = o.sanitize ?? true;
-  const lines = [COLUMNS.map((c) => delimitedField(header === "en" ? c.en : c.ja, o.delimiter, false)).join(o.delimiter)];
+  const cols = columns(t);
+  const labels = typeLabels(t);
+  const lines = [cols.map((c) => delimitedField(header === "en" ? c.en : c.label, o.delimiter, false)).join(o.delimiter)];
   for (const r of rows) {
     lines.push(
-      COLUMNS.map((c) => {
+      cols.map((c) => {
         const v = r[c.key];
-        if (c.key === "type" && header === "ja") return delimitedField(TYPE_LABELS[r.type] ?? r.type, o.delimiter, false);
+        if (c.key === "type" && header === "ja") return delimitedField(labels[r.type] ?? r.type, o.delimiter, false);
         return delimitedField(v, o.delimiter, sanitize);
       }).join(o.delimiter),
     );

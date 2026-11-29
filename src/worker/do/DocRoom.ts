@@ -9,6 +9,7 @@ import { newId, now } from "../lib/util";
 import { ftsUpsert } from "../lib/fts";
 import { notify } from "../hub";
 import { accessMessage, canWrite, connStateFrom, isRecheckRequest, recheckConnection, type ConnState } from "../lib/room";
+import { requestLocale, translator } from "../i18n";
 
 const SNAPSHOT_INTERVAL = 10 * 60 * 1000;
 const MAX_SNAPSHOTS = 200;
@@ -211,7 +212,7 @@ export class DocRoom extends YServer {
     const t = Date.now();
     if (t - (this.rechecked.get(conn) ?? 0) < 1000) return;
     this.rechecked.set(conn, t);
-    void this.recheck(conn, new Map(), true).catch((e) => console.error("権限を確かめられませんでした", e));
+    void this.recheck(conn, new Map(), true).catch((e) => console.error("Failed to recheck access", e));
   }
 
   private async scheduleRevalidate() {
@@ -299,8 +300,9 @@ export class DocRoom extends YServer {
       const row = this.store.exec("SELECT * FROM snapshots WHERE id = ?", id).toArray()[0];
       if (!row) return Response.json({ error: "not found" }, { status: 404 });
       if (m[2] && req.method === "POST") {
-        // 復元前の状態も残しておく
-        this.insertSnapshot(Y.encodeStateAsUpdate(this.document), "復元前の自動保存", actor ? [actor.id] : []);
+        // 復元前の状態も残しておく（名前は戻した人の言語で。言語は Worker が中継のヘッダーで渡す）
+        const t = translator(requestLocale(req));
+        this.insertSnapshot(Y.encodeStateAsUpdate(this.document), t("復元前の自動保存"), actor ? [actor.id] : []);
         restoreFragment(this.document, new Uint8Array(row.state as ArrayBuffer));
         this.insertSnapshot(Y.encodeStateAsUpdate(this.document), null, actor ? [actor.id] : [], id);
         this.lastEditor = actor?.id ?? this.lastEditor;

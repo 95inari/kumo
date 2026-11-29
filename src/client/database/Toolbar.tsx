@@ -7,6 +7,7 @@ import { VIEW_TYPES, ViewIcon, viewMeta } from "./meta";
 import { FilterPanel, GroupPanel, LayoutPanel, PropertiesPanel, SortPanel } from "./Panels";
 import { operatorLabel, filterKind, needsValue, ME } from "./filters";
 import { useDb } from "./useDatabase";
+import { t } from "../lib/i18n";
 
 export type PanelName = "filter" | "sort" | "properties" | "settings" | "group";
 
@@ -73,19 +74,19 @@ function ViewMenu({ view, onClose, onActivate }: { view: DbView; onClose: () => 
           }}
         />
       </div>
-      <div className="px-2 pt-1 pb-0.5 text-[11px] text-faint">種類</div>
-      {VIEW_TYPES.map((t) => (
+      <div className="px-2 pt-1 pb-0.5 text-[11px] text-faint">{t("種類")}</div>
+      {VIEW_TYPES.map((vt) => (
         <button
           type="button"
-          key={t.type}
-          className={clsx("menu-item py-1", view.type === t.type && "text-[var(--accent)]")}
+          key={vt.type}
+          className={clsx("menu-item py-1", view.type === vt.type && "text-[var(--accent)]")}
           onClick={() => {
-            if (t.type !== view.type) void db.actions.updateView(view.id, { type: t.type });
+            if (vt.type !== view.type) void db.actions.updateView(view.id, { type: vt.type });
             onClose();
           }}
         >
-          <t.icon size={14} strokeWidth={1.8} />
-          {t.label}
+          <vt.icon size={14} strokeWidth={1.8} />
+          {vt.label}
         </button>
       ))}
       <div className="my-1 border-t border-c" />
@@ -98,20 +99,20 @@ function ViewMenu({ view, onClose, onActivate }: { view: DbView; onClose: () => 
           if (v) onActivate(v.id);
         }}
       >
-        <Copy size={14} className="text-soft" /> 複製
+        <Copy size={14} className="text-soft" /> {t("複製")}
       </button>
       <button
         type="button"
         className={clsx("menu-item text-red-600 dark:text-red-400", !canDelete && "opacity-40 pointer-events-none")}
         onClick={() => {
-          if (!confirm(`ビュー「${view.name}」を削除しますか？`)) return;
+          if (!confirm(t("ビュー「{0}」を削除しますか？", view.name))) return;
           onClose();
           const other = db.data.views.find((v) => v.id !== view.id);
           if (other) onActivate(other.id);
           void db.actions.deleteView(view.id);
         }}
       >
-        <Trash size={14} /> 削除
+        <Trash size={14} /> {t("削除")}
       </button>
     </div>
   );
@@ -130,15 +131,15 @@ function AddViewMenu({ onCreated }: { onCreated: (id: string) => void }) {
   return (
     <div className={clsx("w-[280px] p-1 text-sm", busy && "opacity-60 pointer-events-none")}>
       <div className="p-1">
-        <input className="input py-1 text-[13px]" placeholder="ビュー名（省略可）" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        <input className="input py-1 text-[13px]" placeholder={t("ビュー名（省略可）")} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
       </div>
-      <div className="px-2 pt-1 pb-0.5 text-[11px] text-faint">ビューを追加</div>
-      {VIEW_TYPES.map((t) => (
-        <button type="button" key={t.type} className="menu-item py-1.5" onClick={() => void create(t.type)}>
-          <t.icon size={16} className="text-soft shrink-0" strokeWidth={1.7} />
+      <div className="px-2 pt-1 pb-0.5 text-[11px] text-faint">{t("ビューを追加")}</div>
+      {VIEW_TYPES.map((vt) => (
+        <button type="button" key={vt.type} className="menu-item py-1.5" onClick={() => void create(vt.type)}>
+          <vt.icon size={16} className="text-soft shrink-0" strokeWidth={1.7} />
           <span className="flex-1">
-            <span className="block">{t.label}</span>
-            <span className="block text-[11px] text-faint">{t.description}</span>
+            <span className="block">{vt.label}</span>
+            <span className="block text-[11px] text-faint">{vt.description}</span>
           </span>
         </button>
       ))}
@@ -247,27 +248,27 @@ export function Toolbar({
           );
         })}
         {db.canEdit && (
-          <button type="button" className="inline-flex items-center justify-center h-7 w-7 rounded-md text-faint hover-bg shrink-0" title="ビューを追加" onClick={(e) => setAddAnchor(e.currentTarget)}>
+          <button type="button" className="inline-flex items-center justify-center h-7 w-7 rounded-md text-faint hover-bg shrink-0" title={t("ビューを追加")} onClick={(e) => setAddAnchor(e.currentTarget)}>
             <Plus size={15} />
           </button>
         )}
       </div>
 
       <div className="flex items-center gap-0.5 shrink-0">
-        <IconBtn label="フィルター" btnRef={refs.filter} active={nFilters > 0} onClick={() => toggle("filter")}>
+        <IconBtn label={t("フィルター")} btnRef={refs.filter} active={nFilters > 0} onClick={() => toggle("filter")}>
           <Funnel size={15} />
           {nFilters > 0 && <span className="text-[11px]">{nFilters}</span>}
         </IconBtn>
-        <IconBtn label="並べ替え" btnRef={refs.sort} active={nSorts > 0} onClick={() => toggle("sort")}>
+        <IconBtn label={t("並べ替え")} btnRef={refs.sort} active={nSorts > 0} onClick={() => toggle("sort")}>
           <ArrowUpDown size={15} />
           {nSorts > 0 && <span className="text-[11px]">{nSorts}</span>}
         </IconBtn>
         {view.type === "board" && (
-          <IconBtn label="グループ" btnRef={refs.group} onClick={() => toggle("group")}>
+          <IconBtn label={t("グループ")} btnRef={refs.group} onClick={() => toggle("group")}>
             <Group size={15} />
           </IconBtn>
         )}
-        <IconBtn label="プロパティ" btnRef={refs.properties} onClick={() => toggle("properties")}>
+        <IconBtn label={t("プロパティ")} btnRef={refs.properties} onClick={() => toggle("properties")}>
           <Eye size={15} />
         </IconBtn>
         <div className={clsx("flex items-center transition-all", searchOpen ? "w-[150px] sm:w-[180px]" : "w-7")}>
@@ -277,7 +278,7 @@ export function Toolbar({
               <input
                 ref={searchRef}
                 value={search}
-                placeholder="検索…"
+                placeholder={t("検索…")}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") {
@@ -292,7 +293,7 @@ export function Toolbar({
                 <button
                   type="button"
                   className="text-faint hover:text-[var(--fg)]"
-                  aria-label="検索をクリア"
+                  aria-label={t("検索をクリア")}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setSearch("");
@@ -304,18 +305,18 @@ export function Toolbar({
               )}
             </div>
           ) : (
-            <IconBtn label="検索" onClick={() => setSearchOpen(true)}>
+            <IconBtn label={t("検索")} onClick={() => setSearchOpen(true)}>
               <Search size={15} />
             </IconBtn>
           )}
         </div>
-        <IconBtn label="レイアウト" btnRef={refs.settings} onClick={() => toggle("settings")}>
+        <IconBtn label={t("レイアウト")} btnRef={refs.settings} onClick={() => toggle("settings")}>
           <Settings2 size={15} />
         </IconBtn>
         {db.canEdit && (
           <button type="button" className="btn btn-primary h-7 px-2.5 py-0 text-[13px] ml-1" onClick={onNew}>
             <Plus size={14} className="sm:hidden" />
-            <span className="hidden sm:inline">新規</span>
+            <span className="hidden sm:inline">{t("新規")}</span>
           </button>
         )}
       </div>
@@ -355,7 +356,7 @@ export function ActiveChips({ view, setPanel }: { view: DbView; setPanel: (p: Pa
     if (v == null || v === "") return "";
     if (!p) return String(v);
     if (p.type === "select" || p.type === "status" || p.type === "multi_select") return p.config.options?.find((o) => o.id === v)?.name ?? "";
-    if (p.type === "person" || p.type === "created_by" || p.type === "last_edited_by") return v === ME ? "自分" : (db.compute.users(String(v))?.name ?? "");
+    if (p.type === "person" || p.type === "created_by" || p.type === "last_edited_by") return v === ME ? t("自分") : (db.compute.users(String(v))?.name ?? "");
     if (p.type === "relation") return db.compute.related(p.config.relationDatabaseId)?.rowById.get(String(v))?.title ?? "";
     return String(v);
   };
@@ -365,7 +366,7 @@ export function ActiveChips({ view, setPanel }: { view: DbView; setPanel: (p: Pa
         <button type="button" onClick={() => setPanel("sort")} className="inline-flex items-center gap-1 h-6 rounded-full border border-c px-2 text-[12px] text-[var(--accent)] hover-bg">
           {sorts[0].direction === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />}
           <span className="max-w-[140px] truncate">
-            {sorts.length === 1 ? db.compute.propById.get(sorts[0].propertyId)?.name : `${sorts.length}件の並べ替え`}
+            {sorts.length === 1 ? db.compute.propById.get(sorts[0].propertyId)?.name : t("{0}件の並べ替え", sorts.length)}
           </span>
           <ChevronDown size={11} />
         </button>
@@ -394,7 +395,7 @@ export function ActiveChips({ view, setPanel }: { view: DbView; setPanel: (p: Pa
           </button>
         );
       })}
-      {filters.length > 1 && <span className="text-[11px] text-faint">{(view.config.filterMode ?? "and") === "and" ? "すべて一致" : "いずれか一致"}</span>}
+      {filters.length > 1 && <span className="text-[11px] text-faint">{(view.config.filterMode ?? "and") === "and" ? t("すべて一致") : t("いずれか一致")}</span>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronsRight, ChevronUp, Link2, Maximize2 } from "lucide-react";
 import { atLeast } from "../../shared/types";
 import { Api, type ApiError } from "../lib/api";
+import { t } from "../lib/i18n";
 import { PageHeader } from "../pages/PageHeader";
 import { RowProperties } from "../database/RowProperties";
 import { DocEditor } from "../editor/DocEditor";
@@ -92,23 +93,23 @@ export function RowPeek() {
       ref={panelRef}
       className="kumo-peek fixed top-0 right-0 bottom-0 z-40 flex flex-col bg-[var(--bg)] border-l border-c shadow-[-8px_0_24px_rgba(0,0,0,0.08)] dark:shadow-[-8px_0_24px_rgba(0,0,0,0.4)]"
       style={{ width: mobile ? "100vw" : width }}
-      aria-label="行のプレビュー"
+      aria-label={t("行のプレビュー")}
     >
-      {!mobile && <div className="absolute left-0 top-0 bottom-0 w-1.5 -ml-0.5 cursor-col-resize hover:bg-[var(--accent)]/30 z-10" onPointerDown={onResizeStart} title="ドラッグで幅を変更" />}
+      {!mobile && <div className="absolute left-0 top-0 bottom-0 w-1.5 -ml-0.5 cursor-col-resize hover:bg-[var(--accent)]/30 z-10" onPointerDown={onResizeStart} title={t("ドラッグで幅を変更")} />}
       <div className="h-11 shrink-0 flex items-center gap-0.5 px-2 border-b border-c">
-        <button className="btn btn-ghost p-1.5" title="閉じる（Esc）" aria-label="閉じる" onClick={() => closePeek(navigate)}>
+        <button className="btn btn-ghost p-1.5" title={t("閉じる（Esc）")} aria-label={t("閉じる")} onClick={() => closePeek(navigate)}>
           <ChevronsRight size={17} />
         </button>
-        <button className="btn btn-ghost p-1.5" title="全画面で開く" aria-label="全画面で開く" onClick={() => navigate(`/p/${id}`)}>
+        <button className="btn btn-ghost p-1.5" title={t("全画面で開く")} aria-label={t("全画面で開く")} onClick={() => navigate(`/p/${id}`)}>
           <Maximize2 size={15} />
         </button>
         <button
           className="btn btn-ghost p-1.5"
-          title="リンクをコピー"
-          aria-label="リンクをコピー"
+          title={t("リンクをコピー")}
+          aria-label={t("リンクをコピー")}
           onClick={() => {
             void navigator.clipboard.writeText(`${window.location.origin}/p/${id}`);
-            toast("リンクをコピーしました");
+            toast(t("リンクをコピーしました"));
           }}
         >
           <Link2 size={15} />
@@ -119,10 +120,10 @@ export function RowPeek() {
             <span className="text-[11px] text-faint tabular-nums mr-1">
               {nb.index + 1} / {nb.total}
             </span>
-            <button className="btn btn-ghost p-1.5" title="前の行" aria-label="前の行" disabled={!nb.prev} onClick={() => nb.prev && openPeek(navigate, nb.prev)}>
+            <button className="btn btn-ghost p-1.5" title={t("前の行")} aria-label={t("前の行")} disabled={!nb.prev} onClick={() => nb.prev && openPeek(navigate, nb.prev)}>
               <ChevronUp size={16} />
             </button>
-            <button className="btn btn-ghost p-1.5" title="次の行" aria-label="次の行" disabled={!nb.next} onClick={() => nb.next && openPeek(navigate, nb.next)}>
+            <button className="btn btn-ghost p-1.5" title={t("次の行")} aria-label={t("次の行")} disabled={!nb.next} onClick={() => nb.next && openPeek(navigate, nb.next)}>
               <ChevronDown size={16} />
             </button>
           </>
@@ -134,7 +135,7 @@ export function RowPeek() {
             <Spinner />
           </div>
         ) : !page ? (
-          <div className="py-16 text-center text-sm text-soft">{status === 403 ? "このページへのアクセス権がありません" : "ページが見つかりません"}</div>
+          <div className="py-16 text-center text-sm text-soft">{status === 403 ? t("このページへのアクセス権がありません") : t("ページが見つかりません")}</div>
         ) : (
           <div className="pb-[30vh]">
             <PageHeader key={page.id} page={page} canEdit={canEdit} compact />
@@ -150,7 +151,7 @@ export function RowPeek() {
                 </div>
               ) : (
                 <button className="btn mt-4" onClick={() => navigate(`/p/${page.id}`)}>
-                  <Maximize2 size={14} /> 全画面で開く
+                  <Maximize2 size={14} /> {t("全画面で開く")}
                 </button>
               )}
             </div>

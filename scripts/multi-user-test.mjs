@@ -6,6 +6,8 @@ import YProvider from "y-partyserver/provider";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:5173";
 const ADMIN = process.env.ADMIN_EMAIL ?? "admin@example.com";
+// テストは日本語の文言（テンプレートの名前など）で確かめるので、サーバーには日本語の画面として頼む（LOCALE で変更可）
+const LOCALE = process.env.LOCALE ?? "ja";
 const run = Date.now().toString(36);
 const BOB = `bob-${run}@example.com`;
 const CAROL = `carol-${run}@example.com`;
@@ -47,7 +49,7 @@ class Client {
   async req(path, { method = "GET", json, raw } = {}) {
     const res = await fetch(BASE + path, {
       method,
-      headers: { cookie: this.cookie, ...(this.ip ? { "cf-connecting-ip": this.ip } : {}), ...(json !== undefined ? { "content-type": "application/json" } : {}) },
+      headers: { cookie: this.cookie, "x-kumo-locale": LOCALE, ...(this.ip ? { "cf-connecting-ip": this.ip } : {}), ...(json !== undefined ? { "content-type": "application/json" } : {}) },
       body: json !== undefined ? JSON.stringify(json) : raw,
       redirect: "manual",
     });

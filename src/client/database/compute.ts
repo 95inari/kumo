@@ -1,4 +1,5 @@
 import type { DbProperty, DbRow, PropertyConfig, SelectOption } from "../../shared/types";
+import { formatNumber as formatLocaleNumber, t } from "../lib/i18n";
 import { evaluate, formatDateValue, formatNumberPlain, FormulaError, isDate, isEmptyValue, parseDateString, valueToString, type FValue, type FormulaResult } from "./formula";
 
 // ---------- 値の型 ----------
@@ -65,13 +66,13 @@ export function formatTimestamp(ms: number): string {
 
 /** 相対日付（フィルター用） */
 export const RELATIVE_DATES: { value: string; label: string }[] = [
-  { value: "today", label: "今日" },
-  { value: "tomorrow", label: "明日" },
-  { value: "yesterday", label: "昨日" },
-  { value: "one_week_ago", label: "1週間前" },
-  { value: "one_week_from_now", label: "1週間後" },
-  { value: "one_month_ago", label: "1ヶ月前" },
-  { value: "one_month_from_now", label: "1ヶ月後" },
+  { value: "today", label: t("今日") },
+  { value: "tomorrow", label: t("明日") },
+  { value: "yesterday", label: t("昨日") },
+  { value: "one_week_ago", label: t("1週間前") },
+  { value: "one_week_from_now", label: t("1週間後") },
+  { value: "one_month_ago", label: t("1ヶ月前") },
+  { value: "one_month_from_now", label: t("1ヶ月後") },
 ];
 export function resolveDateFilterValue(v: unknown): Date | null {
   if (typeof v !== "string" || !v) return null;
@@ -102,13 +103,13 @@ export function formatNumber(n: number, fmt?: PropertyConfig["numberFormat"]): s
   if (!Number.isFinite(n)) return formatNumberPlain(n);
   switch (fmt) {
     case "comma":
-      return n.toLocaleString("ja-JP", { maximumFractionDigits: 10 });
+      return formatLocaleNumber(n, { maximumFractionDigits: 10 });
     case "percent":
-      return `${(Math.round(n * 100 * 1e8) / 1e8).toLocaleString("ja-JP", { maximumFractionDigits: 8 })}%`;
+      return `${formatLocaleNumber(Math.round(n * 100 * 1e8) / 1e8, { maximumFractionDigits: 8 })}%`;
     case "yen":
-      return `${n < 0 ? "-" : ""}¥${Math.abs(n).toLocaleString("ja-JP", { maximumFractionDigits: 2 })}`;
+      return `${n < 0 ? "-" : ""}¥${formatLocaleNumber(Math.abs(n), { maximumFractionDigits: 2 })}`;
     case "dollar":
-      return `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      return `${n < 0 ? "-" : ""}$${formatLocaleNumber(Math.abs(n), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     default:
       return formatNumberPlain(n);
   }
@@ -173,7 +174,7 @@ export class DbCompute {
 
   userName(id: string | null | undefined): string {
     if (!id) return "";
-    return this.users(id)?.name ?? "不明なユーザー";
+    return this.users(id)?.name ?? t("不明なユーザー");
   }
 
   /** 数式・検索・並べ替えで使う共通の値 */
@@ -224,7 +225,7 @@ export class DbCompute {
         const rel = this.related(prop.config.relationDatabaseId);
         return asIds(raw).map((id) => {
           const r = rel?.rowById.get(id);
-          return r ? r.title || "無題" : "";
+          return r ? r.title || t("無題") : "";
         });
       }
       case "char_count":
@@ -239,7 +240,7 @@ export class DbCompute {
         return this.userName(row.updatedBy);
       case "formula": {
         const r = this.formula(row, prop);
-        if (!r.ok) throw new FormulaError(`「${prop.name}」: ${r.error}`);
+        if (!r.ok) throw new FormulaError(t("「{0}」: {1}", prop.name, r.error));
         return r.value;
       }
       case "rollup":
@@ -252,18 +253,18 @@ export class DbCompute {
     const key = `${row.id}\u0000${prop.id}`;
     const hit = this.fmemo.get(key);
     if (hit) return hit;
-    if (this.evaluating.has(key)) return { ok: false, error: "循環参照しています" };
+    if (this.evaluating.has(key)) return { ok: false, error: t("循環参照しています") };
     this.evaluating.add(key);
     let res: FormulaResult;
     try {
       res = evaluate(prop.config.expression ?? "", {
         prop: (name) => {
           const p = this.propByName.get(name);
-          if (!p) throw new FormulaError(`プロパティ「${name}」が見つかりません`);
-          if (p.id === prop.id) throw new FormulaError("自分自身は参照できません");
+          if (!p) throw new FormulaError(t("プロパティ「{0}」が見つかりません", name));
+          if (p.id === prop.id) throw new FormulaError(t("自分自身は参照できません"));
           if (p.type === "formula") {
             const k = `${row.id}\u0000${p.id}`;
-            if (this.evaluating.has(k)) throw new FormulaError("循環参照しています");
+            if (this.evaluating.has(k)) throw new FormulaError(t("循環参照しています"));
           }
           return this.fvalueStrict(row, p);
         },
@@ -281,8 +282,8 @@ export class DbCompute {
     return evaluate(expression, {
       prop: (name) => {
         const p = this.propByName.get(name);
-        if (!p) throw new FormulaError(`プロパティ「${name}」が見つかりません`);
-        if (p.id === selfId) throw new FormulaError("自分自身は参照できません");
+        if (!p) throw new FormulaError(t("プロパティ「{0}」が見つかりません", name));
+        if (p.id === selfId) throw new FormulaError(t("自分自身は参照できません"));
         return this.fvalueStrict(row, p);
       },
     });
@@ -293,7 +294,7 @@ export class DbCompute {
     const hit = this.rmemo.get(key);
     if (hit) return hit;
     const ek = `rollup\u0000${key}`;
-    if (this.evaluating.has(ek)) return { kind: "error", error: "循環参照しています" };
+    if (this.evaluating.has(ek)) return { kind: "error", error: t("循環参照しています") };
     this.evaluating.add(ek);
     let res: RollupResult;
     try {
@@ -308,13 +309,13 @@ export class DbCompute {
   private computeRollup(row: DbRow, prop: DbProperty): RollupResult {
     const c = prop.config;
     const relProp = c.rollupRelationPropertyId ? this.propById.get(c.rollupRelationPropertyId) : undefined;
-    if (!relProp || relProp.type !== "relation") return { kind: "error", error: "リレーションを設定してください" };
-    if (!relProp.config.relationDatabaseId) return { kind: "error", error: "リレーション先が未設定です" };
+    if (!relProp || relProp.type !== "relation") return { kind: "error", error: t("リレーションを設定してください") };
+    if (!relProp.config.relationDatabaseId) return { kind: "error", error: t("リレーション先が未設定です") };
     const rel = this.related(relProp.config.relationDatabaseId);
     if (!rel) return { kind: "loading" };
     const target = c.rollupTargetPropertyId ? rel.propById.get(c.rollupTargetPropertyId) : rel.titleProp;
-    if (!target) return { kind: "error", error: "対象プロパティを設定してください" };
-    if (target.type === "rollup" && rel === this && target.id === prop.id) return { kind: "error", error: "循環参照しています" };
+    if (!target) return { kind: "error", error: t("対象プロパティを設定してください") };
+    if (target.type === "rollup" && rel === this && target.id === prop.id) return { kind: "error", error: t("循環参照しています") };
     const items = asIds(row.properties[relProp.id])
       .map((id) => rel.rowById.get(id))
       .filter((r): r is DbRow => !!r);
@@ -366,7 +367,7 @@ export class DbCompute {
       case "percent_checked":
         return pct(values.filter((v) => v === true).length);
     }
-    return { kind: "error", error: "不明な計算方法です" };
+    return { kind: "error", error: t("不明な計算方法です") };
   }
 
   rollupValue(r: RollupResult): FValue {

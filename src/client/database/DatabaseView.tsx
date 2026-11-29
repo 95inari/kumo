@@ -18,6 +18,7 @@ import { TimelineView } from "./TimelineView";
 import { FlowView } from "./FlowView";
 import { DbContext, DbUiContext, useDb, useDbModel, type DbUi, type DbModel } from "./useDatabase";
 import { setPeekOrder } from "./peek";
+import { t } from "../lib/i18n";
 
 const viewKey = (dbId: string) => `kumo-db-view:${dbId}`;
 
@@ -121,7 +122,7 @@ export function DatabaseView({ databaseId, embedded = false, readOnly, publicTok
   if (query.isLoading || (!model && !query.isError)) {
     return (
       <div className={clsx("flex items-center gap-2 text-sm text-faint", embedded ? "py-6 justify-center" : "py-10")}>
-        <Spinner /> 読み込み中…
+        <Spinner /> {t("読み込み中…")}
       </div>
     );
   }
@@ -130,7 +131,7 @@ export function DatabaseView({ databaseId, embedded = false, readOnly, publicTok
     return (
       <div className={clsx("flex items-center gap-2 text-sm text-soft rounded-lg border border-c px-4", embedded ? "py-4 my-1" : "py-6 mt-2")}>
         <Lock size={15} className="text-faint" />
-        {status === 403 ? "このデータベースを表示する権限がありません" : status === 404 ? "データベースが見つかりません（削除された可能性があります）" : "データベースを読み込めませんでした"}
+        {status === 403 ? t("このデータベースを表示する権限がありません") : status === 404 ? t("データベースが見つかりません（削除された可能性があります）") : t("データベースを読み込めませんでした")}
       </div>
     );
   }
@@ -147,16 +148,16 @@ export function DatabaseView({ databaseId, embedded = false, readOnly, publicTok
                 <>
                   <Link to={`/p/${db.id}`} className="inline-flex items-center gap-1.5 min-w-0 rounded px-1 -ml-1 hover-bg">
                     <span className="text-[18px] leading-none">{db.icon ?? "🗂️"}</span>
-                    <span className={clsx("text-[18px] font-semibold truncate", !db.title && "text-faint")}>{db.title || "無題"}</span>
+                    <span className={clsx("text-[18px] font-semibold truncate", !db.title && "text-faint")}>{db.title || t("無題")}</span>
                   </Link>
-                  <Link to={`/p/${db.id}`} className="btn btn-ghost p-1 text-faint" title="全画面で開く" aria-label="全画面で開く">
+                  <Link to={`/p/${db.id}`} className="btn btn-ghost p-1 text-faint" title={t("全画面で開く")} aria-label={t("全画面で開く")}>
                     <Maximize2 size={14} />
                   </Link>
                 </>
               ) : (
                 <span className="inline-flex items-center gap-1.5 min-w-0">
                   <span className="text-[18px] leading-none">{db.icon ?? "🗂️"}</span>
-                  <span className="text-[18px] font-semibold truncate">{db.title || "無題"}</span>
+                  <span className="text-[18px] font-semibold truncate">{db.title || t("無題")}</span>
                 </span>
               )}
             </div>
@@ -166,7 +167,7 @@ export function DatabaseView({ databaseId, embedded = false, readOnly, publicTok
               <Toolbar view={view} onActivate={activate} search={search} setSearch={setSearch} panel={panel} setPanel={setPanel} onNew={onNewRow} />
               <ActiveChips view={view} setPanel={setPanel} />
               <div className="min-w-0">{body}</div>
-              {search.trim() && rows.length === 0 && <div className="py-4 text-center text-sm text-faint">「{search.trim()}」に一致するページはありません</div>}
+              {search.trim() && rows.length === 0 && <div className="py-4 text-center text-sm text-faint">{t("「{0}」に一致するページはありません", search.trim())}</div>}
             </>
           ) : (
             <NoViews />
@@ -181,10 +182,10 @@ function NoViews() {
   const db = useDb();
   return (
     <div className="py-6 text-sm text-faint flex items-center gap-3">
-      ビューがありません
+      {t("ビューがありません")}
       {db.canEdit && (
         <button type="button" className="btn text-[13px]" onClick={() => void db.actions.createView({ type: "table" })}>
-          テーブルビューを作成
+          {t("テーブルビューを作成")}
         </button>
       )}
     </div>

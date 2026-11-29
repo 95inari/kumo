@@ -4,11 +4,11 @@ import { CalendarOff, ChevronLeft, ChevronRight, FileText, Plus } from "lucide-r
 import type { DbProperty, DbRow, DbView } from "../../shared/types";
 import { Popover } from "../components/ui";
 import { asDate, hasTime, parseDateStr, startOfDay, toISODate, type DateValue } from "./compute";
-import { formatDateValue } from "./formula";
 import { InlineTitle } from "./Card";
 import { monthGrid, WEEKDAYS } from "./MiniCalendar";
 import { readLocal, useIsNarrow, writeLocal } from "./hooks";
 import { useDb, useDbUi } from "./useDatabase";
+import { formatDate, t } from "../lib/i18n";
 
 const DAY = 86400e3;
 const MAX_CHIPS = 3;
@@ -49,10 +49,14 @@ const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), 
 /** "2026年11月1日〜7日" / "2026年10月26日〜11月1日" / "2026年12月27日〜2027年1月2日" */
 function weekLabel(start: Date): string {
   const end = addDays(start, 6);
-  const head = `${start.getFullYear()}年${start.getMonth() + 1}月${start.getDate()}日`;
-  if (end.getFullYear() !== start.getFullYear()) return `${head}〜${end.getFullYear()}年${end.getMonth() + 1}月${end.getDate()}日`;
-  if (end.getMonth() !== start.getMonth()) return `${head}〜${end.getMonth() + 1}月${end.getDate()}日`;
-  return `${head}〜${end.getDate()}日`;
+  const head = formatDate(start, { year: "numeric", month: "short", day: "numeric" });
+  const tail =
+    end.getFullYear() !== start.getFullYear()
+      ? formatDate(end, { year: "numeric", month: "short", day: "numeric" })
+      : end.getMonth() !== start.getMonth()
+        ? formatDate(end, { month: "short", day: "numeric" })
+        : formatDate(end, { day: "numeric" });
+  return t("{0}〜{1}", head, tail);
 }
 
 export function CalendarView({ view, rows }: { view: DbView; rows: DbRow[] }) {
@@ -126,17 +130,17 @@ export function CalendarView({ view, rows }: { view: DbView; rows: DbRow[] }) {
     return (
       <div className="py-10 text-center text-sm text-soft space-y-3">
         <CalendarOff size={28} className="mx-auto text-faint" strokeWidth={1.5} />
-        <div>カレンダーに表示する日付プロパティがありません</div>
+        <div>{t("カレンダーに表示する日付プロパティがありません")}</div>
         {db.canEdit && (
           <button
             type="button"
             className="btn btn-primary text-[13px]"
             onClick={async () => {
-              const p = await db.actions.createProperty({ name: "日付", type: "date" });
+              const p = await db.actions.createProperty({ name: t("日付"), type: "date" });
               if (p) void db.actions.updateView(view.id, { config: { calendarBy: p.id } });
             }}
           >
-            日付プロパティを作成
+            {t("日付プロパティを作成")}
           </button>
         )}
       </div>
@@ -190,7 +194,7 @@ export function CalendarView({ view, rows }: { view: DbView; rows: DbRow[] }) {
           e.stopPropagation();
           if (!editing && db.canOpenRows) db.openRow(r.id);
         }}
-        title={r.title || "無題"}
+        title={r.title || t("無題")}
         className={clsx(
           "flex items-center gap-1 rounded px-1.5 py-[1px] text-[12px] leading-[18px] border border-c bg-[var(--bg)] dark:bg-[#262626] shadow-[0_1px_1px_rgba(0,0,0,0.04)] min-w-0",
           db.canOpenRows && "cursor-pointer hover:bg-[var(--bg-soft)]",
@@ -202,9 +206,9 @@ export function CalendarView({ view, rows }: { view: DbView; rows: DbRow[] }) {
         {editing ? (
           <InlineTitle row={r} />
         ) : (
-          <span className={clsx("truncate font-medium", !r.title && "text-faint font-normal")}>{r.title || "無題"}</span>
+          <span className={clsx("truncate font-medium", !r.title && "text-faint font-normal")}>{r.title || t("無題")}</span>
         )}
-        {showTime && !editing && <span className="ml-auto shrink-0 text-faint tabular-nums">{formatDateValue(parseDateStr(time)!, "H:mm")}</span>}
+        {showTime && !editing && <span className="ml-auto shrink-0 text-faint tabular-nums">{formatDate(parseDateStr(time)!, { hour: "numeric", minute: "2-digit" })}</span>}
       </div>
     );
   };
@@ -243,7 +247,7 @@ export function CalendarView({ view, rows }: { view: DbView; rows: DbRow[] }) {
         key === todayKey ? "bg-red-500 text-white font-semibold" : dim ? "text-faint" : "text-soft",
       )}
     >
-      {d.getDate() === 1 ? `${d.getMonth() + 1}月${d.getDate()}日` : d.getDate()}
+      {d.getDate() === 1 ? formatDate(d, { month: "short", day: "numeric" }) : d.getDate()}
     </span>
   );
 
@@ -251,19 +255,19 @@ export function CalendarView({ view, rows }: { view: DbView; rows: DbRow[] }) {
     <div className="pt-2">
       <div className="flex items-center gap-2 mb-2 flex-wrap">
         <div className={clsx("text-[15px] font-semibold", mode === "week" ? "min-w-[150px]" : "min-w-[110px]")}>
-          {mode === "week" ? weekLabel(weekStart) : `${month.getFullYear()}年${month.getMonth() + 1}月`}
+          {mode === "week" ? weekLabel(weekStart) : formatDate(month, { year: "numeric", month: "long" })}
         </div>
         <div className="flex-1" />
         {noDate.length > 0 && (
           <button type="button" className="btn btn-ghost h-7 py-0 px-2 text-[13px] text-soft" onClick={(e) => setNoDateAnchor(e.currentTarget)}>
-            日付なし <span className="text-faint">{noDate.length}</span>
+            {t("日付なし")} <span className="text-faint">{noDate.length}</span>
           </button>
         )}
-        <div role="radiogroup" aria-label="表示" className="inline-flex items-center rounded-md p-0.5 bg-[var(--bg-hover)]">
+        <div role="radiogroup" aria-label={t("表示")} className="inline-flex items-center rounded-md p-0.5 bg-[var(--bg-hover)]">
           {(
             [
-              ["month", "月"],
-              ["week", "週"],
+              ["month", t("月")],
+              ["week", t("週")],
             ] as const
           ).map(([m, label]) => (
             <button
@@ -287,12 +291,12 @@ export function CalendarView({ view, rows }: { view: DbView; rows: DbRow[] }) {
             setWeekStart(sundayOf(t));
           }}
         >
-          今日
+          {t("今日")}
         </button>
-        <button type="button" className="btn btn-ghost h-7 w-7 p-0 justify-center" aria-label={mode === "week" ? "前の週" : "前の月"} onClick={() => step(-1)}>
+        <button type="button" className="btn btn-ghost h-7 w-7 p-0 justify-center" aria-label={mode === "week" ? t("前の週") : t("前の月")} onClick={() => step(-1)}>
           <ChevronLeft size={16} />
         </button>
-        <button type="button" className="btn btn-ghost h-7 w-7 p-0 justify-center" aria-label={mode === "week" ? "次の週" : "次の月"} onClick={() => step(1)}>
+        <button type="button" className="btn btn-ghost h-7 w-7 p-0 justify-center" aria-label={mode === "week" ? t("次の週") : t("次の月")} onClick={() => step(1)}>
           <ChevronRight size={16} />
         </button>
       </div>
@@ -321,7 +325,7 @@ export function CalendarView({ view, rows }: { view: DbView; rows: DbRow[] }) {
                   {list.map((r) => chip(r, key))}
                   {!list.length && editableDates && (
                     <span className="text-[12px] text-faint opacity-0 group-hover/day:opacity-100 inline-flex items-center gap-1 h-6">
-                      <Plus size={12} /> 追加
+                      <Plus size={12} /> {t("追加")}
                     </span>
                   )}
                 </div>
@@ -396,7 +400,7 @@ export function CalendarView({ view, rows }: { view: DbView; rows: DbRow[] }) {
                           setMore({ day: key, anchor: e.currentTarget });
                         }}
                       >
-                        他 {rest} 件
+                        {t("他 {0} 件", rest)}
                       </button>
                     )}
                   </div>
@@ -409,14 +413,17 @@ export function CalendarView({ view, rows }: { view: DbView; rows: DbRow[] }) {
       {more && (
         <Popover anchor={more.anchor} open onClose={() => setMore(null)}>
           <div className="p-2 w-[240px] space-y-1">
-            <div className="text-[12px] text-faint px-1 pb-1">{formatDateValue(parseDateStr(more.day)!, "M月D日(ddd)")}</div>
+            <div className="text-[12px] text-faint px-1 pb-1">{formatDate(parseDateStr(more.day)!, { month: "long", day: "numeric", weekday: "short" })}</div>
             {(byDay.get(more.day) ?? []).map((r) => chip(r, more.day))}
           </div>
         </Popover>
       )}
       <Popover anchor={noDateAnchor} open={!!noDateAnchor} onClose={() => setNoDateAnchor(null)} placement="bottom-end">
         <div className="p-2 w-[260px] space-y-1 max-h-[360px] overflow-auto scrollbar-thin">
-          <div className="text-[12px] text-faint px-1 pb-1">日付なし{editableDates ? "（カレンダーにドラッグして日付を設定）" : ""}</div>
+          <div className="text-[12px] text-faint px-1 pb-1">
+            {t("日付なし")}
+            {editableDates ? t("（カレンダーにドラッグして日付を設定）") : ""}
+          </div>
           {noDate.map((r) => chip(r, ""))}
         </div>
       </Popover>

@@ -6,6 +6,7 @@ import { MenuButton } from "../components/ui";
 import { asFiles } from "./compute";
 import { CheckBox, PropertyValue, isImageFile } from "./PropertyValue";
 import { useDb, useDbUi } from "./useDatabase";
+import { t } from "../lib/i18n";
 
 /** カードのプレビュー画像 URL（cover / files プロパティ） */
 export function cardImage(row: DbRow, view: DbView, fallback: "cover" | "none"): string | null {
@@ -90,7 +91,7 @@ export function RowCard({
       <div className={clsx("px-2.5", compact ? "py-1.5" : "py-2", "space-y-1.5")}>
         <div className="flex items-start gap-1.5 font-medium leading-5 pr-6">
           {row.icon && !showPreview && <span className="shrink-0">{row.icon}</span>}
-          {editingTitle ? <InlineTitle row={row} /> : <span className={clsx("break-words min-w-0", !row.title && "text-faint font-normal")}>{row.title || "無題"}</span>}
+          {editingTitle ? <InlineTitle row={row} /> : <span className={clsx("break-words min-w-0", !row.title && "text-faint font-normal")}>{row.title || t("無題")}</span>}
         </div>
         {values.map((p) => (
           <div key={p.id} className="flex min-w-0 text-[13px]" title={p.name}>
@@ -103,16 +104,16 @@ export function RowCard({
           <MenuButton
             placement="bottom-end"
             button={({ onClick }) => (
-              <button type="button" className="h-6 w-6 inline-flex items-center justify-center rounded border border-c bg-[var(--bg)] text-soft shadow-sm hover:bg-[var(--bg-soft)]" onClick={onClick} aria-label="メニュー">
+              <button type="button" className="h-6 w-6 inline-flex items-center justify-center rounded border border-c bg-[var(--bg)] text-soft shadow-sm hover:bg-[var(--bg-soft)]" onClick={onClick} aria-label={t("メニュー")}>
                 <Ellipsis size={14} />
               </button>
             )}
             items={[
-              { label: "開く", icon: <Maximize2 size={14} />, onClick: () => db.openRow(row.id) },
-              { label: "名前を変更", icon: <FileText size={14} />, onClick: () => ui.setEditTitleOf(row.id) },
-              { label: "複製", icon: <Copy size={14} />, onClick: () => void db.actions.duplicateRow(row.id) },
+              { label: t("開く"), icon: <Maximize2 size={14} />, onClick: () => db.openRow(row.id) },
+              { label: t("名前を変更"), icon: <FileText size={14} />, onClick: () => ui.setEditTitleOf(row.id) },
+              { label: t("複製"), icon: <Copy size={14} />, onClick: () => void db.actions.duplicateRow(row.id) },
               { divider: true, label: "" },
-              { label: "削除", icon: <Trash size={14} />, danger: true, onClick: () => void db.actions.deleteRows([row.id]) },
+              { label: t("削除"), icon: <Trash size={14} />, danger: true, onClick: () => void db.actions.deleteRows([row.id]) },
             ]}
           />
         </div>
@@ -163,7 +164,7 @@ export function InlineTitle({ row }: { row: DbRow }) {
       ref={ref}
       rows={1}
       value={v}
-      placeholder="無題"
+      placeholder={t("無題")}
       onClick={(e) => e.stopPropagation()}
       onChange={(e) => setV(e.target.value)}
       onBlur={finish}

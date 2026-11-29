@@ -9,6 +9,7 @@ import { useApp } from "../lib/app";
 import { toast } from "../components/ui";
 import { DbApi, pageToRow, type PropertyPatch, type PublicDatabaseData, type RowPatch, type ViewPatch } from "./dbApi";
 import { DbCompute, type LiteUser } from "./compute";
+import { t } from "../lib/i18n";
 
 export const dbKey = (id: string) => ["database", id] as const;
 export const publicDbKey = (token: string, id: string) => ["public-database", token, id] as const;
@@ -100,7 +101,7 @@ function makeActions(qc: QueryClient, dbId: string, meId: string | null) {
       onOk?.(r);
       return r;
     } catch (e) {
-      toast(`保存できませんでした: ${errMsg(e)}`, "error");
+      toast(t("保存できませんでした: {0}", errMsg(e)), "error");
       return undefined;
     } finally {
       const n = (pendingByDb.get(dbId) ?? 1) - 1;
@@ -139,7 +140,7 @@ function makeActions(qc: QueryClient, dbId: string, meId: string | null) {
         void settle();
         return row;
       } catch (e) {
-        toast(`作成できませんでした: ${errMsg(e)}`, "error");
+        toast(t("作成できませんでした: {0}", errMsg(e)), "error");
         return undefined;
       }
     },
@@ -150,7 +151,7 @@ function makeActions(qc: QueryClient, dbId: string, meId: string | null) {
         null,
         () => set((d) => ({ ...d, rows: d.rows.filter((r) => !idSet.has(r.id)) })),
         () => (ids.length === 1 ? DbApi.archiveRow(ids[0]) : DbApi.bulkRows(dbId, { ids, archive: true })),
-        () => toast(ids.length === 1 ? "ゴミ箱に移動しました" : `${ids.length}件をゴミ箱に移動しました`),
+        () => toast(ids.length === 1 ? t("ゴミ箱に移動しました") : t("{0}件をゴミ箱に移動しました", ids.length)),
       );
     },
     bulkSet(ids: string[], properties: Record<string, unknown>) {
@@ -173,7 +174,7 @@ function makeActions(qc: QueryClient, dbId: string, meId: string | null) {
         void settle();
         return prop;
       } catch (e) {
-        toast(`作成できませんでした: ${errMsg(e)}`, "error");
+        toast(t("作成できませんでした: {0}", errMsg(e)), "error");
         return undefined;
       }
     },
@@ -256,7 +257,7 @@ function makeActions(qc: QueryClient, dbId: string, meId: string | null) {
         void settle();
         return view;
       } catch (e) {
-        toast(`作成できませんでした: ${errMsg(e)}`, "error");
+        toast(t("作成できませんでした: {0}", errMsg(e)), "error");
         return undefined;
       }
     },
@@ -298,7 +299,7 @@ function makeActions(qc: QueryClient, dbId: string, meId: string | null) {
         void settle();
         return view;
       } catch (e) {
-        toast(`複製できませんでした: ${errMsg(e)}`, "error");
+        toast(t("複製できませんでした: {0}", errMsg(e)), "error");
         return undefined;
       }
     },

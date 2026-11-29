@@ -22,7 +22,10 @@ import {
   type PageRow,
 } from "../lib/pages";
 import { initDatabase } from "../lib/database";
+import { LOCALE_HEADER, type Translate } from "../i18n";
 import { toUser, type UserRow } from "../auth";
+import { isLocale } from "../../shared/i18n";
+import { isTimeZone } from "../lib/time";
 
 export const pageRoutes = new Hono<AppEnv>();
 
@@ -38,6 +41,19 @@ async function requirePage(env: Env, user: User, id: string, min: Access) {
 
 // ---------- ユーザー ----------
 pageRoutes.get("/me", (c) => c.json(c.get("user")));
+
+// 画面の言語とタイムゾーンを保存する（ブラウザが開いたときと、言語を変えたときに送る）
+pageRoutes.patch("/me", async (c) => {
+  const body = await c.req.json<{ locale?: unknown; timezone?: unknown }>().catch(() => ({}) as { locale?: unknown; timezone?: unknown });
+  const user = c.get("user");
+  const locale = isLocale(body.locale) ? body.locale : undefined;
+  const timezone = isTimeZone(body.timezone) ? body.timezone : undefined;
+  if (locale === undefined && timezone === undefined) return c.json({ error: "nothing to update" }, 400);
+  await c.env.DB.prepare("UPDATE users SET locale = COALESCE(?, locale), timezone = COALESCE(?, timezone) WHERE id = ?")
+    .bind(locale ?? null, timezone ?? null, user.id)
+    .run();
+  return c.json({ ...user, locale: locale ?? user.locale ?? null, timezone: timezone ?? user.timezone ?? null });
+});
 
 pageRoutes.get("/users", async (c) => {
   const { results } = await c.env.DB.prepare("SELECT * FROM users WHERE disabled = 0 ORDER BY name").all<UserRow>();
@@ -127,16 +143,16 @@ pageRoutes.post("/pages", async (c) => {
   }
   let template: PageRow | null = null;
   if (body.templateId) {
-    const t = await requirePage(c.env, user, body.templateId, "view");
-    if ("error" in t) return c.json({ error: t.error }, 403);
-    template = t.row;
+    const tr = await requirePage(c.env, user, body.templateId, "view");
+    if ("error" in tr) return c.json({ error: tr.error }, 403);
+    template = tr.row;
     type = template.type;
   }
   if (databaseId) type = "doc";
   const sortKey = await sortKeyFor(c.env, parentId, { afterId: body.afterId, beforeId: body.beforeId, databaseId });
   let id: string;
   if (template) {
-    id = await duplicateTree(c.env, user, template.id, parentId, { sortKey, asTemplate: false, keepTitle: true, databaseId });
+    id = await duplicateTree(c.env, c.get("t"), user, template.id, parentId, { sortKey, asTemplate: false, keepTitle: true, databaseId });
     if (body.title) await c.env.DB.prepare("UPDATE pages SET title = ? WHERE id = ?").bind(body.title, id).run();
   } else {
     id = await insertPage(c.env, user, {
@@ -149,7 +165,7 @@ pageRoutes.post("/pages", async (c) => {
       sortKey,
       isTemplate: body.isTemplate,
     });
-    if (type === "database") await initDatabase(c.env, id);
+    if (type === "database") await initDatabase(c.env, id, c.get("t"));
   }
   await notify(c.env, databaseId ? { type: "database", databaseId } : { type: "pages", ids: [id] });
   const row = (await getPageRow(c.env, id))!;
@@ -158,6 +174,7 @@ pageRoutes.post("/pages", async (c) => {
 });
 
 pageRoutes.patch("/pages/:id", async (c) => {
+  const t = c.get("t");
   const user = c.get("user");
   const id = c.req.param("id");
   const r = await requirePage(c.env, user, id, "edit");
@@ -199,7 +216,7 @@ pageRoutes.patch("/pages/:id", async (c) => {
       if (desc.includes(newParent)) return c.json({ error: "cannot move into descendant" }, 400);
       const pr = await requirePage(c.env, user, newParent, "edit");
       if ("error" in pr) return c.json({ error: pr.error }, 403);
-      if (pr.row.type === "database") return c.json({ error: "データベースの中には移動できません" }, 400);
+      if (pr.row.type === "database") return c.json({ error: t("データベースの中には移動できません") }, 400);
     }
     set("parent_id", newParent);
     set("sort_key", await sortKeyFor(c.env, newParent, { afterId: body.afterId, beforeId: body.beforeId }));
@@ -223,6 +240,7 @@ pageRoutes.patch("/pages/:id", async (c) => {
 // ---------- 複製 ----------
 async function duplicateTree(
   env: Env,
+  t: Translate,
   user: User,
   rootId: string,
   newParentId: string | null,
@@ -253,7 +271,7 @@ async function duplicateTree(
       type: row.type,
       parentId: databaseId ?? parent,
       databaseId,
-      title: isRoot && !opts.keepTitle ? `${row.title || "無題"} のコピー` : row.title,
+      title: isRoot && !opts.keepTitle ? t("{0} のコピー", row.title || t("無題")) : row.title,
       icon: row.icon,
       cover: row.cover,
       properties,
@@ -281,7 +299,7 @@ pageRoutes.post("/pages/:id/duplicate", async (c) => {
     if ("error" in pr) return c.json({ error: pr.error }, 403);
   }
   const sortKey = await sortKeyFor(c.env, parent, { afterId: id, databaseId: r.row.database_id });
-  const nid = await duplicateTree(c.env, user, id, parent, { sortKey, asTemplate: body.asTemplate });
+  const nid = await duplicateTree(c.env, c.get("t"), user, id, parent, { sortKey, asTemplate: body.asTemplate });
   await notify(c.env, r.row.database_id ? { type: "database", databaseId: r.row.database_id } : { type: "pages", ids: [nid] });
   return c.json({ id: nid });
 });
@@ -364,7 +382,8 @@ pageRoutes.delete("/pages/:id/permanent", async (c) => {
   const id = c.req.param("id");
   const r = await requirePage(c.env, user, id, "full");
   if ("error" in r) return c.json({ error: r.error }, 403);
-  if (!r.row.archived_at) return c.json({ error: "ゴミ箱にあるページだけ完全に削除できます" }, 400);
+  const t = c.get("t");
+  if (!r.row.archived_at) return c.json({ error: t("ゴミ箱にあるページだけ完全に削除できます") }, 400);
   const { results: tree } = await c.env.DB.prepare(
     `WITH RECURSIVE t(id, type, depth) AS (
        SELECT id, type, 0 FROM pages WHERE id = ?
@@ -624,7 +643,7 @@ async function versionsProxy(c: import("hono").Context<AppEnv>) {
   const stub = r.row.type === "board" ? await boardStub(c.env, id) : await docStub(c.env, id);
   const res = await stub.fetch(`https://do${sub}${url.search}`, {
     method: c.req.method,
-    headers: { [H_USER]: headerJson(user), "content-type": c.req.header("content-type") ?? "application/octet-stream" },
+    headers: { [H_USER]: headerJson(user), [LOCALE_HEADER]: c.get("locale"), "content-type": c.req.header("content-type") ?? "application/octet-stream" },
     body: ["GET", "HEAD"].includes(c.req.method) ? undefined : await c.req.arrayBuffer(),
   });
   return new Response(res.body, { status: res.status, headers: res.headers });

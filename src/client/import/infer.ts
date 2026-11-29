@@ -34,8 +34,8 @@ function parseOneDate(raw: string): ParsedDate | null {
     if (!t) return null;
     let hh = Number(t[1]);
     const ap = t[3]?.toUpperCase();
-    if ((ap === "PM" || ap === "午後") && hh < 12) hh += 12;
-    if ((ap === "AM" || ap === "午前") && hh === 12) hh = 0;
+    if ((ap === "PM" || ap === "午後") && hh < 12) hh += 12; // i18n-ignore（Notion の日付の読み取り）
+    if ((ap === "AM" || ap === "午前") && hh === 12) hh = 0; // i18n-ignore（Notion の日付の読み取り）
     return { hh, mm: Number(t[2]) };
   };
   // November 4, 2026 3:05 PM / Nov 4, 2026

@@ -25,6 +25,7 @@ import { FormulaEditor } from "./FormulaEditor";
 import { defaultOperator } from "./filters";
 import { orderedProps, toggledVisibility } from "./viewUtils";
 import { randomId, useAppSafe, useDb, useDbUi, useRelatedDatabase } from "./useDatabase";
+import { t } from "../lib/i18n";
 
 const composing = (e: React.KeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229;
 
@@ -34,7 +35,7 @@ export function TypePicker({ value, onPick, exclude }: { value?: PropertyType; o
   const list = PROP_TYPES.filter((m) => !exclude?.includes(m.type) && (!q.trim() || m.label.toLowerCase().includes(q.trim().toLowerCase())));
   return (
     <div className="p-1 w-[240px] text-sm">
-      <input className="input py-1 text-[13px] mb-1" placeholder="種類を検索" autoFocus value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input py-1 text-[13px] mb-1" placeholder={t("種類を検索")} autoFocus value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="max-h-[360px] overflow-auto scrollbar-thin">
         {list.map((m) => (
           <button type="button" key={m.type} className="menu-item py-1" onClick={() => onPick(m.type)}>
@@ -67,17 +68,17 @@ export function AddPropertyMenu({ onCreated, afterId }: { onCreated?: (p: DbProp
     return (
       <div className={clsx("w-[260px] p-1 text-sm", busy && "opacity-60 pointer-events-none")}>
         <button type="button" className="menu-item text-soft" onClick={() => setRelationStep(false)}>
-          <ArrowLeft size={14} /> 関連先のデータベース
+          <ArrowLeft size={14} /> {t("関連先のデータベース")}
         </button>
         <div className="max-h-[320px] overflow-auto scrollbar-thin">
           <button type="button" className="menu-item" onClick={() => void create("relation", { relationDatabaseId: db.databaseId })}>
             <span className="w-4 text-center">{db.data.database.icon ?? "🗂️"}</span>
-            <span className="flex-1 truncate">このデータベース</span>
+            <span className="flex-1 truncate">{t("このデータベース")}</span>
           </button>
           {dbs.map((d) => (
             <button type="button" key={d.id} className="menu-item" onClick={() => void create("relation", { relationDatabaseId: d.id })}>
               <span className="w-4 text-center">{d.icon ?? "🗂️"}</span>
-              <span className="flex-1 truncate">{d.title || "無題"}</span>
+              <span className="flex-1 truncate">{d.title || t("無題")}</span>
             </button>
           ))}
         </div>
@@ -89,7 +90,7 @@ export function AddPropertyMenu({ onCreated, afterId }: { onCreated?: (p: DbProp
       <div className="p-2 pb-0">
         <input
           className="input py-1 text-[13px]"
-          placeholder="プロパティ名（省略可）"
+          placeholder={t("プロパティ名（省略可）")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoFocus
@@ -99,7 +100,7 @@ export function AddPropertyMenu({ onCreated, afterId }: { onCreated?: (p: DbProp
           }}
         />
       </div>
-      <div className="px-3 pt-2 pb-1 text-[11px] text-faint">種類</div>
+      <div className="px-3 pt-2 pb-1 text-[11px] text-faint">{t("種類")}</div>
       <div className="p-1 pt-0 w-[260px] max-h-[360px] overflow-auto scrollbar-thin">
         {PROP_TYPES.map((m) => (
           <button type="button" key={m.type} className="menu-item py-1" onClick={() => (m.type === "relation" ? setRelationStep(true) : void create(m.type))}>
@@ -134,7 +135,7 @@ export function OptionsSettings({ prop }: { prop: DbProperty }) {
   return (
     <div className="px-1">
       <div className="flex items-center justify-between px-2 pt-1 pb-0.5">
-        <span className="text-[11px] text-faint">オプション</span>
+        <span className="text-[11px] text-faint">{t("オプション")}</span>
       </div>
       <div className="max-h-[220px] overflow-auto scrollbar-thin">
         {options.map((o, i) => (
@@ -174,7 +175,7 @@ export function OptionsSettings({ prop }: { prop: DbProperty }) {
         <Plus size={14} className="text-faint shrink-0 ml-1" />
         <input
           className="flex-1 bg-transparent outline-none text-[13px] py-1"
-          placeholder="オプションを追加"
+          placeholder={t("オプションを追加")}
           value={adding}
           onChange={(e) => setAdding(e.target.value)}
           onKeyDown={(e) => {
@@ -223,7 +224,7 @@ export function PropertyConfigSection({ prop, onEditFormula }: { prop: DbPropert
       return <OptionsSettings prop={live} />;
     case "number":
       return (
-        <SelectRow label="数値の形式" value={c.numberFormat ?? "number"} onChange={(v) => set({ numberFormat: v as typeof c.numberFormat })}>
+        <SelectRow label={t("数値の形式")} value={c.numberFormat ?? "number"} onChange={(v) => set({ numberFormat: v as typeof c.numberFormat })}>
           {NUMBER_FORMATS.map((f) => (
             <option key={f.value} value={f.value}>
               {f.label}
@@ -234,7 +235,7 @@ export function PropertyConfigSection({ prop, onEditFormula }: { prop: DbPropert
     case "date":
       return (
         <label className="flex items-center justify-between gap-2 px-3 py-1 text-sm">
-          <span className="text-soft">時刻を含める</span>
+          <span className="text-soft">{t("時刻を含める")}</span>
           <Toggle checked={!!c.dateIncludeTime} onChange={(v) => set({ dateIncludeTime: v })} />
         </label>
       );
@@ -242,17 +243,17 @@ export function PropertyConfigSection({ prop, onEditFormula }: { prop: DbPropert
       const dbs = (app?.pages ?? []).filter((p) => p.type === "database");
       const hasCurrent = !c.relationDatabaseId || dbs.some((d) => d.id === c.relationDatabaseId) || c.relationDatabaseId === db.databaseId;
       return (
-        <SelectRow label="関連先" value={c.relationDatabaseId ?? ""} onChange={(v) => set({ relationDatabaseId: v || undefined })}>
-          <option value="">選択してください</option>
-          <option value={db.databaseId}>このデータベース</option>
+        <SelectRow label={t("関連先")} value={c.relationDatabaseId ?? ""} onChange={(v) => set({ relationDatabaseId: v || undefined })}>
+          <option value="">{t("選択してください")}</option>
+          <option value={db.databaseId}>{t("このデータベース")}</option>
           {dbs
             .filter((d) => d.id !== db.databaseId)
             .map((d) => (
               <option key={d.id} value={d.id}>
-                {d.icon ?? "🗂️"} {d.title || "無題"}
+                {d.icon ?? "🗂️"} {d.title || t("無題")}
               </option>
             ))}
-          {!hasCurrent && <option value={c.relationDatabaseId}>（アクセスできないデータベース）</option>}
+          {!hasCurrent && <option value={c.relationDatabaseId}>{t("（アクセスできないデータベース）")}</option>}
         </SelectRow>
       );
     }
@@ -260,18 +261,18 @@ export function PropertyConfigSection({ prop, onEditFormula }: { prop: DbPropert
       const rels = db.data.properties.filter((p) => p.type === "relation");
       return (
         <>
-          <SelectRow label="リレーション" value={c.rollupRelationPropertyId ?? ""} onChange={(v) => set({ rollupRelationPropertyId: v || undefined, rollupTargetPropertyId: undefined })}>
-            <option value="">選択してください</option>
+          <SelectRow label={t("リレーション")} value={c.rollupRelationPropertyId ?? ""} onChange={(v) => set({ rollupRelationPropertyId: v || undefined, rollupTargetPropertyId: undefined })}>
+            <option value="">{t("選択してください")}</option>
             {rels.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
           </SelectRow>
-          {rels.length === 0 && <div className="px-3 pb-1 text-[11px] text-faint">先にリレーションプロパティを追加してください</div>}
+          {rels.length === 0 && <div className="px-3 pb-1 text-[11px] text-faint">{t("先にリレーションプロパティを追加してください")}</div>}
           {relProp && (
-            <SelectRow label="プロパティ" value={c.rollupTargetPropertyId ?? ""} onChange={(v) => set({ rollupTargetPropertyId: v || undefined })}>
-              <option value="">選択してください</option>
+            <SelectRow label={t("プロパティ")} value={c.rollupTargetPropertyId ?? ""} onChange={(v) => set({ rollupTargetPropertyId: v || undefined })}>
+              <option value="">{t("選択してください")}</option>
               {relProps.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -279,7 +280,7 @@ export function PropertyConfigSection({ prop, onEditFormula }: { prop: DbPropert
               ))}
             </SelectRow>
           )}
-          <SelectRow label="計算" value={c.rollupFunction ?? "show_original"} onChange={(v) => set({ rollupFunction: v as typeof c.rollupFunction })}>
+          <SelectRow label={t("計算")} value={c.rollupFunction ?? "show_original"} onChange={(v) => set({ rollupFunction: v as typeof c.rollupFunction })}>
             {ROLLUP_FUNCTIONS.map((f) => (
               <option key={f.value} value={f.value}>
                 {f.label}
@@ -293,8 +294,8 @@ export function PropertyConfigSection({ prop, onEditFormula }: { prop: DbPropert
       return (
         <button type="button" className="menu-item" onClick={onEditFormula}>
           <SquareFunction size={14} className="text-soft" />
-          <span className="flex-1">数式を編集</span>
-          <span className="text-[11px] text-faint font-mono truncate max-w-[120px]">{c.expression || "未設定"}</span>
+          <span className="flex-1">{t("数式を編集")}</span>
+          <span className="text-[11px] text-faint font-mono truncate max-w-[120px]">{c.expression || t("未設定")}</span>
         </button>
       );
   }
@@ -323,7 +324,7 @@ export function PropertyMenu({ prop, view, onClose }: { prop: DbProperty; view?:
     return (
       <div>
         <button type="button" className="menu-item text-soft m-1 w-auto" onClick={() => setPage("main")}>
-          <ArrowLeft size={14} /> 種類を変更
+          <ArrowLeft size={14} /> {t("種類を変更")}
         </button>
         <TypePicker
           value={live.type}
@@ -375,7 +376,7 @@ export function PropertyMenu({ prop, view, onClose }: { prop: DbProperty; view?:
     void db.actions.updateView(view.id, { config: { propertyOrder: ordered } });
   };
   const remove = () => {
-    if (!confirm(`プロパティ「${live.name}」を削除しますか？\nすべての行からこのプロパティの値が削除されます。`)) return;
+    if (!confirm(t("プロパティ「{0}」を削除しますか？\nすべての行からこのプロパティの値が削除されます。", live.name))) return;
     void db.actions.deleteProperty(live.id);
     onClose();
   };
@@ -406,7 +407,7 @@ export function PropertyMenu({ prop, view, onClose }: { prop: DbProperty; view?:
       {canEdit && !isTitle && (
         <button type="button" className="menu-item" onClick={() => setPage("type")}>
           <meta.icon size={14} className="text-soft" strokeWidth={1.8} />
-          <span className="flex-1">種類</span>
+          <span className="flex-1">{t("種類")}</span>
           <span className="text-faint text-[13px]">{meta.label}</span>
           <ChevronRight size={14} className="text-faint" />
         </button>
@@ -416,26 +417,26 @@ export function PropertyMenu({ prop, view, onClose }: { prop: DbProperty; view?:
         <>
           <div className="my-1 border-t border-c" />
           <button type="button" className="menu-item" onClick={() => sortBy("asc")}>
-            <ArrowUp size={14} className="text-soft" /> 昇順で並べ替え
+            <ArrowUp size={14} className="text-soft" /> {t("昇順で並べ替え")}
           </button>
           <button type="button" className="menu-item" onClick={() => sortBy("desc")}>
-            <ArrowDown size={14} className="text-soft" /> 降順で並べ替え
+            <ArrowDown size={14} className="text-soft" /> {t("降順で並べ替え")}
           </button>
           <button type="button" className="menu-item" onClick={addFilter}>
-            <Funnel size={14} className="text-soft" /> フィルター
+            <Funnel size={14} className="text-soft" /> {t("フィルター")}
           </button>
           {!isTitle && (
             <button type="button" className="menu-item" onClick={hide}>
-              <EyeOff size={14} className="text-soft" /> ビューで非表示
+              <EyeOff size={14} className="text-soft" /> {t("ビューで非表示")}
             </button>
           )}
           {canEdit && view.type === "table" && (
             <>
               <button type="button" className="menu-item" onClick={() => void insert("left")}>
-                <ArrowLeftToLine size={14} className="text-soft" /> 左に挿入
+                <ArrowLeftToLine size={14} className="text-soft" /> {t("左に挿入")}
               </button>
               <button type="button" className="menu-item" onClick={() => void insert("right")}>
-                <ArrowRightToLine size={14} className="text-soft" /> 右に挿入
+                <ArrowRightToLine size={14} className="text-soft" /> {t("右に挿入")}
               </button>
             </>
           )}
@@ -445,7 +446,7 @@ export function PropertyMenu({ prop, view, onClose }: { prop: DbProperty; view?:
         <>
           <div className="my-1 border-t border-c" />
           <button type="button" className="menu-item text-red-600 dark:text-red-400" onClick={remove}>
-            <Trash size={14} /> プロパティを削除
+            <Trash size={14} /> {t("プロパティを削除")}
           </button>
         </>
       )}

@@ -3,6 +3,7 @@ import type { ExcalidrawArrowElement, ExcalidrawElement, ExcalidrawTextElement }
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { arcMiddle } from "../layout";
 import { NODE_KIND_BY_ID, isNodeKindId, type NodeKind } from "./kinds";
+import { t } from "../../lib/i18n";
 
 /**
  * ノード（図形＋ラベル）と矢印を Excalidraw の要素として作る・つなぐ。
@@ -172,7 +173,7 @@ export function createNode(kind: NodeKind, x: number, y: number, opts: { label?:
       roundness: kind.type === "rectangle" ? (kind.rounded ? { type: 3 } : null) : { type: 2 },
       customData: { kumoKind: kind.id },
       label: {
-        text: opts.label ?? kind.short,
+        text: opts.label ?? t(kind.short),
         fontSize: LABEL_SIZE,
         fontFamily: NUNITO as never,
         strokeColor: kind.text,

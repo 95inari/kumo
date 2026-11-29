@@ -2,8 +2,10 @@ import { useState } from "react";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { startOfDay, toISODate } from "./compute";
+import { formatDate, t, weekdayShort } from "../lib/i18n";
 
-export const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+/** 曜日の短い名前（0 = 日曜） */
+export const WEEKDAYS = Array.from({ length: 7 }, (_, i) => weekdayShort(i));
 
 /** その月を含む6週間分の日付（日曜始まり） */
 export function monthGrid(month: Date): Date[] {
@@ -36,7 +38,7 @@ export function MiniCalendar({
     <div className="select-none">
       <div className="flex items-center justify-between px-1 mb-1">
         <div className="text-sm font-medium">
-          {month.getFullYear()}年{month.getMonth() + 1}月
+          {formatDate(month, { year: "numeric", month: "long" })}
         </div>
         <div className="flex items-center gap-0.5">
           <button
@@ -47,12 +49,12 @@ export function MiniCalendar({
               setMonth(new Date(t.getFullYear(), t.getMonth(), 1));
             }}
           >
-            今日
+            {t("今日")}
           </button>
-          <button type="button" className="btn btn-ghost p-1" aria-label="前の月" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+          <button type="button" className="btn btn-ghost p-1" aria-label={t("前の月")} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
             <ChevronLeft size={14} />
           </button>
-          <button type="button" className="btn btn-ghost p-1" aria-label="次の月" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+          <button type="button" className="btn btn-ghost p-1" aria-label={t("次の月")} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
             <ChevronRight size={14} />
           </button>
         </div>

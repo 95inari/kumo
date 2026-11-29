@@ -4,7 +4,7 @@
 
 Kumo is a team workspace that combines a block editor (like Notion) and a whiteboard (like Miro), running entirely on Cloudflare Workers. You deploy it to your own Cloudflare account, and small teams can stay within the free tier.
 
-> **Note:** The user interface is currently available in Japanese only.
+The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어, Español, Français, Deutsch, and Português (Brasil) (see [Languages and time zones](#languages-and-time-zones)).
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/95inari/kumo)
 
@@ -32,7 +32,7 @@ Kumo is a team workspace that combines a block editor (like Notion) and a whiteb
 
 - **Game project template:** one click creates milestones, tasks, sprints, bugs, assets, characters, scenarios, a GDD, and an idea board, filled with sample data.
 - **Timeline (Gantt) view:** drag bars to reschedule or resize them, ◆ marks milestones, and a "prerequisite" relation draws dependency arrows.
-- **My tasks:** your assigned tasks grouped by overdue / today / tomorrow / this week / later, with a daily due-date reminder in the inbox at 8:00 JST.
+- **My tasks:** your assigned tasks grouped by overdue / today / tomorrow / this week / later, with a daily due-date reminder in the inbox at 8:00 in each user's time zone.
 - **Scripts (scenarios):** `/セリフ` (line), `/ト書き` (stage direction), and `/選択肢` (choice) blocks. Enter starts the next line and Tab switches the speaker.
 - **Branching flow:** a flow view of the scenario database, where "next scene" relations and choice blocks become arrows.
 - **Script export:** CSV and JSON for spreadsheets and game engines, plus per-speaker scripts for voice recording.
@@ -50,6 +50,13 @@ The admin page lists sign-ins, sign-outs, attempts by unregistered accounts, fai
 3. In Kumo, drop the downloaded ZIP onto 「📥 Notion から取り込む」 (Import from Notion) on the home page, review the contents, and import.
 
 The ZIP is unpacked and converted in your browser, and only the resulting pages and images are sent to the server, so this works on the Workers Free plan. For databases (CSV), Kumo infers column types (status, select, date, number, checkbox, URL, email, person) and creates table, board, and calendar views. Notion's Markdown export does not include page icons and covers, comments, page history, or sharing settings, so those are not imported. Relation, rollup, formula, and similar columns become text.
+
+## Languages and time zones
+
+- The UI language follows the browser language. You can change it from 「言語」 (Language) in the account menu at the top of the sidebar, or on the sign-in page. The chosen language is saved to your account and used on your other devices too.
+- Due-date and security notifications are written in the recipient's language. Templates and the game project sample content are created in the language of the person who creates them.
+- "Today" for due dates and the daily 8:00 reminder follow each user's browser time zone. For users who have never opened Kumo, `DEFAULT_LOCALE` and `DEFAULT_TIMEZONE` are used (English and UTC when empty).
+- To fix a translation, edit `src/shared/i18n/messages/<locale>.json` and run `npm run i18n:check`. To add a language, add it to `LOCALES` in `src/shared/i18n/index.ts`, and to `src/shared/i18n/catalogs.ts`, the editor dictionary map (`src/client/editor/DocEditor.tsx`), and the board language map (`src/client/lib/i18n.ts`). When you add UI text, run `npm run i18n:extract` to update the source list (`src/shared/i18n/source.json`).
 
 ## Architecture
 
@@ -103,7 +110,7 @@ Pushing to the created repository deploys again automatically, and D1 migrations
 bash scripts/setup-cloudflare.sh
 ```
 
-The script walks through Cloudflare sign-in, creating D1 and R2 (in `apac`), build, migrations, deploy, and secrets. The `https://kumo.<your-subdomain>.workers.dev` URL shown at the end is your app. For later updates, run `npm run deploy`.
+The script walks through Cloudflare sign-in, creating D1 and R2, build, migrations, deploy, and secrets. The `https://kumo.<your-subdomain>.workers.dev` URL shown at the end is your app. Cloudflare places D1 and R2 near you; to choose a region, run `KUMO_LOCATION=weur bash scripts/setup-cloudflare.sh` (`wnam`, `enam`, `weur`, `eeur`, `apac`, `oc`). For later updates, run `npm run deploy`.
 
 ### Set up Google sign-in
 
@@ -136,7 +143,14 @@ For a custom domain, set `APP_URL` in `wrangler.jsonc` and register the redirect
 | `BOOTSTRAP_ADMIN_EMAILS` | secret | First admins (comma-separated). They can't be removed from the UI |
 | `APP_URL` | vars | Production URL when you use a custom domain (empty: the request's origin) |
 | `ALLOWED_DOMAINS` | vars | Google accounts in these domains can join as members without being registered (optional) |
+| `DEFAULT_LOCALE` | vars | Notification language for users who have never opened Kumo (e.g. `en`; empty: English) |
+| `DEFAULT_TIMEZONE` | vars | Day boundary and reminder time for users who have never opened Kumo (e.g. `America/New_York`; empty: UTC) |
 | `DEV_LOGIN` | `.dev.vars` only | `true` enables the developer login (localhost only; never set it in production) |
+
+## Updating
+
+- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy`.
+- **Deployed with the Deploy button:** bring this repository's changes into the repository that was created for you and push; it deploys automatically.
 
 ## Cost
 

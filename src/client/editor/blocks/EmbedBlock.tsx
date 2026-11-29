@@ -3,6 +3,7 @@ import { createReactBlockSpec } from "@blocknote/react";
 import { ExternalLink, Grid2X2, Link2, List, Pencil } from "lucide-react";
 import clsx from "clsx";
 import { EMBED_ICON, parseEmbed } from "../embeds";
+import { t } from "../../lib/i18n";
 
 type Props = { url: string; height: number; folderView: "grid" | "list" };
 
@@ -30,16 +31,16 @@ function EmbedView({
   };
 
   if (editing || !info) {
-    if (!editable) return <div className="text-faint text-sm py-1">（埋め込みなし）</div>;
+    if (!editable) return <div className="text-faint text-sm py-1">{t("（埋め込みなし）")}</div>;
     return (
       <div className="w-full rounded-lg border border-dashed border-c p-3 bg-soft" onKeyDown={(e) => e.stopPropagation()}>
         <div className="text-sm font-medium mb-2 flex items-center gap-1.5">
-          <Link2 size={15} /> リンクを埋め込む
+          <Link2 size={15} /> {t("リンクを埋め込む")}
         </div>
         <div className="flex gap-2">
           <input
             className="input"
-            placeholder="Google ドライブ・ドキュメント・スプレッドシート・スライド・フォルダ・YouTube・Figma などのリンク"
+            placeholder={t("Google ドライブ・ドキュメント・スプレッドシート・スライド・フォルダ・YouTube・Figma などのリンク")}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -51,15 +52,15 @@ function EmbedView({
             }}
           />
           <button className="btn btn-primary" onClick={submit} disabled={!draft.trim()}>
-            埋め込む
+            {t("埋め込む")}
           </button>
           {props.url && (
             <button className="btn" onClick={() => setEditing(false)}>
-              キャンセル
+              {t("キャンセル")}
             </button>
           )}
         </div>
-        <div className="text-xs text-faint mt-2">Google のファイルは、見る人がこのブラウザで Google にログインしていて、閲覧権限がある場合に表示されます。</div>
+        <div className="text-xs text-faint mt-2">{t("Google のファイルは、見る人がこのブラウザで Google にログインしていて、閲覧権限がある場合に表示されます。")}</div>
       </div>
     );
   }
@@ -82,7 +83,7 @@ function EmbedView({
         {editable && (
           <button
             className="btn btn-ghost p-1"
-            title="リンクを編集"
+            title={t("リンクを編集")}
             onClick={(e) => {
               e.preventDefault();
               setDraft(props.url);
@@ -128,12 +129,12 @@ function EmbedView({
           <span className="flex items-center gap-0.5">
             <button
               className={clsx("btn btn-ghost p-1", props.folderView !== "list" && "active-bg")}
-              title="グリッド表示"
+              title={t("グリッド表示")}
               onClick={() => onChange({ folderView: "grid" })}
             >
               <Grid2X2 size={14} />
             </button>
-            <button className={clsx("btn btn-ghost p-1", props.folderView === "list" && "active-bg")} title="リスト表示" onClick={() => onChange({ folderView: "list" })}>
+            <button className={clsx("btn btn-ghost p-1", props.folderView === "list" && "active-bg")} title={t("リスト表示")} onClick={() => onChange({ folderView: "list" })}>
               <List size={14} />
             </button>
           </span>
@@ -141,7 +142,7 @@ function EmbedView({
         {editable && (
           <button
             className="btn btn-ghost p-1"
-            title="リンクを編集"
+            title={t("リンクを編集")}
             onClick={() => {
               setDraft(props.url);
               setEditing(true);
@@ -150,7 +151,7 @@ function EmbedView({
             <Pencil size={14} />
           </button>
         )}
-        <a href={info.openUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost p-1 text-inherit" title="新しいタブで開く">
+        <a href={info.openUrl} target="_blank" rel="noopener noreferrer" className="btn btn-ghost p-1 text-inherit" title={t("新しいタブで開く")}>
           <ExternalLink size={14} />
         </a>
       </div>
@@ -171,7 +172,7 @@ function EmbedView({
         <div
           className="h-2 cursor-ns-resize bg-transparent hover:bg-[color-mix(in_srgb,var(--accent)_20%,transparent)] opacity-0 group-hover/embed:opacity-100"
           onPointerDown={startResize}
-          title="ドラッグで高さを変更"
+          title={t("ドラッグで高さを変更")}
         />
       )}
     </div>

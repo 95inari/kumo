@@ -2,6 +2,7 @@ import type { DocRoom } from "./do/DocRoom";
 import type { BoardRoom } from "./do/BoardRoom";
 import type { WorkspaceHub } from "./do/WorkspaceHub";
 import type { User, Access } from "../shared/types";
+import type { Locale, Translate } from "../shared/i18n";
 
 export interface Env {
   DB: D1Database;
@@ -15,6 +16,10 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   BOOTSTRAP_ADMIN_EMAILS?: string;
   DEV_LOGIN?: string;
+  /** 言語がまだ分からないユーザーへの通知の言語（例: ja。空なら英語） */
+  DEFAULT_LOCALE?: string;
+  /** タイムゾーンがまだ分からないユーザーの「今日」の区切り・通知の時刻（例: Asia/Tokyo。空なら UTC） */
+  DEFAULT_TIMEZONE?: string;
 }
 
 export interface SessionInfo {
@@ -27,6 +32,10 @@ export type AppEnv = {
   Variables: {
     session: SessionInfo;
     user: User;
+    /** このリクエストの画面の言語 */
+    locale: Locale;
+    /** このリクエストの言語に訳す関数（src/worker/i18n.ts） */
+    t: Translate;
   };
 };
 

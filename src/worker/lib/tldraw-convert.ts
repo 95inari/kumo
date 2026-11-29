@@ -201,6 +201,7 @@ export function convertTldrawRecords(records: TLRecord[]): { elements: BoardElem
       const minX = Math.min(...xs);
       const minY = Math.min(...ys);
       offset.set(p.id, { dx: cursor - minX + 60, dy: -minY + 60 });
+      // i18n-ignore（以前のデータの変換。読み込みの時点では見る人の言語が分からない）
       pageFrames.push(base(`page-${cleanId(p.id)}`, "frame", cursor, 0, right - minX + 120, bottom - minY + 120, { name: p.name ?? "ページ", strokeColor: "#bbb" }));
       cursor += right - minX + 120 + 200;
     }
@@ -277,6 +278,7 @@ export function convertTldrawRecords(records: TLRecord[]): { elements: BoardElem
         break;
       }
       case "frame": {
+        // i18n-ignore（以前のデータの変換。読み込みの時点では見る人の言語が分からない）
         el = base(id, "frame", x, y, num(p.w, 400), num(p.h, 300), { ...common, frameId: null, name: typeof p.name === "string" && p.name ? p.name : "フレーム", strokeColor: "#bbb" });
         break;
       }

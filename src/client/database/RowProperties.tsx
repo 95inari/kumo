@@ -10,6 +10,7 @@ import { AddPropertyMenu, PropertyMenu } from "./PropertyMenu";
 import { pageToRow } from "./dbApi";
 import { readLocal, writeLocal } from "./hooks";
 import { DbContext, useDb, useDbModel } from "./useDatabase";
+import { t } from "../lib/i18n";
 
 /**
  * データベース行ページのタイトル下に出すプロパティ一覧（Notion 風の縦並び）。
@@ -58,12 +59,12 @@ function RowPropertiesInner({ databaseId, page, canEdit }: { databaseId: string;
               }}
             >
               {hideEmpty ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-              {hideEmpty ? `空のプロパティ ${empties.length}件を表示` : "空のプロパティを非表示"}
+              {hideEmpty ? t("空のプロパティ {0}件を表示", empties.length) : t("空のプロパティを非表示")}
             </button>
           )}
           {model.canEdit && (
             <button type="button" className="flex items-center gap-1 h-[30px] px-1.5 rounded text-faint hover-bg text-[13px]" onClick={(e) => setAddAnchor(e.currentTarget)}>
-              <Plus size={14} /> プロパティを追加
+              <Plus size={14} /> {t("プロパティを追加")}
             </button>
           )}
         </div>
@@ -114,7 +115,7 @@ function PropRow({ row, prop }: { row: DbRow; prop: DbProperty }) {
         onClick={onValueClick}
       >
         {empty ? (
-          <span className="text-faint">{editable ? "空" : isEditableType(prop.type) ? "空" : ""}</span>
+          <span className="text-faint">{editable ? t("空") : isEditableType(prop.type) ? t("空") : ""}</span>
         ) : (
           <PropertyValue
             row={row}

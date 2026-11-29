@@ -7,6 +7,7 @@ import { asDate, asFiles, asIds, formatDateValueRange, formatNumber, formatTimes
 import { isDate, valueToString, formatNumberPlain, type FValue } from "./formula";
 import { useDb } from "./useDatabase";
 import { EMBED_ICON, parseEmbed } from "../editor/embeds";
+import { formatNumber as formatLocaleNumber, t } from "../lib/i18n";
 
 // ---------- 小さな表示部品 ----------
 export function OptionTag({
@@ -46,7 +47,7 @@ export function OptionTag({
             e.stopPropagation();
             onRemove();
           }}
-          aria-label="削除"
+          aria-label={t("削除")}
         >
           ×
         </button>
@@ -91,7 +92,7 @@ export function UserChip({ user, showName = true, size = 20 }: { user: LiteUser 
   return (
     <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
       <Avatar user={asUser(user) ?? null} size={size} />
-      {showName && <span className="truncate">{user?.name ?? "不明なユーザー"}</span>}
+      {showName && <span className="truncate">{user?.name ?? t("不明なユーザー")}</span>}
     </span>
   );
 }
@@ -167,7 +168,7 @@ export function PropertyValue({
     case "title":
       return (
         <span className={clsx("min-w-0", wrap ? "whitespace-pre-wrap break-words" : "truncate", !row.title && "text-faint")}>
-          {row.title || "無題"}
+          {row.title || t("無題")}
         </span>
       );
     case "text": {
@@ -241,7 +242,7 @@ export function PropertyValue({
     case "last_edited_by":
       return row.updatedBy ? <UserChip user={compute.users(row.updatedBy)} /> : null;
     case "char_count":
-      return <span className="truncate tabular-nums w-full text-right">{(row.charCount ?? 0).toLocaleString("ja-JP")}字</span>;
+      return <span className="truncate tabular-nums w-full text-right">{t("{0}字", formatLocaleNumber(row.charCount ?? 0))}</span>;
     case "created_time":
       return <span className="truncate">{formatTimestamp(row.createdAt)}</span>;
     case "last_edited_time":
@@ -318,7 +319,7 @@ function RelationChips({ row, prop, compute, wrap }: { row: DbRow; prop: DbPrope
     <span className={clsx("flex gap-1 min-w-0", wrap ? "flex-wrap" : "overflow-hidden")}>
       {ids.map((id) => {
         const r = rel?.rowById.get(id);
-        const label = r ? r.title || "無題" : rel ? "（削除済み）" : "…";
+        const label = r ? r.title || t("無題") : rel ? t("（削除済み）") : "…";
         const clickable = db.canOpenRows && !!r;
         return (
           <span

@@ -11,6 +11,7 @@ import { orderedProps, isPropVisible, visibilityConfig } from "./viewUtils";
 import { randomId, useDb } from "./useDatabase";
 import { useDebouncedCallback } from "./hooks";
 import { OptionTag } from "./PropertyValue";
+import { t } from "../lib/i18n";
 
 const selCls = "input py-1 px-1.5 text-[13px] w-auto min-w-0";
 
@@ -27,7 +28,7 @@ function DebouncedInput({ value, onChange, type = "text", placeholder }: { value
       type={type}
       inputMode={type === "number" ? "decimal" : undefined}
       value={v}
-      placeholder={placeholder ?? "値"}
+      placeholder={placeholder ?? t("値")}
       onChange={(e) => {
         setV(e.target.value);
         push(e.target.value);
@@ -58,7 +59,7 @@ function MultiPick({ items, value, placeholder, dot, onChange }: { items: PickIt
       <OptionTag key={id} name={o.label} color={o.color} dot={dot} />
     ) : (
       <span key={id} className="truncate">
-        {o?.label ?? "（削除済み）"}
+        {o?.label ?? t("（削除済み）")}
       </span>
     );
   return (
@@ -71,7 +72,7 @@ function MultiPick({ items, value, placeholder, dot, onChange }: { items: PickIt
         {selected.length ? (
           <span className="flex items-center gap-1 min-w-0 overflow-hidden">
             {selected.slice(0, 3).map((id) => tag(byId.get(id), id))}
-            {selected.length > 3 && <span className="text-[12px] text-faint shrink-0">ほか {selected.length - 3}</span>}
+            {selected.length > 3 && <span className="text-[12px] text-faint shrink-0">{t("ほか {0}", selected.length - 3)}</span>}
           </span>
         ) : (
           <span className="text-faint">{placeholder}</span>
@@ -87,8 +88,8 @@ function MultiPick({ items, value, placeholder, dot, onChange }: { items: PickIt
           }}
         >
           <div className="w-[240px] p-1 text-sm">
-            {items.length > 8 && <input className="input py-1 mb-1" autoFocus placeholder="検索" value={q} onChange={(e) => setQ(e.target.value)} />}
-            <div className="text-[11px] text-faint px-2 pt-0.5 pb-1">複数選ぶと、どれかに一致する行が対象になります</div>
+            {items.length > 8 && <input className="input py-1 mb-1" autoFocus placeholder={t("検索")} value={q} onChange={(e) => setQ(e.target.value)} />}
+            <div className="text-[11px] text-faint px-2 pt-0.5 pb-1">{t("複数選ぶと、どれかに一致する行が対象になります")}</div>
             <div className="max-h-[260px] overflow-auto scrollbar-thin">
               {shown.map((o) => {
                 const on = selected.includes(o.id);
@@ -106,11 +107,11 @@ function MultiPick({ items, value, placeholder, dot, onChange }: { items: PickIt
                   </button>
                 );
               })}
-              {!shown.length && <div className="px-2 py-2 text-faint text-xs">見つかりません</div>}
+              {!shown.length && <div className="px-2 py-2 text-faint text-xs">{t("見つかりません")}</div>}
             </div>
             {selected.length > 0 && (
               <button type="button" className="menu-item w-full text-soft" onClick={() => onChange(null)}>
-                <X size={14} /> 選択をすべて外す
+                <X size={14} /> {t("選択をすべて外す")}
               </button>
             )}
           </div>
@@ -133,16 +134,16 @@ function FilterValue({ filter, prop, onChange }: { filter: ViewFilter; prop: DbP
           items={(prop.config.options ?? []).map((o) => ({ id: o.id, label: o.name, color: o.color }))}
           value={v}
           dot={prop.type === "status"}
-          placeholder="オプションを選択"
+          placeholder={t("オプションを選択")}
           onChange={onChange}
         />
       );
     case "person":
       return (
         <MultiPick
-          items={[...(db.meId ? [{ id: ME, label: "自分" }] : []), ...db.users.map((u) => ({ id: u.id, label: u.name }))]}
+          items={[...(db.meId ? [{ id: ME, label: t("自分") }] : []), ...db.users.map((u) => ({ id: u.id, label: u.name }))]}
           value={v}
-          placeholder="ユーザーを選択"
+          placeholder={t("ユーザーを選択")}
           onChange={onChange}
         />
       );
@@ -150,9 +151,9 @@ function FilterValue({ filter, prop, onChange }: { filter: ViewFilter; prop: DbP
       const rel = db.compute.related(prop.config.relationDatabaseId);
       return (
         <MultiPick
-          items={(rel?.rows ?? []).slice(0, 300).map((r) => ({ id: r.id, label: r.title || "無題" }))}
+          items={(rel?.rows ?? []).slice(0, 300).map((r) => ({ id: r.id, label: r.title || t("無題") }))}
           value={v}
-          placeholder="ページを選択"
+          placeholder={t("ページを選択")}
           onChange={onChange}
         />
       );
@@ -172,7 +173,7 @@ function FilterValue({ filter, prop, onChange }: { filter: ViewFilter; prop: DbP
                 {r.label}
               </option>
             ))}
-            <option value="exact">日付を指定</option>
+            <option value="exact">{t("日付を指定")}</option>
           </select>
           {!isRel && <input type="date" className={clsx(selCls, "flex-1")} value={typeof v === "string" ? v.slice(0, 10) : ""} onChange={(e) => onChange(e.target.value || null)} />}
         </div>
@@ -200,7 +201,7 @@ export function FilterPanel({ view }: { view: DbView }) {
   const readOnly = !db.canEdit;
   return (
     <div className="p-2 w-[min(560px,calc(100vw-16px))] text-sm">
-      {filters.length === 0 && <div className="px-1 py-2 text-faint text-[13px]">フィルターはまだありません。条件に合う行だけを表示できます。</div>}
+      {filters.length === 0 && <div className="px-1 py-2 text-faint text-[13px]">{t("フィルターはまだありません。条件に合う行だけを表示できます。")}</div>}
       <div className="space-y-1.5">
         {filters.map((f, i) => {
           const prop = db.compute.propById.get(f.propertyId);
@@ -208,14 +209,14 @@ export function FilterPanel({ view }: { view: DbView }) {
             <div key={f.id} className={clsx("flex items-center gap-1 flex-wrap sm:flex-nowrap", readOnly && "pointer-events-none opacity-80")}>
               <div className="w-[64px] shrink-0 text-[13px] text-soft">
                 {i === 0 ? (
-                  "条件"
+                  t("条件")
                 ) : i === 1 ? (
                   <select className={clsx(selCls, "w-full")} value={mode} onChange={(e) => void db.actions.updateView(view.id, { config: { filterMode: e.target.value as "and" | "or" } })}>
-                    <option value="and">かつ</option>
-                    <option value="or">または</option>
+                    <option value="and">{t("かつ")}</option>
+                    <option value="or">{t("または")}</option>
                   </select>
                 ) : (
-                  <span className="px-1.5">{mode === "and" ? "かつ" : "または"}</span>
+                  <span className="px-1.5">{mode === "and" ? t("かつ") : t("または")}</span>
                 )}
               </div>
               <select
@@ -231,7 +232,7 @@ export function FilterPanel({ view }: { view: DbView }) {
                     {p.name}
                   </option>
                 ))}
-                {!prop && <option value={f.propertyId}>（削除済み）</option>}
+                {!prop && <option value={f.propertyId}>{t("（削除済み）")}</option>}
               </select>
               {prop && (
                 <>
@@ -245,7 +246,7 @@ export function FilterPanel({ view }: { view: DbView }) {
                   <FilterValue filter={f} prop={prop} onChange={(value) => patch(f.id, { value: value ?? undefined })} />
                 </>
               )}
-              <button type="button" className="btn btn-ghost p-1 shrink-0" aria-label="フィルターを削除" onClick={() => save(filters.filter((x) => x.id !== f.id))}>
+              <button type="button" className="btn btn-ghost p-1 shrink-0" aria-label={t("フィルターを削除")} onClick={() => save(filters.filter((x) => x.id !== f.id))}>
                 <Trash size={14} className="text-soft" />
               </button>
             </div>
@@ -255,11 +256,11 @@ export function FilterPanel({ view }: { view: DbView }) {
       {!readOnly && (
         <div className="flex items-center justify-between mt-2">
           <button type="button" className="btn btn-ghost text-soft text-[13px] px-2" onClick={add}>
-            <Plus size={14} /> フィルターを追加
+            <Plus size={14} /> {t("フィルターを追加")}
           </button>
           {filters.length > 0 && (
             <button type="button" className="btn btn-ghost text-soft text-[13px] px-2" onClick={() => save([])}>
-              すべて削除
+              {t("すべて削除")}
             </button>
           )}
         </div>
@@ -285,7 +286,7 @@ export function SortPanel({ view }: { view: DbView }) {
   const readOnly = !db.canEdit;
   return (
     <div className="p-2 w-[min(420px,calc(100vw-16px))] text-sm">
-      {sorts.length === 0 && <div className="px-1 py-2 text-faint text-[13px]">並べ替えはまだありません。手動の並び順で表示しています。</div>}
+      {sorts.length === 0 && <div className="px-1 py-2 text-faint text-[13px]">{t("並べ替えはまだありません。手動の並び順で表示しています。")}</div>}
       <div className="space-y-1.5">
         {sorts.map((s, i) => (
           <div
@@ -322,10 +323,10 @@ export function SortPanel({ view }: { view: DbView }) {
               ))}
             </select>
             <select className={selCls} value={s.direction} onChange={(e) => save(sorts.map((x, j) => (j === i ? { ...x, direction: e.target.value as "asc" | "desc" } : x)))}>
-              <option value="asc">昇順</option>
-              <option value="desc">降順</option>
+              <option value="asc">{t("昇順")}</option>
+              <option value="desc">{t("降順")}</option>
             </select>
-            <button type="button" className="btn btn-ghost p-1 shrink-0" aria-label="並べ替えを削除" onClick={() => save(sorts.filter((_, j) => j !== i))}>
+            <button type="button" className="btn btn-ghost p-1 shrink-0" aria-label={t("並べ替えを削除")} onClick={() => save(sorts.filter((_, j) => j !== i))}>
               <X size={14} className="text-soft" />
             </button>
           </div>
@@ -334,11 +335,11 @@ export function SortPanel({ view }: { view: DbView }) {
       {!readOnly && (
         <div className="flex items-center justify-between mt-2">
           <button type="button" className="btn btn-ghost text-soft text-[13px] px-2" onClick={add} disabled={sorts.length >= props.length}>
-            <Plus size={14} /> 並べ替えを追加
+            <Plus size={14} /> {t("並べ替えを追加")}
           </button>
           {sorts.length > 0 && (
             <button type="button" className="btn btn-ghost text-soft text-[13px] px-2" onClick={() => save([])}>
-              <Trash size={14} /> 並べ替えを削除
+              <Trash size={14} /> {t("並べ替えを削除")}
             </button>
           )}
         </div>
@@ -378,17 +379,17 @@ export function PropertiesPanel({ view }: { view: DbView }) {
   return (
     <div className="p-1 w-[280px] text-sm">
       <div className="p-1">
-        <input className="input py-1 text-[13px]" placeholder="プロパティを検索" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input py-1 text-[13px]" placeholder={t("プロパティを検索")} value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <div className="flex items-center justify-between px-2 py-1 text-[11px] text-faint">
-        <span>このビューのプロパティ</span>
+        <span>{t("このビューのプロパティ")}</span>
         {!readOnly && (
           <span className="flex gap-2">
             <button type="button" className="hover:underline" onClick={() => setAll(true)}>
-              すべて表示
+              {t("すべて表示")}
             </button>
             <button type="button" className="hover:underline" onClick={() => setAll(false)}>
-              すべて非表示
+              {t("すべて非表示")}
             </button>
           </span>
         )}
@@ -418,13 +419,13 @@ export function PropertiesPanel({ view }: { view: DbView }) {
               <PropIcon type={p.type} />
               <span className={clsx("flex-1 truncate", !visible && "text-faint")}>{p.name}</span>
               {p.type === "title" ? (
-                <span className="text-[11px] text-faint">常に表示</span>
+                <span className="text-[11px] text-faint">{t("常に表示")}</span>
               ) : (
                 <button
                   type="button"
                   className="p-0.5 rounded hover-bg"
                   disabled={readOnly}
-                  aria-label={visible ? "非表示にする" : "表示する"}
+                  aria-label={visible ? t("非表示にする") : t("表示する")}
                   onClick={() => setVisible(p.id, !visible)}
                 >
                   {visible ? <Eye size={15} className="text-soft" /> : <EyeOff size={15} className="text-faint" />}
@@ -438,7 +439,7 @@ export function PropertiesPanel({ view }: { view: DbView }) {
         <>
           <div className="my-1 border-t border-c" />
           <button type="button" className="menu-item text-soft" onClick={(e) => setAddAnchor(e.currentTarget)}>
-            <Plus size={14} /> プロパティを追加
+            <Plus size={14} /> {t("プロパティを追加")}
           </button>
           <Popover anchor={addAnchor} open={!!addAnchor} onClose={() => setAddAnchor(null)} placement="right-start">
             <AddPropertyMenu onCreated={() => setAddAnchor(null)} />
@@ -460,7 +461,7 @@ export function GroupPanel({ view }: { view: DbView }) {
   const readOnly = !db.canEdit;
   return (
     <div className="p-1 w-[260px] text-sm">
-      <div className="px-2 py-1 text-[11px] text-faint">グループ化するプロパティ</div>
+      <div className="px-2 py-1 text-[11px] text-faint">{t("グループ化するプロパティ")}</div>
       {props.map((p) => (
         <button
           type="button"
@@ -474,10 +475,10 @@ export function GroupPanel({ view }: { view: DbView }) {
           {view.config.groupBy === p.id && <Check size={14} />}
         </button>
       ))}
-      {!props.length && <div className="px-2 py-2 text-[13px] text-faint">ステータス・セレクト・チェックボックスなどのプロパティを追加してください</div>}
+      {!props.length && <div className="px-2 py-2 text-[13px] text-faint">{t("ステータス・セレクト・チェックボックスなどのプロパティを追加してください")}</div>}
       <div className="my-1 border-t border-c" />
       <label className="flex items-center justify-between gap-2 px-2 py-1">
-        <span>空のグループを非表示</span>
+        <span>{t("空のグループを非表示")}</span>
         <Toggle checked={!!view.config.hideEmptyGroups} disabled={readOnly} onChange={(v) => void db.actions.updateView(view.id, { config: { hideEmptyGroups: v } })} />
       </label>
     </div>
@@ -496,32 +497,32 @@ export function LayoutPanel({ view }: { view: DbView }) {
   return (
     <div className={clsx("p-2 w-[300px] text-sm space-y-2", readOnly && "pointer-events-none opacity-80")}>
       <div className="grid grid-cols-5 gap-1">
-        {VIEW_TYPES.map((t) => (
+        {VIEW_TYPES.map((vt) => (
           <button
             type="button"
-            key={t.type}
+            key={vt.type}
             className={clsx(
               "flex flex-col items-center gap-1 rounded-md border py-2 text-[11px]",
-              view.type === t.type ? "border-[var(--accent)] text-[var(--accent)]" : "border-c hover-bg text-soft",
+              view.type === vt.type ? "border-[var(--accent)] text-[var(--accent)]" : "border-c hover-bg text-soft",
             )}
-            onClick={() => view.type !== t.type && void db.actions.updateView(view.id, { type: t.type })}
+            onClick={() => view.type !== vt.type && void db.actions.updateView(view.id, { type: vt.type })}
           >
-            <t.icon size={18} strokeWidth={1.7} />
-            {t.label}
+            <vt.icon size={18} strokeWidth={1.7} />
+            {vt.label}
           </button>
         ))}
       </div>
       {view.type === "table" && (
         <label className="flex items-center justify-between gap-2 px-1">
-          <span>セル内で折り返す</span>
+          <span>{t("セル内で折り返す")}</span>
           <Toggle checked={!!view.config.wrapCells} onChange={(v) => set({ wrapCells: v })} />
         </label>
       )}
       {view.type === "board" && (
         <label className="flex items-center justify-between gap-2 px-1">
-          <span className="shrink-0">グループ</span>
+          <span className="shrink-0">{t("グループ")}</span>
           <select className={selCls} value={view.config.groupBy ?? ""} onChange={(e) => set({ groupBy: e.target.value || null })}>
-            <option value="">なし</option>
+            <option value="">{t("なし")}</option>
             {db.data.properties
               .filter((p) => GROUPABLE.includes(p.type))
               .map((p) => (
@@ -534,16 +535,16 @@ export function LayoutPanel({ view }: { view: DbView }) {
       )}
       {view.type === "board" && (
         <label className="flex items-center justify-between gap-2 px-1">
-          <span>空のグループを非表示</span>
+          <span>{t("空のグループを非表示")}</span>
           <Toggle checked={!!view.config.hideEmptyGroups} onChange={(v) => set({ hideEmptyGroups: v })} />
         </label>
       )}
       {(view.type === "gallery" || view.type === "board") && (
         <label className="flex items-center justify-between gap-2 px-1">
-          <span className="shrink-0">カードのプレビュー</span>
+          <span className="shrink-0">{t("カードのプレビュー")}</span>
           <select className={selCls} value={view.config.cardPreview ?? (view.type === "gallery" ? "cover" : "none")} onChange={(e) => set({ cardPreview: e.target.value })}>
-            <option value="none">なし</option>
-            <option value="cover">ページのカバー</option>
+            <option value="none">{t("なし")}</option>
+            <option value="cover">{t("ページのカバー")}</option>
             {fileProps.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -554,19 +555,19 @@ export function LayoutPanel({ view }: { view: DbView }) {
       )}
       {(view.type === "gallery" || view.type === "board") && (
         <label className="flex items-center justify-between gap-2 px-1">
-          <span className="shrink-0">カードのサイズ</span>
+          <span className="shrink-0">{t("カードのサイズ")}</span>
           <select className={selCls} value={view.config.cardSize ?? "medium"} onChange={(e) => set({ cardSize: e.target.value as "small" | "medium" | "large" })}>
-            <option value="small">小</option>
-            <option value="medium">中</option>
-            <option value="large">大</option>
+            <option value="small">{t("小::サイズ")}</option>
+            <option value="medium">{t("中::サイズ")}</option>
+            <option value="large">{t("大::サイズ")}</option>
           </select>
         </label>
       )}
       {view.type === "calendar" && (
         <label className="flex items-center justify-between gap-2 px-1">
-          <span className="shrink-0">表示する日付</span>
+          <span className="shrink-0">{t("表示する日付")}</span>
           <select className={selCls} value={view.config.calendarBy ?? ""} onChange={(e) => set({ calendarBy: e.target.value || null })}>
-            <option value="">選択してください</option>
+            <option value="">{t("選択してください")}</option>
             {dateProps.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}

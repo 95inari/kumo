@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Api } from "../lib/api";
 import { StaticAppProvider, pageTitle } from "../lib/app";
+import { t } from "../lib/i18n";
 import { Spinner } from "../components/ui";
 import { PageHeader } from "./PageHeader";
 import { DocEditor } from "../editor/DocEditor";
@@ -23,14 +24,14 @@ export default function PublicPage() {
         <Spinner />
       </div>
     );
-  if (!q.data) return <div className="h-full flex items-center justify-center text-soft">このページは公開されていないか、削除されました</div>;
+  if (!q.data) return <div className="h-full flex items-center justify-center text-soft">{t("このページは公開されていないか、削除されました")}</div>;
   const page = q.data.page;
   return (
     <StaticAppProvider pages={pages}>
       <div className="h-full flex flex-col">
         <div className="h-10 shrink-0 flex items-center justify-between px-4 text-xs text-faint border-b border-c">
           <span>{pageTitle(page)}</span>
-          <span>Kumo で公開</span>
+          <span>{t("Kumo で公開")}</span>
         </div>
         {page.type === "board" ? (
           <div className="flex-1 min-h-0">

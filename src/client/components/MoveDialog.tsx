@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { PageSummary } from "../../shared/types";
 import { pageTitle, useApp } from "../lib/app";
 import { usePageActions } from "../lib/hooks";
+import { t } from "../lib/i18n";
 import { Modal, toast } from "./ui";
 import { PagePicker } from "./Dialogs";
 
@@ -23,7 +24,7 @@ export function MoveDialog({ open, onClose, page }: { open: boolean; onClose: ()
   }, [pages, page.id]);
   if (!open) return null;
   return (
-    <Modal open={open} onClose={onClose} title={`「${pageTitle(page)}」の移動先`} width={440}>
+    <Modal open={open} onClose={onClose} title={t("「{0}」の移動先", pageTitle(page))} width={440}>
       <PagePicker
         allowRoot
         exclude={exclude}
@@ -31,7 +32,7 @@ export function MoveDialog({ open, onClose, page }: { open: boolean; onClose: ()
         onPick={async (target) => {
           onClose();
           await actions.move(page.id, target?.id ?? null);
-          toast(`「${target ? pageTitle(target) : "トップ"}」に移動しました`);
+          toast(t("「{0}」に移動しました", target ? pageTitle(target) : t("トップ")));
         }}
       />
     </Modal>

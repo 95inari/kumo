@@ -19,6 +19,7 @@ import { getPageAccess } from "../access";
 import { notify } from "../hub";
 import { newId, now, parseJson } from "../lib/util";
 import { getPageRow, subtreeIds, toPage, type PageRow } from "../lib/pages";
+import type { Translate } from "../i18n";
 
 /** データベース API（プロパティ・ビュー・行の一括操作）。行の作成/更新/削除は /api/pages を使う */
 export const databaseRoutes = new Hono<AppEnv>();
@@ -173,13 +174,13 @@ function sanitizeConfig(type: PropertyType, config: unknown): PropertyConfig {
   return c;
 }
 
-function defaultConfig(type: PropertyType): PropertyConfig {
+function defaultConfig(t: Translate, type: PropertyType): PropertyConfig {
   if (type === "status")
     return {
       options: [
-        { id: newId(), name: "未着手", color: "gray", group: "todo" },
-        { id: newId(), name: "進行中", color: "blue", group: "in_progress" },
-        { id: newId(), name: "完了", color: "green", group: "done" },
+        { id: newId(), name: t("未着手"), color: "gray", group: "todo" },
+        { id: newId(), name: t("進行中"), color: "blue", group: "in_progress" },
+        { id: newId(), name: t("完了"), color: "green", group: "done" },
       ],
     };
   if (type === "select" || type === "multi_select") return { options: [] };
@@ -190,6 +191,7 @@ function defaultConfig(type: PropertyType): PropertyConfig {
 }
 
 // ----- 型変更時の値変換 -----
+// i18n-ignore（入力された文字を見分ける表）
 const TRUTHY = new Set(["true", "yes", "y", "1", "on", "✓", "✔", "☑", "x", "はい", "済", "完了", "済み"]);
 
 function valueToText(v: unknown, from: DbProperty, userNames: Map<string, string>): string | null {
@@ -312,6 +314,7 @@ databaseRoutes.get("/:id", async (c) => {
 
 // ---------- プロパティ ----------
 databaseRoutes.post("/:id/properties", async (c) => {
+  const t = c.get("t");
   const user = c.get("user");
   const dbId = c.req.param("id");
   const r = await requireDb(c.env, user, dbId, "edit");
@@ -319,8 +322,8 @@ databaseRoutes.post("/:id/properties", async (c) => {
   const body = await c.req.json<{ name?: string; type: PropertyType; config?: PropertyConfig; afterId?: string | null; beforeId?: string | null }>();
   if (!PROPERTY_TYPES.includes(body.type) || body.type === "title") return c.json({ error: "invalid type" }, 400);
   const props = await loadProperties(c.env, dbId);
-  const name = (body.name ?? "").trim().slice(0, 200) || "プロパティ";
-  const config = sanitizeConfig(body.type, { ...defaultConfig(body.type), ...(body.config ?? {}) });
+  const name = (body.name ?? "").trim().slice(0, 200) || t("プロパティ");
+  const config = sanitizeConfig(body.type, { ...defaultConfig(t, body.type), ...(body.config ?? {}) });
   const id = newId();
   const sortKey = keyBetweenIn(props, null, { afterId: body.afterId, beforeId: body.beforeId });
   await c.env.DB.prepare("INSERT INTO db_properties (id, database_id, name, type, config, sort_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
@@ -332,6 +335,7 @@ databaseRoutes.post("/:id/properties", async (c) => {
 });
 
 databaseRoutes.patch("/:id/properties/:pid", async (c) => {
+  const t = c.get("t");
   const user = c.get("user");
   const dbId = c.req.param("id");
   const pid = c.req.param("pid");
@@ -362,9 +366,9 @@ databaseRoutes.patch("/:id/properties/:pid", async (c) => {
     // 選択肢を引き継ぐ（select ⇄ status ⇄ multi_select）
     if (OPTION_TYPES.includes(type)) {
       if (!config.options?.length && OPTION_TYPES.includes(prop.type)) config.options = prop.config.options ?? [];
-      if (!config.options) config.options = type === "status" ? (defaultConfig("status").options ?? []) : [];
+      if (!config.options) config.options = type === "status" ? (defaultConfig(t, "status").options ?? []) : [];
     }
-    for (const [k, v] of Object.entries(defaultConfig(type))) if ((config as Record<string, unknown>)[k] === undefined) (config as Record<string, unknown>)[k] = v;
+    for (const [k, v] of Object.entries(defaultConfig(t, type))) if ((config as Record<string, unknown>)[k] === undefined) (config as Record<string, unknown>)[k] = v;
   }
   config = sanitizeConfig(type, config);
 
@@ -448,6 +452,7 @@ databaseRoutes.patch("/:id/properties/:pid", async (c) => {
 });
 
 databaseRoutes.delete("/:id/properties/:pid", async (c) => {
+  const t = c.get("t");
   const user = c.get("user");
   const dbId = c.req.param("id");
   const pid = c.req.param("pid");
@@ -455,7 +460,7 @@ databaseRoutes.delete("/:id/properties/:pid", async (c) => {
   if ("error" in r) return c.json({ error: r.error }, r.status);
   const prop = await c.env.DB.prepare("SELECT * FROM db_properties WHERE id = ? AND database_id = ?").bind(pid, dbId).first<PropRow>();
   if (!prop) return c.json({ error: "not_found" }, 404);
-  if (prop.type === "title") return c.json({ error: "タイトルプロパティは削除できません" }, 400);
+  if (prop.type === "title") return c.json({ error: t("タイトルプロパティは削除できません") }, 400);
   const views = await loadViews(c.env, dbId);
   const stmts: D1PreparedStatement[] = [
     c.env.DB.prepare("DELETE FROM db_properties WHERE id = ?").bind(pid),
@@ -514,17 +519,18 @@ function defaultViewConfig(type: ViewType, props: DbProperty[]): ViewConfig {
   }
   return {};
 }
-const VIEW_LABEL: Record<ViewType, string> = {
-  table: "テーブル",
-  board: "ボード",
-  list: "リスト",
-  gallery: "ギャラリー",
-  calendar: "カレンダー",
-  timeline: "タイムライン",
-  flow: "フロー",
-};
+const viewLabel = (t: Translate): Record<ViewType, string> => ({
+  table: t("テーブル"),
+  board: t("ボード::ビュー"),
+  list: t("リスト"),
+  gallery: t("ギャラリー"),
+  calendar: t("カレンダー"),
+  timeline: t("タイムライン"),
+  flow: t("フロー"),
+});
 
 databaseRoutes.post("/:id/views", async (c) => {
+  const t = c.get("t");
   const user = c.get("user");
   const dbId = c.req.param("id");
   const r = await requireDb(c.env, user, dbId, "edit");
@@ -533,7 +539,7 @@ databaseRoutes.post("/:id/views", async (c) => {
   if (!VIEW_TYPES.includes(body.type)) return c.json({ error: "invalid type" }, 400);
   const [props, views] = await Promise.all([loadProperties(c.env, dbId), loadViews(c.env, dbId)]);
   const config: ViewConfig = { ...defaultViewConfig(body.type, props), ...(isObj(body.config) ? body.config : {}) };
-  const name = (body.name ?? "").trim().slice(0, 100) || VIEW_LABEL[body.type];
+  const name = (body.name ?? "").trim().slice(0, 100) || viewLabel(t)[body.type];
   const id = newId();
   const sortKey = keyBetweenIn(views, null, { afterId: body.afterId });
   await c.env.DB.prepare("INSERT INTO db_views (id, database_id, name, type, config, sort_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
@@ -584,6 +590,7 @@ databaseRoutes.patch("/:id/views/:vid", async (c) => {
 });
 
 databaseRoutes.delete("/:id/views/:vid", async (c) => {
+  const t = c.get("t");
   const user = c.get("user");
   const dbId = c.req.param("id");
   const vid = c.req.param("vid");
@@ -591,13 +598,14 @@ databaseRoutes.delete("/:id/views/:vid", async (c) => {
   if ("error" in r) return c.json({ error: r.error }, r.status);
   const views = await loadViews(c.env, dbId);
   if (!views.some((v) => v.id === vid)) return c.json({ error: "not_found" }, 404);
-  if (views.length <= 1) return c.json({ error: "最後のビューは削除できません" }, 400);
+  if (views.length <= 1) return c.json({ error: t("最後のビューは削除できません") }, 400);
   await c.env.DB.prepare("DELETE FROM db_views WHERE id = ?").bind(vid).run();
   await notify(c.env, { type: "database", databaseId: dbId });
   return c.json({ ok: true });
 });
 
 databaseRoutes.post("/:id/views/:vid/duplicate", async (c) => {
+  const t = c.get("t");
   const user = c.get("user");
   const dbId = c.req.param("id");
   const vid = c.req.param("vid");
@@ -607,7 +615,7 @@ databaseRoutes.post("/:id/views/:vid/duplicate", async (c) => {
   const view = views.find((v) => v.id === vid);
   if (!view) return c.json({ error: "not_found" }, 404);
   const id = newId();
-  const name = `${view.name} のコピー`.slice(0, 100);
+  const name = t("{0} のコピー", view.name).slice(0, 100);
   const sortKey = keyBetweenIn(views, null, { afterId: vid });
   await c.env.DB.prepare("INSERT INTO db_views (id, database_id, name, type, config, sort_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
     .bind(id, dbId, name, view.type, JSON.stringify(view.config), sortKey, now())

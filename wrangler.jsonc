@@ -9,13 +9,16 @@
     "run_worker_first": ["/api/*", "/auth/*", "/parties/*", "/files/*"]
   },
   "observability": { "enabled": true },
-  // 毎朝 8:00（日本時間）に期限リマインダーを送る
-  "triggers": { "crons": ["0 23 * * *"] },
+  // 毎時実行して、それぞれのユーザーのタイムゾーンで朝 8 時になった人に期限リマインダーを送る
+  "triggers": { "crons": ["0 * * * *"] },
   "vars": {
     // 本番URL（例: https://kumo.example.com）。空ならリクエストのオリジンを使う
     "APP_URL": "",
     // 未登録でもこのドメインのGoogleアカウントは member としてログイン可（カンマ区切り、任意）
-    "ALLOWED_DOMAINS": ""
+    "ALLOWED_DOMAINS": "",
+    // 言語・タイムゾーンがまだ分からないユーザーへの通知に使う（ブラウザで開くと、その人の設定に置き換わる）。空なら英語・UTC
+    "DEFAULT_LOCALE": "",
+    "DEFAULT_TIMEZONE": ""
   },
   "d1_databases": [
     {

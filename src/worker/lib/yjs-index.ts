@@ -44,7 +44,7 @@ export function indexDoc(doc: Y.Doc): DocIndex {
       }
       if (name === "dialogue") {
         const speaker = node.getAttribute("speaker");
-        if (typeof speaker === "string" && speaker) current += speaker + "「";
+        if (typeof speaker === "string" && speaker) current += speaker + "「"; // i18n-ignore（検索用の本文）
       }
       if (name === "mention") {
         const id = node.getAttribute("userId");

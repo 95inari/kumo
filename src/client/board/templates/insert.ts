@@ -8,6 +8,9 @@ import type { BoardTemplate } from "./templates";
 const PAD = 56;
 const NUNITO = 6;
 
+/** 1行の文字の幅（文字の大きさを 1 とした目安。漢字・かななどの全角は 1、英数字などは 0.6） */
+const textEms = (line: string) => [...line].reduce((w, ch) => w + (/[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/.test(ch) ? 1 : 0.6), 0);
+
 /** テンプレートの各ノードの矩形（テンプレート内のローカル座標） */
 export function templateRects(tpl: BoardTemplate): { nodes: Map<string, Rect>; texts: Rect[] } {
   const nodes = new Map<string, Rect>();
@@ -28,7 +31,7 @@ export function templateRects(tpl: BoardTemplate): { nodes: Map<string, Rect>; t
     const res = layoutGraph(
       // 定義順を並び順のヒントにする（サイズの違いで順番が入れ替わらないよう十分に離す）
       tpl.nodes.map((n, i) => ({ id: n.key, ...size(n.key), x: 0, y: i * 10000 })),
-      tpl.edges.map((e) => ({ from: e.from, to: e.to, labelWidth: e.label ? Math.max(...e.label.split("\n").map((l) => l.length)) * 16 + 8 : 0 })),
+      tpl.edges.map((e) => ({ from: e.from, to: e.to, labelWidth: e.label ? Math.ceil(Math.max(...e.label.split("\n").map(textEms)) * 16) + 8 : 0 })),
       { direction: layout.type === "auto-tb" ? "TB" : "LR", rankGap: layout.rankGap, nodeGap: layout.nodeGap },
     );
     for (const n of tpl.nodes) {
@@ -39,7 +42,7 @@ export function templateRects(tpl: BoardTemplate): { nodes: Map<string, Rect>; t
   const texts: Rect[] = (tpl.texts ?? []).map((t) => {
     const lines = t.text.split("\n");
     const fs = t.size === "s" ? 16 : 20;
-    const w = Math.max(...lines.map((l) => l.length)) * fs + 16;
+    const w = Math.ceil(Math.max(...lines.map(textEms)) * fs) + 16;
     const h = lines.length * Math.round(fs * 1.35) + 8;
     const cx = layout.type === "grid" ? t.at[0] * layout.dx : t.at[0];
     const cy = layout.type === "grid" ? t.at[1] * layout.dy : t.at[1];

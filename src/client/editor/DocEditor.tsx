@@ -4,7 +4,7 @@ import YProvider from "y-partyserver/provider";
 import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu } from "@blocknote/core";
 import { CommentsExtension, DefaultThreadStoreAuth } from "@blocknote/core/comments";
 import { YjsThreadStore, YjsVersioningExtension, withCollaboration } from "@blocknote/core/yjs";
-import { ja } from "@blocknote/core/locales";
+import { de, en, es, fr, ja, ko, pt, zh, zhTW } from "@blocknote/core/locales";
 import type { VersionStorage, VersionError } from "@blocknote/core/extensions";
 import {
   BlockNoteViewEditor,
@@ -31,6 +31,11 @@ import { scenarioSlashItems } from "./scenario/slash";
 import { isAutoEmbeddable } from "./embeds";
 import { KumoSideMenu } from "./BlockMenu";
 import { canWriteAccess, parseRoomAccess, requestRecheck } from "../lib/roomAccess";
+import { locale, t, type Locale } from "../lib/i18n";
+
+/** BlockNote の画面の言語 */
+const BLOCKNOTE_DICTIONARIES = { ja, en, "zh-CN": zh, "zh-TW": zhTW, ko, es, fr, de, "pt-BR": pt } satisfies Record<Locale, typeof ja>;
+const dictionary = BLOCKNOTE_DICTIONARIES[locale];
 
 export type DocPanel = "comments" | "history" | null;
 
@@ -90,13 +95,13 @@ export function DocEditor(props: Props) {
       const rejected = !can && wasEditable && done;
       setServerEdit(can);
       if (msg.changed) void queryClient.invalidateQueries({ queryKey: ["page", page.id] });
-      const why = msg.archived ? "このページはゴミ箱に移動されたため、閲覧のみに切り替えました" : "編集の権限がなくなったため、閲覧のみに切り替えました";
+      const why = msg.archived ? t("このページはゴミ箱に移動されたため、閲覧のみに切り替えました") : t("編集の権限がなくなったため、閲覧のみに切り替えました");
       if (rejected) {
         toast(why);
         // サーバーの内容で開き直す（保存されなかった変更が画面に残らないように）
         setGeneration((g) => g + 1);
       } else if (msg.changed && !can) toast(why);
-      else if (msg.changed && !wasEditable) toast("このページを編集できるようになりました");
+      else if (msg.changed && !wasEditable) toast(t("このページを編集できるようになりました"));
     };
     provider.on("custom-message", onServerMessage);
     const timer = setTimeout(markSynced, 4000);
@@ -127,7 +132,7 @@ export function DocEditor(props: Props) {
   if (!conn?.synced) {
     return (
       <div className="py-6 flex items-center gap-2 text-faint text-sm">
-        <Spinner /> 読み込み中…
+        <Spinner /> {t("読み込み中…")}
       </div>
     );
   }
@@ -209,7 +214,7 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
   const editor = useCreateBlockNote(
     withCollaboration({
       schema,
-      dictionary: { ...ja, side_menu: { ...ja.side_menu, drag_handle_label: "ドラッグで移動・クリックでメニュー" } },
+      dictionary: { ...dictionary, side_menu: { ...dictionary.side_menu, drag_handle_label: t("ドラッグで移動・クリックでメニュー") } },
       uploadFile: isGuest ? undefined : async (file: File) => (await uploadFile(file)).url,
       // Google ドライブ・YouTube などのリンクを空の行に貼ったら埋め込みにする
       pasteHandler: ({ event, editor: ed, defaultPasteHandler }) => {
@@ -239,7 +244,7 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
               resolveUsers: async (ids: string[]) =>
                 ids.map((id) => {
                   const u = userById(id);
-                  return { id, username: u?.name ?? "不明なユーザー", avatarUrl: u?.avatarUrl ?? "" };
+                  return { id, username: u?.name ?? t("不明なユーザー"), avatarUrl: u?.avatarUrl ?? "" };
                 }),
             }),
             YjsVersioningExtension({
@@ -247,7 +252,7 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
               resolveUsers: async (ids: string[]) =>
                 ids.map((id) => {
                   const u = userById(id);
-                  return { id, username: u?.name ?? "不明なユーザー", avatarUrl: u?.avatarUrl ?? "" };
+                  return { id, username: u?.name ?? t("不明なユーザー"), avatarUrl: u?.avatarUrl ?? "" };
                 }),
             }),
           ],
@@ -279,12 +284,14 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
   const slashItems = useMemo(() => {
     return (query: string) => {
       const base = getDefaultReactSlashMenuItems(editor);
+      const pageGroup = t("ページ::複数");
+      // aliases は検索用の語なので訳さない（日本語の読みと英語を並べて、どちらで打っても見つかるようにする）
       const custom: DefaultReactSuggestionItem[] = [
         {
-          title: "ページ",
-          subtext: "このページの中に新しいサブページを作成",
-          aliases: ["page", "subpage", "ぺーじ", "サブページ"],
-          group: "ページ",
+          title: t("ページ"),
+          subtext: t("このページの中に新しいサブページを作成"),
+          aliases: ["page", "subpage", "ぺーじ", "サブページ"], // i18n-ignore
+          group: pageGroup,
           icon: <FileText size={18} />,
           onItemClick: async () => {
             try {
@@ -297,14 +304,14 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
           },
         },
         {
-          title: "ボード（ホワイトボード）",
-          subtext: "Miroのような無限キャンバスを埋め込み",
-          aliases: ["board", "whiteboard", "miro", "ぼーど", "ホワイトボード", "キャンバス"],
-          group: "ページ",
+          title: t("ボード（ホワイトボード）"),
+          subtext: t("Miroのような無限キャンバスを埋め込み"),
+          aliases: ["board", "whiteboard", "miro", "canvas", "ぼーど", "ホワイトボード", "キャンバス"], // i18n-ignore
+          group: pageGroup,
           icon: <LayoutDashboard size={18} />,
           onItemClick: async () => {
             try {
-              const p = await Api.createPage({ type: "board", parentId: page.id, title: "ボード" });
+              const p = await Api.createPage({ type: "board", parentId: page.id, title: t("ボード") });
               insertOrUpdateBlockForSlashMenu(editor, { type: "boardEmbed", props: { pageId: p.id } });
             } catch (e) {
               toast((e as Error).message, "error");
@@ -312,14 +319,14 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
           },
         },
         {
-          title: "データベース（インライン）",
-          subtext: "テーブル・ボード・カレンダーで管理できる表",
-          aliases: ["database", "table", "db", "でーたべーす", "データベース", "表"],
-          group: "ページ",
+          title: t("データベース（インライン）"),
+          subtext: t("テーブル・ボード・カレンダーで管理できる表"),
+          aliases: ["database", "table", "db", "でーたべーす", "データベース", "表"], // i18n-ignore
+          group: pageGroup,
           icon: <Database size={18} />,
           onItemClick: async () => {
             try {
-              const p = await Api.createPage({ type: "database", parentId: page.id, title: "データベース" });
+              const p = await Api.createPage({ type: "database", parentId: page.id, title: t("データベース") });
               insertOrUpdateBlockForSlashMenu(editor, { type: "databaseEmbed", props: { pageId: p.id } });
             } catch (e) {
               toast((e as Error).message, "error");
@@ -327,26 +334,27 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
           },
         },
         {
-          title: "埋め込み（Google ドライブなど）",
-          subtext: "ドキュメント・スプレッドシート・スライド・フォルダ・YouTube・Figma",
-          aliases: ["embed", "drive", "google", "gdrive", "youtube", "figma", "miro", "うめこみ", "ドライブ", "スプレッドシート", "ドキュメント", "スライド", "フォルダ"],
-          group: "ページ",
+          title: t("埋め込み（Google ドライブなど）"),
+          subtext: t("ドキュメント・スプレッドシート・スライド・フォルダ・YouTube・Figma"),
+          // i18n-ignore
+          aliases: ["embed", "drive", "google", "gdrive", "youtube", "figma", "miro", "document", "spreadsheet", "slides", "folder", "うめこみ", "ドライブ", "スプレッドシート", "ドキュメント", "スライド", "フォルダ"],
+          group: pageGroup,
           icon: <HardDrive size={18} />,
           onItemClick: () => insertOrUpdateBlockForSlashMenu(editor, { type: "embed" }),
         },
         {
-          title: "コールアウト",
-          subtext: "目立たせたい内容を囲む",
-          aliases: ["callout", "こーるあうと", "注意", "メモ"],
-          group: "基本ブロック",
+          title: t("コールアウト"),
+          subtext: t("目立たせたい内容を囲む"),
+          aliases: ["callout", "note", "memo", "warning", "こーるあうと", "注意", "メモ"], // i18n-ignore
+          group: t("基本ブロック"),
           icon: <Lightbulb size={18} />,
           onItemClick: () => insertOrUpdateBlockForSlashMenu(editor, { type: "callout" }),
         },
         {
-          title: "目次",
-          subtext: "見出しから目次を作成",
-          aliases: ["toc", "もくじ", "目次"],
-          group: "基本ブロック",
+          title: t("目次"),
+          subtext: t("見出しから目次を作成"),
+          aliases: ["toc", "contents", "outline", "もくじ", "目次"], // i18n-ignore
+          group: t("基本ブロック"),
           icon: <ListTree size={18} />,
           onItemClick: () => insertOrUpdateBlockForSlashMenu(editor, { type: "toc" }),
         },
@@ -359,8 +367,8 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
             .slice(0, 6)
             .map((p) => ({
               title: `${p.icon ?? defaultIcon(p.type)} ${pageTitle(p)}`,
-              subtext: p.type === "board" ? "ボードを埋め込む" : p.type === "database" ? "データベースを埋め込む" : "ページへのリンク",
-              group: "既存のページ",
+              subtext: p.type === "board" ? t("ボードを埋め込む") : p.type === "database" ? t("データベースを埋め込む") : t("ページへのリンク"),
+              group: t("既存のページ"),
               icon: <Link2 size={18} />,
               onItemClick: () =>
                 insertOrUpdateBlockForSlashMenu(
@@ -374,8 +382,8 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
             }))
         : [];
       // コールアウト・目次は既定の「基本ブロック」グループの末尾、ページ系はその直後に並べる
-      const pageItems = custom.filter((c) => c.group === "ページ");
-      const basicExtras = custom.filter((c) => c.group !== "ページ");
+      const pageItems = custom.filter((c) => c.group === pageGroup);
+      const basicExtras = custom.filter((c) => c.group !== pageGroup);
       const quoteIdx = base.findIndex((i) => (i as { key?: string }).key === "quote");
       const basicGroup = quoteIdx >= 0 ? base[quoteIdx].group : undefined;
       let insertAt = base.length;
@@ -398,7 +406,7 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
       .map<DefaultReactSuggestionItem>((u) => ({
         title: u.name,
         subtext: u.email,
-        group: "ユーザー",
+        group: t("ユーザー::複数"),
         icon: <AtSign size={16} />,
         onItemClick: () => editor.insertInlineContent([{ type: "mention", props: { userId: u.id, name: u.name } }, " "]),
       }));
@@ -407,7 +415,7 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
       .slice(0, 8)
       .map<DefaultReactSuggestionItem>((p) => ({
         title: `${p.icon ?? defaultIcon(p.type)} ${pageTitle(p)}`,
-        group: "ページ",
+        group: t("ページ::複数"),
         onItemClick: () => editor.insertInlineContent([{ type: "pageMention", props: { pageId: p.id, title: p.title } }, " "]),
       }));
     return withKeys([...us, ...ps]);
@@ -435,7 +443,7 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
               <>
                 <div className="flex items-center justify-between px-3 py-2 border-b border-c sticky top-0 bg-[var(--bg)] z-10">
                   <div className="flex items-center gap-2 text-sm font-medium">
-                    <MessageSquare size={16} /> コメント
+                    <MessageSquare size={16} /> {t("コメント")}
                   </div>
                   <button className="btn btn-ghost p-1" onClick={() => onPanel?.(null)}>
                     <X size={16} />

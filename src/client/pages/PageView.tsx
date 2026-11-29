@@ -26,6 +26,7 @@ import { atLeast } from "../../shared/types";
 import { Api, ApiError, api } from "../lib/api";
 import { defaultIcon, pageTitle, useApp } from "../lib/app";
 import { usePageActions } from "../lib/hooks";
+import { formatDateTime, formatNumber, t } from "../lib/i18n";
 import { Avatar, MenuButton, Modal, Spinner, toast } from "../components/ui";
 import { ShareDialog } from "../components/ShareDialog";
 import { MoveDialog } from "../components/MoveDialog";
@@ -90,9 +91,9 @@ export function PageView() {
             <MenuIcon size={18} />
           </button>
         )}
-        <div className="text-lg">{status === 403 ? "このページへのアクセス権がありません" : "ページが見つかりません"}</div>
+        <div className="text-lg">{status === 403 ? t("このページへのアクセス権がありません") : t("ページが見つかりません")}</div>
         <Link to="/" className="btn">
-          ホームに戻る
+          {t("ホームに戻る")}
         </Link>
       </div>
     );
@@ -122,7 +123,7 @@ export function PageView() {
     const blocks = await ed.tryParseMarkdownToBlocks(text);
     const last = ed.document[ed.document.length - 1];
     ed.insertBlocks(blocks, last, "after");
-    toast(`${blocks.length} ブロックを読み込みました`);
+    toast(t("{0} ブロックを読み込みました", formatNumber(blocks.length)));
   };
 
   return (
@@ -130,7 +131,7 @@ export function PageView() {
       {/* トップバー */}
       <div className="h-11 shrink-0 flex items-center gap-1 px-2 border-b border-transparent">
         {!sidebarOpen && (
-          <button className="btn btn-ghost p-1.5" onClick={() => setSidebarOpen(true)} title="サイドバーを開く">
+          <button className="btn btn-ghost p-1.5" onClick={() => setSidebarOpen(true)} title={t("サイドバーを開く")}>
             <MenuIcon size={18} />
           </button>
         )}
@@ -149,12 +150,12 @@ export function PageView() {
         </nav>
         <div className="flex items-center gap-1 shrink-0">
           {(page.type === "doc" || page.type === "board") && (
-            <span title={status === "connected" ? "リアルタイム同期中" : "接続中…"} className={clsx("px-1", status === "connected" ? "text-emerald-500" : "text-amber-500")}>
+            <span title={status === "connected" ? t("リアルタイム同期中") : t("接続中…")} className={clsx("px-1", status === "connected" ? "text-emerald-500" : "text-amber-500")}>
               {status === "connected" ? <Wifi size={15} /> : <WifiOff size={15} />}
             </span>
           )}
           {others.length > 0 && (
-            <div className="flex -space-x-1.5 mr-1" title={others.map((u) => userById(u)?.name).join(", ") + " が閲覧中"}>
+            <div className="flex -space-x-1.5 mr-1" title={t("{0} が閲覧中", others.map((u) => userById(u)?.name).join(", "))}>
               {others.slice(0, 5).map((u) => (
                 <Avatar key={u} user={userById(u)} size={24} ring />
               ))}
@@ -162,19 +163,19 @@ export function PageView() {
             </div>
           )}
           <button className="btn btn-ghost text-sm" onClick={() => setShare(true)}>
-            共有
+            {t("共有")}
           </button>
           {page.type === "doc" && (
             <>
-              <button className={clsx("btn btn-ghost p-1.5", panel === "comments" && "active-bg")} title="コメント一覧" onClick={() => setPanel(panel === "comments" ? null : "comments")}>
+              <button className={clsx("btn btn-ghost p-1.5", panel === "comments" && "active-bg")} title={t("コメント一覧")} onClick={() => setPanel(panel === "comments" ? null : "comments")}>
                 <MessageSquare size={16} />
               </button>
-              <button className={clsx("btn btn-ghost p-1.5", panel === "history" && "active-bg")} title="ページ履歴" onClick={() => setPanel(panel === "history" ? null : "history")}>
+              <button className={clsx("btn btn-ghost p-1.5", panel === "history" && "active-bg")} title={t("ページ履歴")} onClick={() => setPanel(panel === "history" ? null : "history")}>
                 <History size={16} />
               </button>
             </>
           )}
-          <button className="btn btn-ghost p-1.5" title={isFavorite ? "お気に入りから外す" : "お気に入りに追加"} onClick={() => actions.favorite(page.id, !isFavorite)}>
+          <button className="btn btn-ghost p-1.5" title={isFavorite ? t("お気に入りから外す") : t("お気に入りに追加")} onClick={() => actions.favorite(page.id, !isFavorite)}>
             <Star size={16} className={isFavorite ? "fill-yellow-400 text-yellow-400" : ""} />
           </button>
           <MenuButton
@@ -188,7 +189,7 @@ export function PageView() {
               ...(page.type !== "board"
                 ? [
                     {
-                      label: page.fullWidth ? "標準の幅に戻す" : "全幅表示",
+                      label: page.fullWidth ? t("標準の幅に戻す") : t("全幅表示"),
                       icon: <ArrowLeftRight size={15} />,
                       disabled: !canEdit,
                       onClick: async () => {
@@ -198,48 +199,48 @@ export function PageView() {
                     },
                   ]
                 : []),
-              { label: "リンクをコピー", icon: <Link2 size={15} />, onClick: () => actions.copyLink(page.id) },
-              { label: "複製", icon: <Copy size={15} />, onClick: () => actions.duplicate(page.id) },
-              { label: "移動…", icon: <FolderInput size={15} />, onClick: () => setMoving(true), disabled: !canEdit || !!page.databaseId },
+              { label: t("リンクをコピー"), icon: <Link2 size={15} />, onClick: () => actions.copyLink(page.id) },
+              { label: t("複製"), icon: <Copy size={15} />, onClick: () => actions.duplicate(page.id) },
+              { label: t("移動…"), icon: <FolderInput size={15} />, onClick: () => setMoving(true), disabled: !canEdit || !!page.databaseId },
               {
-                label: page.isTemplate ? "テンプレートを解除" : "テンプレートにする",
+                label: page.isTemplate ? t("テンプレートを解除") : t("テンプレートにする"),
                 icon: <LayoutTemplate size={15} />,
                 disabled: !canEdit,
                 onClick: async () => {
                   await Api.updatePage(page.id, { isTemplate: !page.isTemplate });
                   await actions.refresh();
-                  toast(page.isTemplate ? "テンプレートを解除しました" : "テンプレートに登録しました（サイドバーの「テンプレート」から使えます）");
+                  toast(page.isTemplate ? t("テンプレートを解除しました") : t("テンプレートに登録しました（サイドバーの「テンプレート」から使えます）"));
                 },
               },
               ...(page.type === "doc"
                 ? [
                     { divider: true, label: "" },
-                    { label: "Markdown でエクスポート", icon: <Download size={15} />, onClick: exportMarkdown },
-                    { label: "Markdown を読み込む", icon: <Upload size={15} />, onClick: () => importRef.current?.click(), disabled: !canEdit },
+                    { label: t("Markdown でエクスポート"), icon: <Download size={15} />, onClick: exportMarkdown },
+                    { label: t("Markdown を読み込む"), icon: <Upload size={15} />, onClick: () => importRef.current?.click(), disabled: !canEdit },
                   ]
                 : []),
               ...(page.type === "doc" || page.type === "database"
                 ? [
                     { divider: true, label: "" },
                     {
-                      label: page.type === "database" ? "台本を書き出し（全シーン・CSV）" : "台本を書き出し（CSV）",
+                      label: page.type === "database" ? t("台本を書き出し（全シーン・CSV）") : t("台本を書き出し（CSV）"),
                       icon: <Clapperboard size={15} />,
                       onClick: () => download(`/api/scenario/${page.type === "database" ? "databases" : "pages"}/${page.id}/export?format=csv`),
                     },
                     {
-                      label: page.type === "database" ? "台本を書き出し（全シーン・JSON）" : "台本を書き出し（JSON）",
+                      label: page.type === "database" ? t("台本を書き出し（全シーン・JSON）") : t("台本を書き出し（JSON）"),
                       icon: <Clapperboard size={15} />,
                       onClick: () => download(`/api/scenario/${page.type === "database" ? "databases" : "pages"}/${page.id}/export?format=json`),
                     },
-                    { label: "話者ごとの台本（ボイス収録用）…", icon: <Clapperboard size={15} />, onClick: () => setSpeakerExport(true) },
+                    { label: t("話者ごとの台本（ボイス収録用）…"), icon: <Clapperboard size={15} />, onClick: () => setSpeakerExport(true) },
                   ]
                 : []),
               { divider: true, label: "" },
-              { label: "ゴミ箱に移動", icon: <Trash2 size={15} />, danger: true, disabled: !canEdit, onClick: () => actions.archive(page.id, page.id) },
+              { label: t("ゴミ箱に移動"), icon: <Trash2 size={15} />, danger: true, disabled: !canEdit, onClick: () => actions.archive(page.id, page.id) },
               {
                 label: (
                   <span className="text-[11px] text-faint">
-                    最終更新 {new Date(page.updatedAt).toLocaleString("ja-JP")}
+                    {t("最終更新 {0}", formatDateTime(page.updatedAt))}
                     {page.updatedBy && userById(page.updatedBy) ? ` · ${userById(page.updatedBy)!.name}` : ""}
                   </span>
                 ),
@@ -252,7 +253,7 @@ export function PageView() {
 
       {page.archivedAt && (
         <div className="shrink-0 bg-red-500 text-white text-sm flex items-center justify-center gap-3 py-1.5">
-          このページはゴミ箱にあります
+          {t("このページはゴミ箱にあります")}
           <button
             className="btn text-xs bg-transparent text-white border-white/60 hover:bg-white/10"
             onClick={async () => {
@@ -260,24 +261,24 @@ export function PageView() {
               await actions.refresh();
             }}
           >
-            <RotateCcw size={13} /> 復元
+            <RotateCcw size={13} /> {t("復元")}
           </button>
           {page.access === "full" && (
             <button
               className="btn text-xs bg-transparent text-white border-white/60 hover:bg-white/10"
               onClick={async () => {
-                if (!confirm("完全に削除します。元に戻せません。よろしいですか？")) return;
+                if (!confirm(t("完全に削除します。元に戻せません。よろしいですか？"))) return;
                 await Api.deletePermanently(page.id);
                 await actions.refresh();
                 navigate("/");
               }}
             >
-              完全に削除
+              {t("完全に削除")}
             </button>
           )}
         </div>
       )}
-      {page.access === "view" && !page.archivedAt && <div className="shrink-0 text-center text-xs py-1 bg-soft text-soft">閲覧のみの権限です</div>}
+      {page.access === "view" && !page.archivedAt && <div className="shrink-0 text-center text-xs py-1 bg-soft text-soft">{t("閲覧のみの権限です")}</div>}
 
       {isBoard ? (
         <div className="flex-1 min-h-0 flex flex-col">
@@ -339,7 +340,7 @@ function Backlinks({ pageId }: { pageId: string }) {
   return (
     <div className="mt-12 border-t border-c pt-3 text-sm">
       <button className="text-faint hover:underline" onClick={() => setOpen(!open)}>
-        {list.length} 件のバックリンク
+        {t("{0} 件のバックリンク", formatNumber(list.length))}
       </button>
       {open && (
         <div className="mt-2 space-y-0.5">
@@ -363,16 +364,16 @@ function SpeakerExportDialog({ kind, id, onClose }: { kind: "pages" | "databases
   });
   const base = `/api/scenario/${kind}/${id}/export`;
   return (
-    <Modal open onClose={onClose} title="話者ごとの台本" width={480}>
+    <Modal open onClose={onClose} title={t("話者ごとの台本")} width={480}>
       <div className="p-3 text-sm">
-        <p className="text-xs text-soft mb-2">キャラクターごとのセリフだけを書き出します（行番号は全体の台本と同じ）。</p>
+        <p className="text-xs text-soft mb-2">{t("キャラクターごとのセリフだけを書き出します（行番号は全体の台本と同じ）。")}</p>
         {q.isLoading && <Spinner />}
-        {!q.isLoading && (q.data?.speakers ?? []).length === 0 && <div className="py-6 text-center text-faint">セリフがありません</div>}
+        {!q.isLoading && (q.data?.speakers ?? []).length === 0 && <div className="py-6 text-center text-faint">{t("セリフがありません")}</div>}
         {(q.data?.speakers ?? []).map((sp) => (
           <div key={sp.name} className="flex items-center gap-2 px-2 py-1.5 rounded hover-bg">
             <span className="flex-1 min-w-0 truncate font-medium">{sp.name}</span>
             <span className="text-xs text-faint tabular-nums">
-              {sp.lines} 行・{sp.chars.toLocaleString("ja-JP")} 字
+              {t("{0} 行・{1} 字", formatNumber(sp.lines), formatNumber(sp.chars))}
             </span>
             <button className="btn text-xs" onClick={() => download(`${base}?format=csv&speaker=${encodeURIComponent(sp.name)}`)}>
               CSV

@@ -5,6 +5,7 @@ import type { BlockKind, Role } from "../../shared/types";
 import { AccessLogPanel, BlockDialog, BlocksPanel, SecuritySummaryCards, SessionsPanel } from "./AdminSecurity";
 import { Api } from "../lib/api";
 import { useApp } from "../lib/app";
+import { formatDateTime, formatNumber, t } from "../lib/i18n";
 import { Avatar, Spinner, toast } from "../components/ui";
 
 export default function AdminPage() {
@@ -19,17 +20,17 @@ export default function AdminPage() {
   const [domainRole, setDomainRole] = useState<Role>("member");
   const [filter, setFilter] = useState("");
   const [tab, setTab] = useState<"users" | "logs" | "sessions" | "blocks">(() => {
-    const t = new URLSearchParams(location.search).get("tab");
-    return t === "logs" || t === "sessions" || t === "blocks" ? t : "users";
+    const v = new URLSearchParams(location.search).get("tab");
+    return v === "logs" || v === "sessions" || v === "blocks" ? v : "users";
   });
   const [blockDraft, setBlockDraft] = useState<{ kind: BlockKind; value: string } | null>(null);
 
   useEffect(() => {
-    document.title = "管理 - Kumo";
+    document.title = `${t("管理")} - Kumo`;
     setViewingPage(null);
   }, [setViewingPage]);
 
-  if (me.role !== "admin") return <div className="p-10 text-center text-soft">管理者のみアクセスできます</div>;
+  if (me.role !== "admin") return <div className="p-10 text-center text-soft">{t("管理者のみアクセスできます")}</div>;
 
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["admin-allowed"] }), qc.invalidateQueries({ queryKey: ["users"] })]);
 
@@ -41,7 +42,7 @@ export default function AdminPage() {
     if (!list.length) return;
     try {
       const r = await Api.admin.addAllowed(list, role);
-      toast(`${r.added.length} 件のメールアドレスを登録しました`);
+      toast(t("{0} 件のメールアドレスを登録しました", formatNumber(r.added.length)));
       setEmails("");
       await refresh();
     } catch (e) {
@@ -61,15 +62,15 @@ export default function AdminPage() {
       <div className={`${tab === "users" ? "max-w-4xl" : "max-w-6xl"} mx-auto px-6 py-10 space-y-8`}>
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Shield size={22} /> 管理
+            <Shield size={22} /> {t("管理")}
           </h1>
           <div className="flex gap-1 mt-4 border-b border-c">
             {(
               [
-                ["users", "ユーザー"],
-                ["logs", "足跡"],
-                ["sessions", "端末"],
-                ["blocks", "ブロック"],
+                ["users", t("ユーザー::複数")],
+                ["logs", t("足跡")],
+                ["sessions", t("端末::複数")],
+                ["blocks", t("ブロック::タブ")],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -96,49 +97,49 @@ export default function AdminPage() {
         {tab === "users" && (
         <>
         <div>
-          <p className="text-sm text-soft">ここに登録したメールアドレスの Google アカウントだけがログインできます。登録を削除すると、そのユーザーは即座にログアウトされます。</p>
+          <p className="text-sm text-soft">{t("ここに登録したメールアドレスの Google アカウントだけがログインできます。登録を削除すると、そのユーザーは即座にログアウトされます。")}</p>
           {cfg.data && !cfg.data.google && (
             <div className="mt-3 text-sm rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-3 py-2">
-              Google ログインが未設定です。<code>GOOGLE_CLIENT_ID</code> / <code>GOOGLE_CLIENT_SECRET</code> を設定してください。
+              {t("Google ログインが未設定です。")}<code>GOOGLE_CLIENT_ID</code> / <code>GOOGLE_CLIENT_SECRET</code> {t("を設定してください。")}
             </div>
           )}
         </div>
 
         <section className="rounded-xl border border-c p-4 space-y-3">
           <h2 className="font-semibold flex items-center gap-2">
-            <UserPlus size={18} /> ユーザーを招待
+            <UserPlus size={18} /> {t("ユーザーを招待")}
           </h2>
           <textarea
             className="input min-h-[80px]"
-            placeholder={"メールアドレス（複数はカンマ・改行区切り）\n例: tanaka@example.com, suzuki@example.com"}
+            placeholder={t("メールアドレス（複数はカンマ・改行区切り）\n例: tanaka@example.com, suzuki@example.com")}
             value={emails}
             onChange={(e) => setEmails(e.target.value)}
           />
           <div className="flex items-center gap-2">
             <select className="input w-auto" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-              <option value="member">メンバー</option>
-              <option value="admin">管理者</option>
+              <option value="member">{t("メンバー")}</option>
+              <option value="admin">{t("管理者")}</option>
             </select>
             <button className="btn btn-primary" onClick={add} disabled={!emails.trim()}>
-              登録
+              {t("登録")}
             </button>
-            <span className="text-xs text-faint">登録後、その人は「Google でログイン」から入れます。</span>
+            <span className="text-xs text-faint">{t("登録後、その人は「Google でログイン」から入れます。")}</span>
           </div>
         </section>
 
         <section>
           <div className="flex items-center justify-between mb-2 gap-2">
-            <h2 className="font-semibold">登録済みユーザー（{allowed.data?.length ?? 0}）</h2>
-            <input className="input w-56" placeholder="絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)} />
+            <h2 className="font-semibold">{t("登録済みユーザー（{0}）", formatNumber(allowed.data?.length ?? 0))}</h2>
+            <input className="input w-56" placeholder={t("絞り込み")} value={filter} onChange={(e) => setFilter(e.target.value)} />
           </div>
           {allowed.isLoading && <Spinner />}
           <div className="rounded-xl border border-c overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-faint text-xs">
                 <tr className="border-b border-c">
-                  <th className="text-left font-normal px-3 py-2">ユーザー</th>
-                  <th className="text-left font-normal px-3 py-2">ロール</th>
-                  <th className="text-left font-normal px-3 py-2">最終ログイン</th>
+                  <th className="text-left font-normal px-3 py-2">{t("ユーザー")}</th>
+                  <th className="text-left font-normal px-3 py-2">{t("ロール")}</th>
+                  <th className="text-left font-normal px-3 py-2">{t("最終ログイン")}</th>
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
@@ -149,14 +150,14 @@ export default function AdminPage() {
                       <div className="flex items-center gap-2">
                         <Avatar user={a.user ?? { id: a.email, email: a.email, name: a.email, avatarUrl: null, role: a.role, color: "#aaa" }} size={26} />
                         <div className="min-w-0">
-                          <div className="truncate">{a.user?.name ?? <span className="text-faint">未ログイン</span>}</div>
+                          <div className="truncate">{a.user?.name ?? <span className="text-faint">{t("未ログイン")}</span>}</div>
                           <div className="text-xs text-faint truncate">{a.email}</div>
                         </div>
                       </div>
                     </td>
                     <td className="px-3 py-2">
                       {a.bootstrap ? (
-                        <span className="text-xs text-faint">管理者（環境変数で指定）</span>
+                        <span className="text-xs text-faint">{t("管理者（環境変数で指定）")}</span>
                       ) : (
                         <select
                           className="input w-auto py-1 text-[13px]"
@@ -171,22 +172,22 @@ export default function AdminPage() {
                             }
                           }}
                         >
-                          <option value="member">メンバー</option>
-                          <option value="admin">管理者</option>
+                          <option value="member">{t("メンバー")}</option>
+                          <option value="admin">{t("管理者")}</option>
                         </select>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-xs text-soft whitespace-nowrap">{a.lastLoginAt ? new Date(a.lastLoginAt).toLocaleString("ja-JP") : "—"}</td>
+                    <td className="px-3 py-2 text-xs text-soft whitespace-nowrap">{a.lastLoginAt ? formatDateTime(a.lastLoginAt) : "—"}</td>
                     <td className="px-3 py-2 text-right">
                       {!a.bootstrap && a.email !== me.email && (
                         <button
                           className="btn btn-ghost p-1 text-red-500"
-                          title="登録を削除"
+                          title={t("登録を削除")}
                           onClick={async () => {
-                            if (!confirm(`${a.email} のログインを禁止します。よろしいですか？`)) return;
+                            if (!confirm(t("{0} のログインを禁止します。よろしいですか？", a.email))) return;
                             await Api.admin.removeAllowed(a.email);
                             await refresh();
-                            toast("削除しました");
+                            toast(t("削除しました"));
                           }}
                         >
                           <Trash2 size={15} />
@@ -202,14 +203,14 @@ export default function AdminPage() {
 
         <section className="rounded-xl border border-c p-4 space-y-3">
           <h2 className="font-semibold flex items-center gap-2">
-            <Globe size={18} /> ドメインで許可（任意）
+            <Globe size={18} /> {t("ドメインで許可（任意）")}
           </h2>
-          <p className="text-xs text-soft">登録したドメインのメールアドレスを持つ Google アカウントは、個別に登録しなくてもログインできます（Google Workspace 向け）。</p>
+          <p className="text-xs text-soft">{t("登録したドメインのメールアドレスを持つ Google アカウントは、個別に登録しなくてもログインできます（Google Workspace 向け）。")}</p>
           <div className="flex gap-2">
             <input className="input" placeholder="example.com" value={domain} onChange={(e) => setDomain(e.target.value)} />
             <select className="input w-auto" value={domainRole} onChange={(e) => setDomainRole(e.target.value as Role)}>
-              <option value="member">メンバー</option>
-              <option value="admin">管理者</option>
+              <option value="member">{t("メンバー")}</option>
+              <option value="admin">{t("管理者")}</option>
             </select>
             <button
               className="btn"
@@ -224,13 +225,13 @@ export default function AdminPage() {
                 }
               }}
             >
-              追加
+              {t("追加")}
             </button>
           </div>
           {(domains.data ?? []).map((d) => (
             <div key={d.domain} className="flex items-center justify-between text-sm px-2 py-1 rounded hover-bg">
               <span>
-                @{d.domain} <span className="text-xs text-faint">（{d.role === "admin" ? "管理者" : "メンバー"}）</span>
+                @{d.domain} <span className="text-xs text-faint">{t("（{0}）", d.role === "admin" ? t("管理者") : t("メンバー"))}</span>
               </span>
               <button
                 className="btn btn-ghost p-1 text-red-500"

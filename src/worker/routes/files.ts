@@ -16,7 +16,8 @@ fileUploadRoutes.post("/", async (c) => {
   const form = await c.req.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return c.json({ error: "file required" }, 400);
-  if (file.size > MAX_SIZE) return c.json({ error: "ファイルが大きすぎます（最大50MB）" }, 413);
+  const t = c.get("t");
+  if (file.size > MAX_SIZE) return c.json({ error: t("ファイルが大きすぎます（最大50MB）") }, 413);
   const board = c.req.query("board");
   let boardId: string | null = null;
   if (board) {

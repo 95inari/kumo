@@ -29,6 +29,7 @@ import {
   ListChecks,
   Gamepad2,
   Download,
+  Languages,
 } from "lucide-react";
 import type { PageSummary, PageType } from "../../shared/types";
 import { Api } from "../lib/api";
@@ -36,6 +37,8 @@ import { defaultIcon, pageTitle, useApp } from "../lib/app";
 import { buildChildren, useCreatePage, usePageActions } from "../lib/hooks";
 import { Avatar, MenuButton, type MenuItem } from "./ui";
 import { MoveDialog } from "./MoveDialog";
+import { LanguageDialog, currentLanguageName } from "./LanguagePicker";
+import { t } from "../lib/i18n";
 
 const EXPANDED_KEY = "kumo-expanded";
 
@@ -66,6 +69,7 @@ export function Sidebar({
   const createPage = useCreatePage();
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState<Set<string>>(loadExpanded);
+  const [languageOpen, setLanguageOpen] = useState(false);
   const children = useMemo(() => buildChildren(pages), [pages]);
   const notifications = useQuery({ queryKey: ["notifications"], queryFn: Api.notifications, refetchInterval: 60_000 });
   const unread = (notifications.data ?? []).filter((n) => !n.readAt).length;
@@ -86,13 +90,13 @@ export function Sidebar({
   };
 
   const newItems = (parentId: string | null): MenuItem[] => [
-    { label: "ドキュメント", icon: <FileText size={15} />, onClick: () => createPage({ type: "doc", parentId }).then(() => parentId && toggle(parentId, true)) },
-    { label: "ボード（ホワイトボード）", icon: <LayoutDashboard size={15} />, onClick: () => createPage({ type: "board", parentId }).then(() => parentId && toggle(parentId, true)) },
-    { label: "データベース", icon: <Database size={15} />, onClick: () => createPage({ type: "database", parentId }).then(() => parentId && toggle(parentId, true)) },
+    { label: t("ドキュメント"), icon: <FileText size={15} />, onClick: () => createPage({ type: "doc", parentId }).then(() => parentId && toggle(parentId, true)) },
+    { label: t("ボード（ホワイトボード）"), icon: <LayoutDashboard size={15} />, onClick: () => createPage({ type: "board", parentId }).then(() => parentId && toggle(parentId, true)) },
+    { label: t("データベース"), icon: <Database size={15} />, onClick: () => createPage({ type: "database", parentId }).then(() => parentId && toggle(parentId, true)) },
     { divider: true, label: "" },
-    { label: "テンプレートから作成…", icon: <LayoutTemplate size={15} />, onClick: onTemplates },
-    { label: "ゲーム開発プロジェクト…", icon: <Gamepad2 size={15} />, onClick: onGameProject },
-    { label: "Notion から取り込む…", icon: <Download size={15} />, onClick: onImport },
+    { label: t("テンプレートから作成…"), icon: <LayoutTemplate size={15} />, onClick: onTemplates },
+    { label: t("ゲーム開発プロジェクト…"), icon: <Gamepad2 size={15} />, onClick: onGameProject },
+    { label: t("Notion から取り込む…"), icon: <Download size={15} />, onClick: onImport },
   ];
 
   const roots = children.get(null) ?? [];
@@ -113,12 +117,14 @@ export function Sidebar({
           items={[
             { label: <span className="text-faint text-xs">{me.email}</span>, disabled: true },
             { divider: true, label: "" },
-            { label: "ライト", icon: <Sun size={15} />, onClick: () => theme.setMode("light"), hint: theme.mode === "light" ? "✓" : undefined },
-            { label: "ダーク", icon: <Moon size={15} />, onClick: () => theme.setMode("dark"), hint: theme.mode === "dark" ? "✓" : undefined },
-            { label: "システムに合わせる", icon: <Monitor size={15} />, onClick: () => theme.setMode("system"), hint: theme.mode === "system" ? "✓" : undefined },
+            { label: t("ライト"), icon: <Sun size={15} />, onClick: () => theme.setMode("light"), hint: theme.mode === "light" ? "✓" : undefined },
+            { label: t("ダーク"), icon: <Moon size={15} />, onClick: () => theme.setMode("dark"), hint: theme.mode === "dark" ? "✓" : undefined },
+            { label: t("システムに合わせる"), icon: <Monitor size={15} />, onClick: () => theme.setMode("system"), hint: theme.mode === "system" ? "✓" : undefined },
+            { divider: true, label: "" },
+            { label: t("言語"), icon: <Languages size={15} />, onClick: () => setLanguageOpen(true), hint: currentLanguageName },
             { divider: true, label: "" },
             {
-              label: "ログアウト",
+              label: t("ログアウト"),
               icon: <LogOut size={15} />,
               onClick: async () => {
                 await Api.logout();
@@ -127,33 +133,34 @@ export function Sidebar({
             },
           ]}
         />
-        <button className="btn btn-ghost p-1 text-faint" title="サイドバーを閉じる" onClick={() => setSidebarOpen(false)}>
+        <button className="btn btn-ghost p-1 text-faint" title={t("サイドバーを閉じる")} onClick={() => setSidebarOpen(false)}>
           <ChevronsLeft size={18} />
         </button>
+        <LanguageDialog open={languageOpen} onClose={() => setLanguageOpen(false)} />
       </div>
 
       <div className="px-2 space-y-0.5 shrink-0">
-        <NavButton icon={<Search size={16} />} label="検索" hint="⌘K" onClick={onSearch} />
-        <NavButton icon={<Home size={16} />} label="ホーム" onClick={() => navigate("/")} />
-        <NavButton icon={<ListChecks size={16} />} label="マイタスク" onClick={() => navigate("/my-tasks")} />
-        <NavButton icon={<Bell size={16} />} label="受信トレイ" onClick={onInbox} badge={unread || undefined} />
-        {me.role === "admin" && <NavButton icon={<Shield size={16} />} label="管理（ユーザー・足跡）" onClick={() => navigate("/admin")} />}
+        <NavButton icon={<Search size={16} />} label={t("検索")} hint="⌘K" onClick={onSearch} />
+        <NavButton icon={<Home size={16} />} label={t("ホーム")} onClick={() => navigate("/")} />
+        <NavButton icon={<ListChecks size={16} />} label={t("マイタスク")} onClick={() => navigate("/my-tasks")} />
+        <NavButton icon={<Bell size={16} />} label={t("受信トレイ")} onClick={onInbox} badge={unread || undefined} />
+        {me.role === "admin" && <NavButton icon={<Shield size={16} />} label={t("管理（ユーザー・足跡）")} onClick={() => navigate("/admin")} />}
       </div>
 
       <div className="flex-1 overflow-y-auto scrollbar-thin px-2 pt-4 pb-2">
         {favPages.length > 0 && (
-          <Section title="お気に入り">
+          <Section title={t("お気に入り")}>
             {favPages.map((p) => (
               <TreeItem key={"fav-" + p.id} page={p} depth={0} childrenMap={children} expanded={expanded} toggle={toggle} newItems={newItems} keyPrefix="fav" />
             ))}
           </Section>
         )}
         <Section
-          title="ページ"
+          title={t("ページ::複数")}
           action={
             <MenuButton
               button={({ onClick }) => (
-                <button className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover-bg text-faint" onClick={onClick} title="ページを追加">
+                <button className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover-bg text-faint" onClick={onClick} title={t("ページを追加")}>
                   <Plus size={14} />
                 </button>
               )}
@@ -161,7 +168,7 @@ export function Sidebar({
             />
           }
         >
-          {roots.length === 0 && <div className="px-2 py-1 text-faint text-[13px]">ページがありません</div>}
+          {roots.length === 0 && <div className="px-2 py-1 text-faint text-[13px]">{t("ページがありません")}</div>}
           {roots.map((p) => (
             <TreeItem key={p.id} page={p} depth={0} childrenMap={children} expanded={expanded} toggle={toggle} newItems={newItems} />
           ))}
@@ -171,11 +178,11 @@ export function Sidebar({
 
       <div className="px-2 py-2 border-t border-c space-y-0.5 shrink-0">
         <MenuButton
-          button={({ onClick }) => <NavButton icon={<Plus size={16} />} label="新しいページ" onClick={(e) => onClick(e!)} />}
+          button={({ onClick }) => <NavButton icon={<Plus size={16} />} label={t("新しいページ")} onClick={(e) => onClick(e!)} />}
           items={() => newItems(null)}
         />
-        <NavButton icon={<LayoutTemplate size={16} />} label="テンプレート" onClick={onTemplates} />
-        <NavButton icon={<Trash2 size={16} />} label="ゴミ箱" onClick={onTrash} />
+        <NavButton icon={<LayoutTemplate size={16} />} label={t("テンプレート")} onClick={onTemplates} />
+        <NavButton icon={<Trash2 size={16} />} label={t("ゴミ箱")} onClick={onTrash} />
       </div>
     </div>
   );
@@ -338,23 +345,23 @@ function TreeItem({
         <span className="hidden group-hover:flex items-center">
           <MenuButton
             button={({ onClick }) => (
-              <button className="h-5 w-5 flex items-center justify-center rounded hover-bg text-faint" onClick={onClick} title="その他">
+              <button className="h-5 w-5 flex items-center justify-center rounded hover-bg text-faint" onClick={onClick} title={t("その他::メニュー")}>
                 <MoreHorizontal size={14} />
               </button>
             )}
             items={() => [
-              { label: isFav ? "お気に入りから外す" : "お気に入りに追加", icon: isFav ? <StarOff size={15} /> : <Star size={15} />, onClick: () => actions.favorite(page.id, !isFav) },
-              { label: "リンクをコピー", icon: <Link2 size={15} />, onClick: () => actions.copyLink(page.id) },
-              { label: "複製", icon: <Copy size={15} />, onClick: () => actions.duplicate(page.id), disabled: !canEdit },
-              { label: "移動…", icon: <FolderInput size={15} />, onClick: () => setMoving(true), disabled: !canEdit },
+              { label: isFav ? t("お気に入りから外す") : t("お気に入りに追加"), icon: isFav ? <StarOff size={15} /> : <Star size={15} />, onClick: () => actions.favorite(page.id, !isFav) },
+              { label: t("リンクをコピー"), icon: <Link2 size={15} />, onClick: () => actions.copyLink(page.id) },
+              { label: t("複製"), icon: <Copy size={15} />, onClick: () => actions.duplicate(page.id), disabled: !canEdit },
+              { label: t("移動…"), icon: <FolderInput size={15} />, onClick: () => setMoving(true), disabled: !canEdit },
               { divider: true, label: "" },
-              { label: "ゴミ箱に移動", icon: <Trash2 size={15} />, danger: true, onClick: () => actions.archive(page.id, currentId), disabled: !canEdit },
+              { label: t("ゴミ箱に移動"), icon: <Trash2 size={15} />, danger: true, onClick: () => actions.archive(page.id, currentId), disabled: !canEdit },
             ]}
           />
           {page.type !== "database" && canEdit && (
             <MenuButton
               button={({ onClick }) => (
-                <button className="h-5 w-5 flex items-center justify-center rounded hover-bg text-faint" onClick={onClick} title="中にページを追加">
+                <button className="h-5 w-5 flex items-center justify-center rounded hover-bg text-faint" onClick={onClick} title={t("中にページを追加")}>
                   <Plus size={14} />
                 </button>
               )}
@@ -367,7 +374,7 @@ function TreeItem({
         <div>
           {kids.length === 0 && (
             <div className="text-faint text-[13px] h-[26px] flex items-center" style={{ paddingLeft: 30 + depth * 14 }}>
-              中にページはありません
+              {t("中にページはありません")}
             </div>
           )}
           {kids.map((k) => (

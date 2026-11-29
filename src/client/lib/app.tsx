@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Api } from "./api";
+import { t } from "./i18n";
 import type { HubEvent, PageSummary, User } from "../../shared/types";
 
 // ---------- テーマ ----------
@@ -168,7 +169,7 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
 /** 公開ページ（ログインなし）用の最小コンテキスト */
 export function StaticAppProvider({ pages, children }: { pages: PageSummary[]; children: ReactNode }) {
   const theme = useThemeState();
-  const guest: User = { id: "guest", email: "", name: "ゲスト", avatarUrl: null, role: "member", color: "#888" };
+  const guest: User = { id: "guest", email: "", name: t("ゲスト"), avatarUrl: null, role: "member", color: "#888" };
   const value = useMemo<AppCtx>(() => {
     const pmap = new Map(pages.map((p) => [p.id, p]));
     return {
@@ -191,6 +192,6 @@ export function StaticAppProvider({ pages, children }: { pages: PageSummary[]; c
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-export const pageTitle =(p: { title?: string | null } | undefined | null) => (p?.title?.trim() ? p.title : "無題");
+export const pageTitle =(p: { title?: string | null } | undefined | null) => (p?.title?.trim() ? p.title : t("無題"));
 
 export const defaultIcon = (type: string) => (type === "board" ? "🎨" : type === "database" ? "🗂️" : "📄");

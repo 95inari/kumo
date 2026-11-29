@@ -6,6 +6,7 @@ import type { AppState, BinaryFileData, BinaryFiles, Collaborator, ExcalidrawImp
 import type { RemoteExcalidrawElement } from "@excalidraw/excalidraw/data/reconcile";
 import { BOARD_ELEMENTS, BOARD_FILES, type BoardFile } from "../../shared/board";
 import { toast } from "../components/ui";
+import { t } from "../lib/i18n";
 import { holdUnload } from "./connection";
 
 /**
@@ -191,19 +192,19 @@ export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YP
 
   const uploadNewFiles = (files: BinaryFiles) => {
     if (opts.readOnly || destroyed) return;
-    const t = Date.now();
+    const now = Date.now();
     for (const f of Object.values(files)) {
       if (!f || yFiles.has(f.id) || uploading.has(f.id)) continue;
       // アップロード済みの画像（別のボードからコピーした・版の履歴から戻した画像）は、このボードにも URL を記録する。
       // 記録しないと、ほかの人の画面に出ず、元のボードで消したときに使っていないとみなされて消える
       if (f.dataURL.startsWith("/files/")) {
-        doc.transact(() => yFiles.set(f.id, { id: f.id, mimeType: f.mimeType, url: f.dataURL, created: f.created ?? t }), LOCAL);
+        doc.transact(() => yFiles.set(f.id, { id: f.id, mimeType: f.mimeType, url: f.dataURL, created: f.created ?? now }), LOCAL);
         continue;
       }
       if (!f.dataURL.startsWith("data:")) continue;
       // 失敗した画像は決めた時刻まで待ってからやり直す（以前は操作するたびに送り直していた）
       const retried = failed.get(f.id);
-      if (retried && t < retried.nextAt) continue;
+      if (retried && now < retried.nextAt) continue;
       uploading.add(f.id);
       // 終わるまでは、タブを閉じる前に確認を出す（閉じると画像が消える）
       holdUnload(holdKey(f.id), true);
@@ -215,9 +216,9 @@ export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YP
           doc.transact(() => yFiles.set(f.id, { id: f.id, mimeType: f.mimeType, url, created: f.created ?? Date.now() }), LOCAL);
           failed.delete(f.id);
           holdUnload(holdKey(f.id), false);
-          if (retried) toast("画像をアップロードしました");
+          if (retried) toast(t("画像をアップロードしました"));
         } catch (e) {
-          console.warn("画像のアップロードに失敗しました", e);
+          console.warn("Image upload failed", e);
           const count = (retried?.count ?? 0) + 1;
           const status = e instanceof UploadError ? e.status : 0;
           // 大きすぎる・形式が違う・アクセスを止められているなど、やり直しても通らないもの（ログイン切れはやり直す）
@@ -225,15 +226,20 @@ export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YP
           if (destroyed || permanent || count > UPLOAD_RETRY.length) {
             failed.set(f.id, { count, nextAt: Infinity });
             holdUnload(holdKey(f.id), false);
-            const why = permanent && e instanceof Error && e.message ? `（${e.message}）` : "";
-            toast(`画像をアップロードできませんでした${why}。この画像はほかの人には表示されず、再読み込みすると消えます。`, "error");
+            const why = permanent && e instanceof Error && e.message ? e.message : "";
+            toast(
+              why
+                ? t("画像をアップロードできませんでした（{0}）。この画像はほかの人には表示されず、再読み込みすると消えます。", why)
+                : t("画像をアップロードできませんでした。この画像はほかの人には表示されず、再読み込みすると消えます。"),
+              "error",
+            );
           } else {
             failed.set(f.id, { count, nextAt: Date.now() + UPLOAD_RETRY[count - 1] });
             if (count === 1) {
               toast(
                 status === 401
-                  ? "ログインが切れているため画像をアップロードできません。別のタブでログインし直すと、自動でやり直します。"
-                  : "画像をアップロードできませんでした。自動でやり直します（このタブは閉じないでください）。",
+                  ? t("ログインが切れているため画像をアップロードできません。別のタブでログインし直すと、自動でやり直します。")
+                  : t("画像をアップロードできませんでした。自動でやり直します（このタブは閉じないでください）。"),
                 "error",
               );
             }

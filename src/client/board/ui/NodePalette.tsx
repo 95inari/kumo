@@ -10,6 +10,7 @@ import { BOARD_TEMPLATES, LEGEND_TEMPLATE, type BoardTemplate } from "../templat
 import { insertTemplate } from "../templates/insert";
 import { NodeIcon } from "./NodeIcon";
 import { isMac, toScene, type BoardSnap } from "./context";
+import { t } from "../../lib/i18n";
 
 const PREF_KEY = "kumo-board-palette";
 const DRAG_THRESHOLD = 6;
@@ -132,7 +133,7 @@ export function NodePalette({ api, snap, embedded }: { api: ExcalidrawImperative
   const layout = (dir: LayoutDirection) => {
     setPopover(null);
     const res = runAutoLayout(api, dir);
-    if (res.nodes < 2) toast("整列するノードがありません。ノードを2つ以上置くか、つながった図のノードを選択してから実行してください。");
+    if (res.nodes < 2) toast(t("整列するノードがありません。ノードを2つ以上置くか、つながった図のノードを選択してから実行してください。"));
   };
 
   const insert = (tpl: BoardTemplate) => {
@@ -161,7 +162,7 @@ export function NodePalette({ api, snap, embedded }: { api: ExcalidrawImperative
         ["--kumo-ghost-fill" as string]: ghost.kind.bg,
       }}
     >
-      {ghost.kind.short}
+      {t(ghost.kind.short)}
     </div>
   );
 
@@ -173,13 +174,13 @@ export function NodePalette({ api, snap, embedded }: { api: ExcalidrawImperative
             type="button"
             className="kumo-fab"
             data-compact={compact || narrow}
-            title="ノードパレットを開く（ノード・整列・テンプレート）"
-            aria-label="ノードパレットを開く"
+            title={t("ノードパレットを開く（ノード・整列・テンプレート）")}
+            aria-label={t("ノードパレットを開く")}
             onClick={() => setOpen(true)}
             {...stopMenu}
           >
             <Plus size={16} strokeWidth={2.4} />
-            {!(compact || narrow) && <span>ノード</span>}
+            {!(compact || narrow) && <span>{t("ノード")}</span>}
           </button>
         </div>
         {ghostEl}
@@ -193,12 +194,12 @@ export function NodePalette({ api, snap, embedded }: { api: ExcalidrawImperative
       <div className="kumo-palette-wrap" ref={wrapRef}>
         <div className="kumo-palette" data-compact={compact} style={{ maxHeight: Math.max(160, vh - 140) }} {...stopMenu}>
           <div className="kumo-palette__head">
-            <span>{compact ? "ノード" : "ノードパレット"}</span>
-            <button type="button" className="kumo-icon-btn" title="パレットを閉じる" aria-label="パレットを閉じる" onClick={() => setOpen(false)}>
+            <span>{compact ? t("ノード") : t("ノードパレット")}</span>
+            <button type="button" className="kumo-icon-btn" title={t("パレットを閉じる")} aria-label={t("パレットを閉じる")} onClick={() => setOpen(false)}>
               <ChevronLeft size={14} />
             </button>
           </div>
-          <div className="kumo-tiles" role="toolbar" aria-label="ノード">
+          <div className="kumo-tiles" role="toolbar" aria-label={t("ノード")}>
             {PALETTE_ORDER.map((id) => {
               const kind = NODE_KIND_BY_ID[id];
               return (
@@ -206,59 +207,59 @@ export function NodePalette({ api, snap, embedded }: { api: ExcalidrawImperative
                   key={id}
                   type="button"
                   className="kumo-tile"
-                  title={`${kind.label}：${kind.description}\n例：${kind.example}\nクリックで追加（選択中のノードがあれば右につなぐ）／ドラッグで好きな場所へ`}
-                  aria-label={`${kind.label}を追加`}
+                  title={t("{0}：{1}\n例：{2}\nクリックで追加（選択中のノードがあれば右につなぐ）／ドラッグで好きな場所へ", t(kind.label), t(kind.description), t(kind.example))}
+                  aria-label={t("{0}を追加", t(kind.label))}
                   onPointerDown={(e) => onTilePointerDown(e, kind)}
                   onClick={(e) => {
                     if (e.detail === 0) addNodeFromPalette(api, kind);
                   }}
                 >
                   <NodeIcon kind={kind} size={compact ? 24 : 26} />
-                  <span className="kumo-tile__label">{kind.short}</span>
+                  <span className="kumo-tile__label">{t(kind.short)}</span>
                 </button>
               );
             })}
           </div>
           <div className="kumo-sep" />
           <div className="kumo-tool-row">
-            <button type="button" className="kumo-tool" title="左→右に自動整列（選択中のノード／何も選択していなければ全体）" onClick={() => layout("LR")}>
+            <button type="button" className="kumo-tool" title={t("左→右に自動整列（選択中のノード／何も選択していなければ全体）")} onClick={() => layout("LR")}>
               <ArrowRight size={14} />
-              <span className="kumo-tool__label">整列</span>
+              <span className="kumo-tool__label">{t("整列")}</span>
             </button>
-            <button type="button" className="kumo-tool" title="上→下に自動整列（選択中のノード／何も選択していなければ全体）" onClick={() => layout("TB")}>
+            <button type="button" className="kumo-tool" title={t("上→下に自動整列（選択中のノード／何も選択していなければ全体）")} onClick={() => layout("TB")}>
               <ArrowDown size={14} />
-              <span className="kumo-tool__label">整列</span>
+              <span className="kumo-tool__label">{t("整列")}</span>
             </button>
           </div>
           <button
             type="button"
             className="kumo-tool"
             data-active={popover === "templates"}
-            title="テンプレートを挿入"
+            title={t("テンプレートを挿入")}
             aria-expanded={popover === "templates"}
             onClick={() => setPopover((p) => (p === "templates" ? null : "templates"))}
           >
             <LayoutTemplate size={14} />
-            <span className="kumo-tool__label">テンプレート</span>
+            <span className="kumo-tool__label">{t("テンプレート")}</span>
           </button>
           <button
             type="button"
             className="kumo-tool"
             data-active={popover === "legend"}
-            title="凡例と使い方"
+            title={t("凡例と使い方")}
             aria-expanded={popover === "legend"}
             onClick={() => setPopover((p) => (p === "legend" ? null : "legend"))}
           >
             <Info size={14} />
-            <span className="kumo-tool__label">凡例・ヒント</span>
+            <span className="kumo-tool__label">{t("凡例・ヒント")}</span>
           </button>
         </div>
 
         {popover === "templates" && (
-          <div className="kumo-popover" style={{ maxHeight: vh - 24 }} role="menu" aria-label="テンプレート" {...stopMenu}>
+          <div className="kumo-popover" style={{ maxHeight: vh - 24 }} role="menu" aria-label={t("テンプレート")} {...stopMenu}>
             <div className="kumo-popover__title">
-              <span>テンプレート（画面中央に挿入）</span>
-              <button type="button" className="kumo-icon-btn" aria-label="閉じる" onClick={() => setPopover(null)}>
+              <span>{t("テンプレート（画面中央に挿入）")}</span>
+              <button type="button" className="kumo-icon-btn" aria-label={t("閉じる")} onClick={() => setPopover(null)}>
                 <X size={13} />
               </button>
             </div>
@@ -277,8 +278,8 @@ export function NodePalette({ api, snap, embedded }: { api: ExcalidrawImperative
         {popover === "legend" && (
           <div className="kumo-popover" style={{ maxHeight: vh - 24, width: 292 }} {...stopMenu}>
             <div className="kumo-popover__title">
-              <span>凡例（ノードの種類）</span>
-              <button type="button" className="kumo-icon-btn" aria-label="閉じる" onClick={() => setPopover(null)}>
+              <span>{t("凡例（ノードの種類）")}</span>
+              <button type="button" className="kumo-icon-btn" aria-label={t("閉じる")} onClick={() => setPopover(null)}>
                 <X size={13} />
               </button>
             </div>
@@ -288,9 +289,9 @@ export function NodePalette({ api, snap, embedded }: { api: ExcalidrawImperative
                   <NodeIcon kind={kind} size={28} />
                 </span>
                 <span>
-                  <div className="kumo-menu-item__name">{kind.label}</div>
+                  <div className="kumo-menu-item__name">{t(kind.label)}</div>
                   <div className="kumo-menu-item__desc">
-                    {kind.description}（例：{kind.example}）
+                    {t("{0}（例：{1}）", t(kind.description), t(kind.example))}
                   </div>
                 </span>
               </div>
@@ -298,25 +299,25 @@ export function NodePalette({ api, snap, embedded }: { api: ExcalidrawImperative
             <button type="button" className="kumo-menu-item" style={{ marginTop: 2 }} onClick={() => insert(LEGEND_TEMPLATE)}>
               <LayoutTemplate size={15} style={{ marginTop: 1, flex: "none", color: "var(--tl-color-text-3)" }} />
               <span className="kumo-menu-item__desc" style={{ color: "var(--tl-color-text-1)" }}>
-                この凡例をボードに貼る
+                {t("この凡例をボードに貼る")}
               </span>
             </button>
             <div className="kumo-tips">
               <div className="kumo-menu-item__name" style={{ marginBottom: 4 }}>
-                ヒント
+                {t("ヒント")}
               </div>
               <ul>
-                <li>パレットの図形はクリックで追加（ノード選択中なら右につないで追加）、ドラッグで好きな位置へ。</li>
-                <li>ノードを選ぶと上下左右に「＋」。クリックで次のノードを追加、ドラッグして別のノードの上で離すとつながり、何もない所で離すとそこに追加します（Esc で取り消し）。</li>
+                <li>{t("パレットの図形はクリックで追加（ノード選択中なら右につないで追加）、ドラッグで好きな位置へ。")}</li>
+                <li>{t("ノードを選ぶと上下左右に「＋」。クリックで次のノードを追加、ドラッグして別のノードの上で離すとつながり、何もない所で離すとそこに追加します（Esc で取り消し）。")}</li>
                 <li>
-                  <span className="kumo-kbd">Tab</span> 右に追加 <span className="kumo-kbd">Shift+Tab</span> 下に追加 <span className="kumo-kbd">{alt}+矢印</span> その方向に追加（ラベル入力中の Tab も可）
+                  <span className="kumo-kbd">Tab</span> {t("右に追加")} <span className="kumo-kbd">Shift+Tab</span> {t("下に追加")} <span className="kumo-kbd">{t("{0}+矢印", alt)}</span> {t("その方向に追加（ラベル入力中の Tab も可）")}
                 </li>
                 <li>
-                  ノードを選んで <span className="kumo-kbd">Enter</span> でラベルを入力。矢印はダブルクリックでラベル入力、選択すると「はい／いいえ／成功／失敗」をワンクリックで付けられます。
+                  {t("ノードを選んで")} <span className="kumo-kbd">Enter</span> {t("でラベルを入力。矢印はダブルクリックでラベル入力、選択すると「はい／いいえ／成功／失敗」をワンクリックで付けられます。")}
                 </li>
-                <li>整列：複数選択でそのノード、1つ選択でつながった図全体、フレーム選択でフレーム内、何も選ばなければ全体を自動配置。</li>
+                <li>{t("整列：複数選択でそのノード、1つ選択でつながった図全体、フレーム選択でフレーム内、何も選ばなければ全体を自動配置。")}</li>
                 <li>
-                  元に戻す：<span className="kumo-kbd">{isMac ? "⌘" : "Ctrl"}+Z</span>
+                  {t("元に戻す：")}<span className="kumo-kbd">{isMac ? "⌘" : "Ctrl"}+Z</span>
                 </li>
               </ul>
             </div>

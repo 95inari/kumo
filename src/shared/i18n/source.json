@@ -1,0 +1,4206 @@
+{
+  ".zip（Notion の書き出し）や展開済みのフォルダのほか、.md・.csv も直接取り込めます": [
+    "src/client/import/ImportDialog.tsx:168"
+  ],
+  "0 で割ることはできません": [
+    "src/client/database/formula.ts:543",
+    "src/client/database/formula.ts:548",
+    "src/client/database/formula.ts:692"
+  ],
+  "1. タイトル画面を開く 2. スタートを素早く2回押す": [
+    "src/worker/routes/templates.ts:360"
+  ],
+  "100% に戻す（0）": [
+    "src/client/database/FlowView.tsx:664"
+  ],
+  "1つの処理・手順": [
+    "src/shared/board.ts:64"
+  ],
+  "1ヶ月前": [
+    "src/client/database/compute.ts:74"
+  ],
+  "1ヶ月後": [
+    "src/client/database/compute.ts:75"
+  ],
+  "1周の目安時間や\nプレイヤーの動機を\nここに書く": [
+    "src/client/board/templates/templates.ts:66"
+  ],
+  "1時間": [
+    "src/client/pages/AdminSecurity.tsx:102"
+  ],
+  "1週間前": [
+    "src/client/database/compute.ts:72"
+  ],
+  "1週間後": [
+    "src/client/database/compute.ts:73"
+  ],
+  "203.0.113.5 または 203.0.113.0/24": [
+    "src/client/pages/AdminSecurity.tsx:451"
+  ],
+  "24時間": [
+    "src/client/pages/AdminSecurity.tsx:103"
+  ],
+  "24時間のブロック": [
+    "src/client/pages/AdminSecurity.tsx:129"
+  ],
+  "24時間のログイン": [
+    "src/client/pages/AdminSecurity.tsx:127"
+  ],
+  "24時間の失敗・未登録": [
+    "src/client/pages/AdminSecurity.tsx:128"
+  ],
+  "2週間ごとの計画": [
+    "src/client/components/GameProjectDialog.tsx:14"
+  ],
+  "30日間": [
+    "src/client/pages/AdminSecurity.tsx:105"
+  ],
+  "5体倒した？": [
+    "src/client/board/templates/templates.ts:212"
+  ],
+  "7日間": [
+    "src/client/pages/AdminSecurity.tsx:104"
+  ],
+  "Aルート": [
+    "src/worker/routes/templates.ts:210",
+    "src/worker/routes/templates.ts:381"
+  ],
+  "A（重大）": [
+    "src/worker/routes/templates.ts:169"
+  ],
+  "Bルート": [
+    "src/worker/routes/templates.ts:211",
+    "src/worker/routes/templates.ts:382"
+  ],
+  "B（通常）": [
+    "src/worker/routes/templates.ts:170",
+    "src/worker/routes/templates.ts:358"
+  ],
+  "C（軽微）": [
+    "src/worker/routes/templates.ts:171"
+  ],
+  "Drive リンク": [
+    "src/worker/routes/templates.ts:259"
+  ],
+  "Enter で作成 ・ Esc でキャンセル": [
+    "src/client/database/FlowView.tsx:801"
+  ],
+  "Google でログイン": [
+    "src/client/pages/LoginPage.tsx:60"
+  ],
+  "Google との通信に失敗しました。": [
+    "src/client/pages/LoginPage.tsx:11"
+  ],
+  "Google のファイルは、見る人がこのブラウザで Google にログインしていて、閲覧権限がある場合に表示されます。": [
+    "src/client/editor/blocks/EmbedBlock.tsx:63"
+  ],
+  "Google アカウント情報を取得できませんでした。": [
+    "src/client/pages/LoginPage.tsx:12"
+  ],
+  "Google スプレッドシート": [
+    "src/client/editor/embeds.ts:51"
+  ],
+  "Google スライド": [
+    "src/client/editor/embeds.ts:62"
+  ],
+  "Google ドキュメント": [
+    "src/client/editor/embeds.ts:45"
+  ],
+  "Google ドライブのファイル": [
+    "src/client/editor/embeds.ts:95"
+  ],
+  "Google ドライブのフォルダ": [
+    "src/client/editor/embeds.ts:87"
+  ],
+  "Google ドライブのフォルダやスプレッドシートのリンクを空の行に貼り付けると、ここに埋め込まれます。": [
+    "src/worker/routes/templates.ts:400"
+  ],
+  "Google ドライブ・ドキュメント・スプレッドシート・スライド・フォルダ・YouTube・Figma などのリンク": [
+    "src/client/editor/blocks/EmbedBlock.tsx:43"
+  ],
+  "Google フォーム": [
+    "src/client/editor/embeds.ts:74"
+  ],
+  "Google ログインが未設定です。": [
+    "src/client/pages/AdminPage.tsx:103"
+  ],
+  "Google ログインが未設定です（GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET）。": [
+    "src/client/pages/LoginPage.tsx:63"
+  ],
+  "Google ログインが設定されていません（GOOGLE_CLIENT_ID）": [
+    "src/worker/auth.ts:232"
+  ],
+  "HP が 0？、所持金が足りる？": [
+    "src/shared/board.ts:65"
+  ],
+  "HP、スコア、セーブデータ": [
+    "src/shared/board.ts:70"
+  ],
+  "HPが半分以下？": [
+    "src/client/board/templates/templates.ts:182"
+  ],
+  "IP の範囲": [
+    "src/client/pages/AdminSecurity.tsx:69"
+  ],
+  "IP をブロック": [
+    "src/client/pages/AdminSecurity.tsx:415"
+  ],
+  "IP アドレス": [
+    "src/client/pages/AdminSecurity.tsx:69"
+  ],
+  "IP アドレスの形式が正しくありません（例: 203.0.113.5 / 203.0.113.0/24）": [
+    "src/worker/routes/admin.ts:298"
+  ],
+  "IP アドレス・範囲": [
+    "src/client/pages/AdminSecurity.tsx:445"
+  ],
+  "IP・回線": [
+    "src/client/pages/AdminSecurity.tsx:240"
+  ],
+  "IP・範囲": [
+    "src/client/pages/AdminSecurity.tsx:436"
+  ],
+  "Kumo で公開": [
+    "src/client/pages/PublicPage.tsx:34"
+  ],
+  "Markdown でエクスポート": [
+    "src/client/pages/PageView.tsx:218"
+  ],
+  "Markdown と CSV": [
+    "src/client/import/ImportDialog.tsx:126"
+  ],
+  "Markdown を読み込む": [
+    "src/client/pages/PageView.tsx:219"
+  ],
+  "Miroのような無限キャンバスを埋め込み": [
+    "src/client/editor/DocEditor.tsx:308"
+  ],
+  "Notion から取り込み（{0}）": [
+    "src/client/import/ImportDialog.tsx:93"
+  ],
+  "Notion から取り込む": [
+    "src/client/import/ImportDialog.tsx:114",
+    "src/client/pages/HomePage.tsx:52"
+  ],
+  "Notion から取り込む…": [
+    "src/client/components/Sidebar.tsx:99"
+  ],
+  "Notion で「Markdown と CSV」形式で書き出した ZIP をそのまま読み込めます": [
+    "src/client/pages/HomePage.tsx:53"
+  ],
+  "Notion で書き出したいページ（ワークスペース全体なら「設定 → 一般 → コンテンツをすべてエクスポート」）の「…」→「": [
+    "src/client/import/ImportDialog.tsx:120"
+  ],
+  "S（進行不能）": [
+    "src/worker/routes/templates.ts:168"
+  ],
+  "Tab / Shift+Tab で話者を切り替え": [
+    "src/client/editor/scenario/views.tsx:322"
+  ],
+  "ToDoリスト": [
+    "src/client/editor/BlockMenu.tsx:47"
+  ],
+  "UI": [
+    "src/shared/board.ts:71"
+  ],
+  "UI・画面": [
+    "src/shared/board.ts:71"
+  ],
+  "Web に公開": [
+    "src/client/components/ShareDialog.tsx:186"
+  ],
+  "ZIP ファイル・フォルダをドロップ、またはクリックして選択": [
+    "src/client/import/ImportDialog.tsx:167"
+  ],
+  "abs(数値)": [
+    "src/client/database/formula.ts:492"
+  ],
+  "ceil(数値)": [
+    "src/client/database/formula.ts:491"
+  ],
+  "contains(値, 検索)": [
+    "src/client/database/formula.ts:482"
+  ],
+  "dateAdd(日付, 数, \"days\")": [
+    "src/client/database/formula.ts:499"
+  ],
+  "dateBetween(日付1, 日付2, \"days\")": [
+    "src/client/database/formula.ts:501"
+  ],
+  "dateSubtract(日付, 数, \"days\")": [
+    "src/client/database/formula.ts:500"
+  ],
+  "day(日付)": [
+    "src/client/database/formula.ts:505"
+  ],
+  "empty(値)": [
+    "src/client/database/formula.ts:479"
+  ],
+  "floor(数値)": [
+    "src/client/database/formula.ts:490"
+  ],
+  "format(値)": [
+    "src/client/database/formula.ts:487"
+  ],
+  "formatDate(日付, \"YYYY/MM/DD\")": [
+    "src/client/database/formula.ts:502"
+  ],
+  "if(条件, 真のとき, 偽のとき)": [
+    "src/client/database/formula.ts:475"
+  ],
+  "ifs(条件1, 値1, 条件2, 値2, ..., それ以外) の形で指定してください": [
+    "src/client/database/formula.ts:598"
+  ],
+  "join(リスト, \", \")": [
+    "src/client/database/formula.ts:506"
+  ],
+  "length(値)": [
+    "src/client/database/formula.ts:481"
+  ],
+  "lower(文字列)": [
+    "src/client/database/formula.ts:484"
+  ],
+  "month(日付)": [
+    "src/client/database/formula.ts:504"
+  ],
+  "prop(\"名前\")": [
+    "src/client/database/formula.ts:474"
+  ],
+  "prop() には \"プロパティ名\" を指定してください": [
+    "src/client/database/formula.ts:590"
+  ],
+  "replace(文字列, 検索, 置換)": [
+    "src/client/database/formula.ts:483"
+  ],
+  "round(数値, 桁?)": [
+    "src/client/database/formula.ts:489"
+  ],
+  "slice(文字列, 開始, 終了?)": [
+    "src/client/database/formula.ts:486"
+  ],
+  "sqrt(): 負の数の平方根は計算できません": [
+    "src/client/database/formula.ts:683"
+  ],
+  "sqrt(数値)": [
+    "src/client/database/formula.ts:496"
+  ],
+  "toNumber(値)": [
+    "src/client/database/formula.ts:488"
+  ],
+  "upper(文字列)": [
+    "src/client/database/formula.ts:485"
+  ],
+  "year(日付)": [
+    "src/client/database/formula.ts:503"
+  ],
+  "{0}\n例：{1}": [
+    "src/client/board/templates/templates.ts:249"
+  ],
+  "{0} → {1}・{2}日間": [
+    "src/client/database/timeline/layout.ts:286"
+  ],
+  "{0} が閲覧中": [
+    "src/client/pages/PageView.tsx:158"
+  ],
+  "{0} のコピー": [
+    "src/worker/routes/databases.ts:618",
+    "src/worker/routes/pages.ts:274"
+  ],
+  "{0} のシーン": [
+    "src/client/editor/scenario/views.tsx:542"
+  ],
+  "{0} のセリフ": [
+    "src/client/editor/scenario/slash.tsx:43"
+  ],
+  "{0} のログインを禁止します。よろしいですか？": [
+    "src/client/pages/AdminPage.tsx:187"
+  ],
+  "{0} の版に戻しました（{1} で取り消せます）": [
+    "src/client/board/ui/BoardHistory.tsx:145"
+  ],
+  "{0} の状態": [
+    "src/client/board/ui/BoardHistory.tsx:207"
+  ],
+  "{0} の足跡だけ表示": [
+    "src/client/pages/AdminSecurity.tsx:181"
+  ],
+  "{0} まで": [
+    "src/client/pages/AdminSecurity.tsx:488"
+  ],
+  "{0} をすべての端末からログアウトさせますか？": [
+    "src/client/pages/AdminSecurity.tsx:364"
+  ],
+  "{0} を展開中…": [
+    "src/client/import/notion.ts:94",
+    "src/client/import/notion.ts:105"
+  ],
+  "{0} ブロックを読み込みました": [
+    "src/client/pages/PageView.tsx:126"
+  ],
+  "{0} 件のバックリンク": [
+    "src/client/pages/PageView.tsx:343"
+  ],
+  "{0} 件のメールアドレスを登録しました": [
+    "src/client/pages/AdminPage.tsx:45"
+  ],
+  "{0} 台": [
+    "src/client/pages/AdminSecurity.tsx:355"
+  ],
+  "{0} 台の端末をログアウトさせました": [
+    "src/client/pages/AdminSecurity.tsx:367"
+  ],
+  "{0} 回": [
+    "src/client/pages/AdminSecurity.tsx:489"
+  ],
+  "{0} 行": [
+    "src/client/import/ImportDialog.tsx:23"
+  ],
+  "{0} 行・{1} 字": [
+    "src/client/pages/PageView.tsx:376"
+  ],
+  "{0}() の引数は{1}です（{2}個指定）": [
+    "src/client/database/formula.ts:576"
+  ],
+  "{0}+矢印": [
+    "src/client/board/ui/NodePalette.tsx:313"
+  ],
+  "{0}: 「{1}」は数値ではありません": [
+    "src/client/database/formula.ts:307"
+  ],
+  "{0}: 数値が必要です": [
+    "src/client/database/formula.ts:310"
+  ],
+  "{0}: 日付が必要です": [
+    "src/client/database/formula.ts:328"
+  ],
+  "{0}: 未完了 {1}件・完了 {2}件": [
+    "src/client/pages/MyTasksPage.tsx:279"
+  ],
+  "{0}_台本": [
+    "src/worker/routes/scenario.ts:152"
+  ],
+  "{0}〜{1}": [
+    "src/client/database/CalendarView.tsx:59",
+    "src/client/database/timeline/layout.ts:193",
+    "src/client/pages/MyTasksPage.tsx:253"
+  ],
+  "{0}〜{1}個": [
+    "src/client/database/formula.ts:575"
+  ],
+  "{0}なし": [
+    "src/client/database/BoardView.tsx:108",
+    "src/client/database/timeline/groups.ts:74"
+  ],
+  "{0}に接続ノードを追加": [
+    "src/client/board/ui/QuickConnect.tsx:177"
+  ],
+  "{0}に次のノードを追加（ドラッグして別のノードの上で離すとつなぐ／何もない所で離すとそこに追加）": [
+    "src/client/board/ui/QuickConnect.tsx:176"
+  ],
+  "{0}をブロック": [
+    "src/client/pages/AdminSecurity.tsx:85"
+  ],
+  "{0}を変更": [
+    "src/client/pages/MyTasksPage.tsx:487"
+  ],
+  "{0}を追加": [
+    "src/client/board/ui/NodePalette.tsx:211"
+  ],
+  "{0}・{1}": [
+    "src/client/pages/AdminSecurity.tsx:491"
+  ],
+  "{0}件のページをゴミ箱に移動しますか？": [
+    "src/client/database/TableView.tsx:156"
+  ],
+  "{0}件の並べ替え": [
+    "src/client/database/Toolbar.tsx:369"
+  ],
+  "{0}件をゴミ箱に移動しました": [
+    "src/client/database/useDatabase.ts:154"
+  ],
+  "{0}件を選択中": [
+    "src/client/database/TableView.tsx:151"
+  ],
+  "{0}個": [
+    "src/client/database/formula.ts:575"
+  ],
+  "{0}個以上": [
+    "src/client/database/formula.ts:575"
+  ],
+  "{0}分前": [
+    "src/client/pages/AdminSecurity.tsx:17"
+  ],
+  "{0}字": [
+    "src/client/database/PropertyValue.tsx:245"
+  ],
+  "{0}日前": [
+    "src/client/pages/AdminSecurity.tsx:19"
+  ],
+  "{0}時間前": [
+    "src/client/pages/AdminSecurity.tsx:18"
+  ],
+  "{0}（{1} ファイル）": [
+    "src/client/import/ImportDialog.tsx:69"
+  ],
+  "{0}（{1}/{2} 行）": [
+    "src/client/import/runner.ts:185"
+  ],
+  "{0}（{1}）": [
+    "src/client/database/FlowView.tsx:701",
+    "src/client/database/flow/FlowNode.tsx:71"
+  ],
+  "{0}（{1}）が初めての国（{2}・{3}）からログインしました。IP: {4}": [
+    "src/worker/auth.ts:126"
+  ],
+  "{0}（{1}）が初めての国（{2}）からログインしました。IP: {3}": [
+    "src/worker/auth.ts:127"
+  ],
+  "{0}（クリックして選択・Delete で削除）": [
+    "src/client/database/FlowView.tsx:566"
+  ],
+  "{0}（例：{1}）": [
+    "src/client/board/ui/NodePalette.tsx:294"
+  ],
+  "{0}：{1}\n例：{2}\nクリックで追加（選択中のノードがあれば右につなぐ）／ドラッグで好きな場所へ": [
+    "src/client/board/ui/NodePalette.tsx:210"
+  ],
+  "α版": [
+    "src/worker/routes/templates.ts:325"
+  ],
+  "β版": [
+    "src/worker/routes/templates.ts:326"
+  ],
+  "……もうこんな時間か。": [
+    "src/worker/routes/templates.ts:429"
+  ],
+  "⌘/Ctrl + Enter で保存": [
+    "src/client/database/FormulaEditor.tsx:129"
+  ],
+  "、": [
+    "src/client/board/ui/BoardHistory.tsx:171",
+    "src/client/import/ImportDialog.tsx:210",
+    "src/client/import/runner.ts:124"
+  ],
+  "「Notion から取り込み（{0}）」というページの中にまとめる": [
+    "src/client/import/ImportDialog.tsx:230"
+  ],
+  "「{0}」: {1}": [
+    "src/client/database/compute.ts:243"
+  ],
+  "「{0}」が必要です（{1}文字目）": [
+    "src/client/database/formula.ts:106"
+  ],
+  "「{0}」でグループ化": [
+    "src/client/database/BoardView.tsx:299"
+  ],
+  "「{0}」と中のページを完全に削除します。元に戻せません。よろしいですか？": [
+    "src/client/components/Dialogs.tsx:158"
+  ],
+  "「{0}」に一致するページはありません": [
+    "src/client/database/DatabaseView.tsx:170"
+  ],
+  "「{0}」に移動しました": [
+    "src/client/components/MoveDialog.tsx:35"
+  ],
+  "「{0}」の移動先": [
+    "src/client/components/MoveDialog.tsx:27"
+  ],
+  "「{0}」は「{1}」の完了後に開始": [
+    "src/client/database/TimelineView.tsx:1067"
+  ],
+  "「{0}」を新規作成": [
+    "src/client/database/PropertyEditor.tsx:854"
+  ],
+  "「{0}」を話者にする": [
+    "src/client/editor/scenario/views.tsx:286"
+  ],
+  "「{0}」リレーションを作成": [
+    "src/client/database/FlowView.tsx:743",
+    "src/client/database/flow/FlowSettings.tsx:76"
+  ],
+  "「前提タスク」プロパティを作成": [
+    "src/client/database/timeline/Settings.tsx:110"
+  ],
+  "「期間」プロパティを作成": [
+    "src/client/database/TimelineView.tsx:96"
+  ],
+  "」": [
+    "src/client/import/ImportDialog.tsx:122"
+  ],
+  "」、「サブページを含める」をオン、「サブページ用のフォルダを作成」をオン": [
+    "src/client/import/ImportDialog.tsx:127"
+  ],
+  "〜{0}": [
+    "src/client/pages/MyTasksPage.tsx:362"
+  ],
+  "ああ、ちょっと考えごと。": [
+    "src/worker/routes/templates.ts:431"
+  ],
+  "あなたに割り当てられたタスクはありません": [
+    "src/client/pages/MyTasksPage.tsx:342"
+  ],
+  "いいえ": [
+    "src/client/board/templates/templates.ts:223",
+    "src/client/board/templates/templates.ts:227",
+    "src/client/board/ui/ArrowLabelChips.tsx:8"
+  ],
+  "いずれか一致": [
+    "src/client/database/Toolbar.tsx:398"
+  ],
+  "うまく取り込めなかったもの（{0} 件）": [
+    "src/client/import/ImportDialog.tsx:273"
+  ],
+  "おはようございます、{0}さん": [
+    "src/client/pages/HomePage.tsx:25"
+  ],
+  "お気に入り": [
+    "src/client/components/Sidebar.tsx:152"
+  ],
+  "お気に入りから外す": [
+    "src/client/components/Sidebar.tsx:353",
+    "src/client/pages/PageView.tsx:178"
+  ],
+  "お気に入りに追加": [
+    "src/client/components/Sidebar.tsx:353",
+    "src/client/pages/PageView.tsx:178"
+  ],
+  "かつ": [
+    "src/client/database/Panels.tsx:215",
+    "src/client/database/Panels.tsx:219"
+  ],
+  "があなたをメンションしました": [
+    "src/client/components/Dialogs.tsx:278"
+  ],
+  "がコメントしました": [
+    "src/client/components/Dialogs.tsx:280"
+  ],
+  "がチェックあり": [
+    "src/client/database/filters.ts:92"
+  ],
+  "がチェックなし": [
+    "src/client/database/filters.ts:93"
+  ],
+  "がページを共有しました（{0}）": [
+    "src/client/components/Dialogs.tsx:285"
+  ],
+  "が次と一致": [
+    "src/client/database/filters.ts:76"
+  ],
+  "が次と一致しない": [
+    "src/client/database/filters.ts:77"
+  ],
+  "が次の日付": [
+    "src/client/database/filters.ts:67"
+  ],
+  "が次の日付以前": [
+    "src/client/database/filters.ts:70"
+  ],
+  "が次の日付以降": [
+    "src/client/database/filters.ts:71"
+  ],
+  "が次より前": [
+    "src/client/database/filters.ts:68"
+  ],
+  "が次より後": [
+    "src/client/database/filters.ts:69"
+  ],
+  "が空": [
+    "src/client/database/filters.ts:82"
+  ],
+  "が空ではない": [
+    "src/client/database/filters.ts:83"
+  ],
+  "くり返し": [
+    "src/client/board/templates/templates.ts:73"
+  ],
+  "ここに登録したメールアドレスの Google アカウントだけがログインできます。登録を削除すると、そのユーザーは即座にログアウトされます。": [
+    "src/client/pages/AdminPage.tsx:100"
+  ],
+  "この IP からのアクセスはすべて拒否されます。同じ回線の正規ユーザーも入れなくなる点に注意してください。": [
+    "src/client/pages/AdminSecurity.tsx:94"
+  ],
+  "この IP をブロック（{0}）": [
+    "src/client/pages/AdminSecurity.tsx:174"
+  ],
+  "この2つのノードはすでに矢印でつながっています": [
+    "src/client/board/ui/QuickConnect.tsx:133"
+  ],
+  "このアカウントはまだ招待されていません。管理者にメールアドレスの登録を依頼してください。": [
+    "src/client/pages/LoginPage.tsx:9"
+  ],
+  "このアクセスは管理者によってブロックされています": [
+    "src/worker/security.ts:250"
+  ],
+  "このシーンの登場人物": [
+    "src/client/editor/scenario/views.tsx:208"
+  ],
+  "このテンプレートで作成": [
+    "src/client/components/Dialogs.tsx:248"
+  ],
+  "このデータベース": [
+    "src/client/database/PropertyMenu.tsx:76",
+    "src/client/database/PropertyMenu.tsx:248"
+  ],
+  "このデータベースには「完了」にできるステータスがありません": [
+    "src/client/pages/MyTasksPage.tsx:178"
+  ],
+  "このデータベースには日付プロパティがありません": [
+    "src/client/pages/MyTasksPage.tsx:487"
+  ],
+  "このデータベースを表示する権限がありません": [
+    "src/client/database/DatabaseView.tsx:134"
+  ],
+  "このデータベース自身へのリレーション（例:「次のシーン」）を追加すると、シーンどうしを矢印でつなげます。": [
+    "src/client/database/FlowView.tsx:737"
+  ],
+  "このネットワークまたは端末からのアクセスは、管理者によって制限されています。心当たりがない場合は管理者に連絡してください。": [
+    "src/client/App.tsx:24"
+  ],
+  "このネットワークまたは端末からのアクセスは管理者によってブロックされています。": [
+    "src/client/pages/LoginPage.tsx:14"
+  ],
+  "このビューのプロパティ": [
+    "src/client/database/Panels.tsx:385"
+  ],
+  "このブロックを解除しますか？": [
+    "src/client/pages/AdminSecurity.tsx:497"
+  ],
+  "このプロパティの値": [
+    "src/client/database/FormulaEditor.tsx:87"
+  ],
+  "このプロパティは自動で計算されます": [
+    "src/client/database/PropertyEditor.tsx:82"
+  ],
+  "このページの中に新しいサブページを作成": [
+    "src/client/editor/DocEditor.tsx:292"
+  ],
+  "このページはゴミ箱にあります": [
+    "src/client/pages/PageView.tsx:256"
+  ],
+  "このページはゴミ箱に移動されたため、閲覧のみに切り替えました": [
+    "src/client/editor/DocEditor.tsx:98"
+  ],
+  "このページは公開されていないか、削除されました": [
+    "src/client/pages/PublicPage.tsx:27"
+  ],
+  "このページへのアクセス権がありません": [
+    "src/client/components/RowPeek.tsx:138",
+    "src/client/pages/PageView.tsx:94"
+  ],
+  "このページを編集できるようになりました": [
+    "src/client/editor/DocEditor.tsx:104"
+  ],
+  "このボードの公開は停止されました。": [
+    "src/client/board/ui/ConnectionBanner.tsx:31"
+  ],
+  "このボードはゴミ箱に移動されたため、閲覧のみに切り替えました": [
+    "src/client/board/BoardEditor.tsx:96"
+  ],
+  "このボードは削除されました。": [
+    "src/client/board/ui/ConnectionBanner.tsx:38"
+  ],
+  "このボードを編集できるようになりました": [
+    "src/client/board/BoardEditor.tsx:102"
+  ],
+  "このボードを開く権限がなくなったため、これ以降の変更は保存されません。": [
+    "src/client/board/ui/ConnectionBanner.tsx:31"
+  ],
+  "このユーザーでログイン": [
+    "src/client/pages/LoginPage.tsx:72"
+  ],
+  "このログインを切断": [
+    "src/client/pages/AdminSecurity.tsx:185"
+  ],
+  "この凡例をボードに貼る": [
+    "src/client/board/ui/NodePalette.tsx:302"
+  ],
+  "この台本の話者": [
+    "src/client/editor/scenario/views.tsx:211"
+  ],
+  "この回線の範囲をブロック（{0}）": [
+    "src/client/pages/AdminSecurity.tsx:175"
+  ],
+  "この国からのアクセスはすべて拒否されます。": [
+    "src/client/pages/AdminSecurity.tsx:95"
+  ],
+  "この国（{0}）をブロック": [
+    "src/client/pages/AdminSecurity.tsx:179"
+  ],
+  "この版に戻す": [
+    "src/client/board/ui/BoardHistory.tsx:210"
+  ],
+  "この版に戻せませんでした": [
+    "src/client/board/ui/BoardHistory.tsx:148"
+  ],
+  "この版を読み込めませんでした": [
+    "src/client/board/ui/BoardHistory.tsx:82"
+  ],
+  "この端末": [
+    "src/client/pages/AdminSecurity.tsx:385"
+  ],
+  "この端末をブロック": [
+    "src/client/pages/AdminSecurity.tsx:178"
+  ],
+  "この端末（ブラウザ）からはログインも閲覧もできなくなります。ログイン中なら切断されます。": [
+    "src/client/pages/AdminSecurity.tsx:92"
+  ],
+  "この選択肢を表示する条件（任意・自由記述）": [
+    "src/client/editor/scenario/views.tsx:473"
+  ],
+  "こんにちは、{0}さん": [
+    "src/client/pages/HomePage.tsx:25"
+  ],
+  "こんばんは、{0}さん": [
+    "src/client/pages/HomePage.tsx:25",
+    "src/client/pages/HomePage.tsx:25"
+  ],
+  "さらに読み込む": [
+    "src/client/board/ui/BoardHistory.tsx:197",
+    "src/client/pages/AdminSecurity.tsx:315"
+  ],
+  "すでに前提タスクに設定されています": [
+    "src/client/database/TimelineView.tsx:439"
+  ],
+  "すべて": [
+    "src/client/pages/AdminSecurity.tsx:146",
+    "src/worker/routes/templates.ts:301"
+  ],
+  "すべてのデータベース": [
+    "src/client/pages/MyTasksPage.tsx:319"
+  ],
+  "すべての一致を置き換えます": [
+    "src/client/database/formula.ts:483"
+  ],
+  "すべてカウント": [
+    "src/client/database/meta.tsx:119"
+  ],
+  "すべてログアウト": [
+    "src/client/pages/AdminSecurity.tsx:374"
+  ],
+  "すべて一致": [
+    "src/client/database/Toolbar.tsx:398"
+  ],
+  "すべて削除": [
+    "src/client/database/Panels.tsx:263"
+  ],
+  "すべて表示": [
+    "src/client/database/Panels.tsx:389"
+  ],
+  "すべて非表示": [
+    "src/client/database/Panels.tsx:392"
+  ],
+  "その他": [
+    "src/client/database/FormulaEditor.tsx:87",
+    "src/client/database/formula.ts:474"
+  ],
+  "その他::メニュー": [
+    "src/client/components/Sidebar.tsx:348"
+  ],
+  "その方向に追加（ラベル入力中の Tab も可）": [
+    "src/client/board/ui/NodePalette.tsx:313"
+  ],
+  "たった今": [
+    "src/client/pages/AdminSecurity.tsx:16"
+  ],
+  "でラベルを入力。矢印はダブルクリックでラベル入力、選択すると「はい／いいえ／成功／失敗」をワンクリックで付けられます。": [
+    "src/client/board/ui/NodePalette.tsx:316"
+  ],
+  "で始まる": [
+    "src/client/database/filters.ts:80"
+  ],
+  "で終わる": [
+    "src/client/database/filters.ts:81"
+  ],
+  "どちらかが真なら真": [
+    "src/client/database/formula.ts:477"
+  ],
+  "なし": [
+    "src/client/database/Panels.tsx:525",
+    "src/client/database/Panels.tsx:546",
+    "src/client/database/timeline/Settings.tsx:75"
+  ],
+  "ねえ、どっちに行く？": [
+    "src/worker/routes/templates.ts:436"
+  ],
+  "はい": [
+    "src/client/board/templates/templates.ts:224",
+    "src/client/board/templates/templates.ts:226",
+    "src/client/board/ui/ArrowLabelChips.tsx:8"
+  ],
+  "ふーん。じゃあ、一緒に帰ろうよ。": [
+    "src/worker/routes/templates.ts:432"
+  ],
+  "ほか {0}": [
+    "src/client/database/Panels.tsx:75"
+  ],
+  "ほか {0} 件": [
+    "src/client/import/ImportDialog.tsx:30"
+  ],
+  "または": [
+    "src/client/database/Panels.tsx:216",
+    "src/client/database/Panels.tsx:219"
+  ],
+  "まだありません": [
+    "src/client/components/Dialogs.tsx:78"
+  ],
+  "まだありません。左のサイドバーや上のボタンからページを作成してください。": [
+    "src/client/pages/HomePage.tsx:73"
+  ],
+  "まだありません。行どうしをつなぐリレーションを作ると、矢印でつなげます。": [
+    "src/client/database/flow/FlowSettings.tsx:72"
+  ],
+  "まだ履歴がありません。ボードを開いた時点の状態と、編集中は10分ごとの状態が自動で残ります。": [
+    "src/client/board/ui/BoardHistory.tsx:165"
+  ],
+  "やめる": [
+    "src/client/board/templates/templates.ts:130"
+  ],
+  "よく使う": [
+    "src/client/components/ui.tsx:235"
+  ],
+  "より前": [
+    "src/client/database/filters.ts:88"
+  ],
+  "より強い敵へ": [
+    "src/client/board/templates/templates.ts:71"
+  ],
+  "より後": [
+    "src/client/database/filters.ts:89"
+  ],
+  "を含まない": [
+    "src/client/database/filters.ts:79"
+  ],
+  "を含む": [
+    "src/client/database/filters.ts:78"
+  ],
+  "を実行するとすべて解除できます。": [
+    "src/client/pages/AdminSecurity.tsx:523"
+  ],
+  "を設定してください。": [
+    "src/client/pages/AdminPage.tsx:103"
+  ],
+  "アイコンを追加": [
+    "src/client/pages/PageHeader.tsx:164"
+  ],
+  "アイテム": [
+    "src/client/board/templates/templates.ts:146"
+  ],
+  "アイテム使用": [
+    "src/client/board/templates/templates.ts:179"
+  ],
+  "アイデアボード": [
+    "src/client/components/GameProjectDialog.tsx:20",
+    "src/worker/routes/templates.ts:388"
+  ],
+  "アクセスがブロックされています": [
+    "src/client/App.tsx:23"
+  ],
+  "アクセスできないページ": [
+    "src/client/editor/schema.tsx:95"
+  ],
+  "アクセスを制限中": [
+    "src/client/components/ShareDialog.tsx:87"
+  ],
+  "アクセス不可": [
+    "src/client/components/ShareDialog.tsx:10"
+  ],
+  "アセット": [
+    "src/client/components/GameProjectDialog.tsx:16",
+    "src/worker/routes/templates.ts:253"
+  ],
+  "アップロードできませんでした: {0}": [
+    "src/client/database/PropertyEditor.tsx:655"
+  ],
+  "アップロード中…": [
+    "src/client/database/PropertyEditor.tsx:703"
+  ],
+  "アニメーション": [
+    "src/worker/routes/templates.ts:176"
+  ],
+  "アート": [
+    "src/worker/routes/templates.ts:140",
+    "src/worker/routes/templates.ts:347"
+  ],
+  "イエロー": [
+    "src/client/database/meta.tsx:150"
+  ],
+  "イベント": [
+    "src/shared/board.ts:72",
+    "src/shared/board.ts:72"
+  ],
+  "イベント／クエストフロー": [
+    "src/client/board/templates/templates.ts:205"
+  ],
+  "エクスポート": [
+    "src/client/import/ImportDialog.tsx:121"
+  ],
+  "エフェクト": [
+    "src/worker/routes/templates.ts:177"
+  ],
+  "エラー: {0}": [
+    "src/client/database/formula.ts:806"
+  ],
+  "エンジン：": [
+    "src/worker/routes/templates.ts:424"
+  ],
+  "オフにするとこのページに直接並びます": [
+    "src/client/import/ImportDialog.tsx:231"
+  ],
+  "オフにするとワークスペースのトップに直接並びます": [
+    "src/client/import/ImportDialog.tsx:231"
+  ],
+  "オフラインです。つながり直すと、この画面の変更が保存されます（このタブは閉じないでください）。": [
+    "src/client/board/ui/ConnectionBanner.tsx:45"
+  ],
+  "オプション": [
+    "src/client/database/PropertyMenu.tsx:138"
+  ],
+  "オプションを検索": [
+    "src/client/database/PropertyEditor.tsx:357"
+  ],
+  "オプションを検索または作成": [
+    "src/client/database/PropertyEditor.tsx:357"
+  ],
+  "オプションを編集": [
+    "src/client/database/PropertyEditor.tsx:326"
+  ],
+  "オプションを追加": [
+    "src/client/database/PropertyMenu.tsx:178"
+  ],
+  "オプションを選択": [
+    "src/client/database/Panels.tsx:137",
+    "src/client/database/PropertyEditor.tsx:362"
+  ],
+  "オプションを選択するか、作成します": [
+    "src/client/database/PropertyEditor.tsx:362"
+  ],
+  "オレンジ": [
+    "src/client/database/meta.tsx:149"
+  ],
+  "カウント": [
+    "src/client/database/meta.tsx:119",
+    "src/client/database/meta.tsx:120",
+    "src/client/database/meta.tsx:121"
+  ],
+  "カバーを変更": [
+    "src/client/pages/PageHeader.tsx:140"
+  ],
+  "カバーを追加": [
+    "src/client/pages/PageHeader.tsx:169"
+  ],
+  "カラー": [
+    "src/client/editor/BlockMenu.tsx:187"
+  ],
+  "カレンダー": [
+    "src/client/database/meta.tsx:97",
+    "src/worker/routes/databases.ts:527",
+    "src/worker/routes/import.ts:154"
+  ],
+  "カレンダーに表示する日付プロパティがありません": [
+    "src/client/database/CalendarView.tsx:133"
+  ],
+  "カンバン形式でグループ分け": [
+    "src/client/database/meta.tsx:94"
+  ],
+  "カンマ区切り": [
+    "src/client/database/meta.tsx:111"
+  ],
+  "カードに表示するプロパティ": [
+    "src/client/database/flow/FlowSettings.tsx:81"
+  ],
+  "カードのサイズ": [
+    "src/client/database/Panels.tsx:558"
+  ],
+  "カードのプレビュー": [
+    "src/client/database/Panels.tsx:544"
+  ],
+  "キャラクター": [
+    "src/client/components/GameProjectDialog.tsx:17",
+    "src/client/editor/scenario/views.tsx:213",
+    "src/worker/routes/templates.ts:261"
+  ],
+  "キャラクターID": [
+    "src/worker/lib/scenario-extract.ts:270"
+  ],
+  "キャラクターごとのセリフだけを書き出します（行番号は全体の台本と同じ）。": [
+    "src/client/pages/PageView.tsx:369"
+  ],
+  "キャラクターの状態遷移（待機・移動・ジャンプ・攻撃…）": [
+    "src/client/board/templates/templates.ts:78"
+  ],
+  "キャラクターやゲームの状態": [
+    "src/shared/board.ts:66"
+  ],
+  "キャラクター・世界観": [
+    "src/worker/routes/templates.ts:418"
+  ],
+  "キャンセル": [
+    "src/client/components/GameProjectDialog.tsx:76",
+    "src/client/database/FormulaEditor.tsx:70",
+    "src/client/editor/blocks/EmbedBlock.tsx:59"
+  ],
+  "ギャラリー": [
+    "src/client/database/meta.tsx:96",
+    "src/worker/routes/databases.ts:526",
+    "src/worker/routes/templates.ts:313"
+  ],
+  "クエスト受注": [
+    "src/client/board/templates/templates.ts:209"
+  ],
+  "クエスト完了": [
+    "src/client/board/templates/templates.ts:217"
+  ],
+  "クリア": [
+    "src/client/database/PropertyEditor.tsx:563"
+  ],
+  "グリッド表示": [
+    "src/client/editor/blocks/EmbedBlock.tsx:132"
+  ],
+  "グリーン": [
+    "src/client/database/meta.tsx:151"
+  ],
+  "グループ": [
+    "src/client/database/Panels.tsx:523",
+    "src/client/database/PropertyEditor.tsx:430",
+    "src/client/database/Toolbar.tsx:267"
+  ],
+  "グループを追加": [
+    "src/client/database/BoardView.tsx:270"
+  ],
+  "グループ化するプロパティ": [
+    "src/client/database/Panels.tsx:464"
+  ],
+  "グループ名": [
+    "src/client/database/BoardView.tsx:253"
+  ],
+  "グレー": [
+    "src/client/database/meta.tsx:147"
+  ],
+  "ゲスト": [
+    "src/client/lib/app.tsx:172",
+    "src/worker/do/BoardRoom.ts:41"
+  ],
+  "ゲームの機能やシステムのまとまり": [
+    "src/shared/board.ts:63"
+  ],
+  "ゲームオーバー、クエスト完了": [
+    "src/shared/board.ts:68"
+  ],
+  "ゲームシステム": [
+    "src/worker/routes/templates.ts:415"
+  ],
+  "ゲームシステム相関図": [
+    "src/client/board/templates/templates.ts:138"
+  ],
+  "ゲームデザインドキュメントのひな形": [
+    "src/client/components/GameProjectDialog.tsx:19"
+  ],
+  "ゲームデザインドキュメント（GDD）": [
+    "src/worker/routes/templates.ts:387"
+  ],
+  "ゲーム画面": [
+    "src/client/board/templates/templates.ts:117"
+  ],
+  "ゲーム起動、クエスト受注": [
+    "src/shared/board.ts:67"
+  ],
+  "ゲーム開発プロジェクト…": [
+    "src/client/components/Sidebar.tsx:98"
+  ],
+  "ゲーム開発プロジェクトを作成": [
+    "src/client/components/GameProjectDialog.tsx:48",
+    "src/client/pages/HomePage.tsx:45"
+  ],
+  "ゲーム開発プロジェクトを作成しました": [
+    "src/client/components/GameProjectDialog.tsx:39"
+  ],
+  "コアループ": [
+    "src/client/board/templates/templates.ts:59",
+    "src/worker/routes/templates.ts:413"
+  ],
+  "コアループが遊べる": [
+    "src/worker/routes/templates.ts:324"
+  ],
+  "コアループのプロトタイプ実装": [
+    "src/worker/routes/templates.ts:346"
+  ],
+  "コピー": [
+    "src/client/components/ShareDialog.tsx:212"
+  ],
+  "コメント": [
+    "src/client/editor/DocEditor.tsx:446"
+  ],
+  "コメント一覧": [
+    "src/client/pages/PageView.tsx:170"
+  ],
+  "コンセプト": [
+    "src/worker/routes/templates.ts:408"
+  ],
+  "コード": [
+    "src/client/editor/BlockMenu.tsx:49"
+  ],
+  "コールアウト": [
+    "src/client/editor/BlockMenu.tsx:51",
+    "src/client/editor/DocEditor.tsx:346"
+  ],
+  "ゴミ箱": [
+    "src/client/components/Dialogs.tsx:124",
+    "src/client/components/Sidebar.tsx:185"
+  ],
+  "ゴミ箱にあるページだけ完全に削除できます": [
+    "src/worker/routes/pages.ts:386"
+  ],
+  "ゴミ箱に移動": [
+    "src/client/components/Sidebar.tsx:358",
+    "src/client/pages/PageView.tsx:239"
+  ],
+  "ゴミ箱に移動しました": [
+    "src/client/database/useDatabase.ts:154",
+    "src/client/lib/hooks.ts:57"
+  ],
+  "ゴミ箱は空です": [
+    "src/client/components/Dialogs.tsx:128"
+  ],
+  "ゴミ箱内を絞り込み": [
+    "src/client/components/Dialogs.tsx:126"
+  ],
+  "サイドバーを閉じる": [
+    "src/client/components/Sidebar.tsx:136"
+  ],
+  "サイドバーを開く": [
+    "src/client/pages/MyTasksPage.tsx:222",
+    "src/client/pages/PageView.tsx:134"
+  ],
+  "サウンド": [
+    "src/worker/routes/templates.ts:142",
+    "src/worker/routes/templates.ts:348",
+    "src/worker/routes/templates.ts:421"
+  ],
+  "サブ": [
+    "src/worker/routes/templates.ts:194"
+  ],
+  "サーバーに再接続しています…": [
+    "src/client/board/ui/ConnectionBanner.tsx:45"
+  ],
+  "システムに合わせる": [
+    "src/client/components/Sidebar.tsx:122"
+  ],
+  "シナリオ": [
+    "src/client/components/GameProjectDialog.tsx:18",
+    "src/client/editor/scenario/slash.tsx:31",
+    "src/worker/routes/templates.ts:141"
+  ],
+  "シンプルな一覧": [
+    "src/client/database/meta.tsx:95"
+  ],
+  "シーン": [
+    "src/worker/lib/scenario-extract.ts:261"
+  ],
+  "シーンID": [
+    "src/worker/lib/scenario-extract.ts:260"
+  ],
+  "シーンのデータベースにキャラクターDBへのリレーションを追加すると、ここにキャラクターが並びます": [
+    "src/client/editor/scenario/views.tsx:330"
+  ],
+  "シーンを「次のシーン」でつなぐと分岐フローに表示されます。シーンを開いて /セリフ で台本を書けます。": [
+    "src/worker/routes/templates.ts:397"
+  ],
+  "シーンを検索・新しいシーン名": [
+    "src/client/editor/scenario/views.tsx:591"
+  ],
+  "シーン名": [
+    "src/worker/routes/templates.ts:269"
+  ],
+  "シーン管理と分岐フロー・台本": [
+    "src/client/components/GameProjectDialog.tsx:18"
+  ],
+  "シーン見出し": [
+    "src/client/editor/scenario/slash.tsx:66"
+  ],
+  "ジャンプ": [
+    "src/client/board/templates/templates.ts:84",
+    "src/client/board/templates/templates.ts:95",
+    "src/client/board/templates/templates.ts:96"
+  ],
+  "ジャンプボタン、タップ、スワイプ": [
+    "src/shared/board.ts:69"
+  ],
+  "ジャンル・プラットフォーム・ターゲット・開発期間をここに書きましょう。": [
+    "src/worker/routes/templates.ts:391"
+  ],
+  "スキル": [
+    "src/client/board/templates/templates.ts:178"
+  ],
+  "スケジュール": [
+    "src/worker/routes/templates.ts:295",
+    "src/worker/routes/templates.ts:392"
+  ],
+  "スコア": [
+    "src/client/board/templates/templates.ts:147"
+  ],
+  "ステージ": [
+    "src/client/board/templates/templates.ts:142"
+  ],
+  "ステージ選択": [
+    "src/client/board/templates/templates.ts:116"
+  ],
+  "ステータス": [
+    "src/client/database/BoardView.tsx:306",
+    "src/client/database/meta.tsx:47",
+    "src/worker/lib/database.ts:33"
+  ],
+  "ステータスを作成": [
+    "src/client/database/BoardView.tsx:310"
+  ],
+  "ステータス・セレクト・チェックボックスなどのプロパティを追加してください": [
+    "src/client/database/Panels.tsx:478"
+  ],
+  "ステートマシン": [
+    "src/client/board/templates/templates.ts:77"
+  ],
+  "スプリント": [
+    "src/client/components/GameProjectDialog.tsx:14",
+    "src/worker/routes/templates.ts:220",
+    "src/worker/routes/templates.ts:235"
+  ],
+  "スプリント目標": [
+    "src/worker/routes/templates.ts:224"
+  ],
+  "セキュリティ：{0}": [
+    "src/client/components/Dialogs.tsx:284"
+  ],
+  "セリフ": [
+    "src/client/editor/BlockMenu.tsx:55",
+    "src/client/editor/scenario/slash.tsx:34",
+    "src/client/editor/scenario/styles.ts:65"
+  ],
+  "セリフがありません": [
+    "src/client/pages/PageView.tsx:371"
+  ],
+  "セリフ：{0}": [
+    "src/client/editor/scenario/slash.tsx:42"
+  ],
+  "セル内で折り返す": [
+    "src/client/database/Panels.tsx:517"
+  ],
+  "セレクト": [
+    "src/client/database/meta.tsx:45"
+  ],
+  "セーブデータ": [
+    "src/client/board/templates/templates.ts:149"
+  ],
+  "タイトル": [
+    "src/client/board/templates/templates.ts:113",
+    "src/client/database/meta.tsx:65",
+    "src/worker/routes/import.ts:138"
+  ],
+  "タイトル BGM": [
+    "src/worker/routes/templates.ts:367"
+  ],
+  "タイトル → メニュー → ステージ選択 → ゲーム → リザルト／ポーズ": [
+    "src/client/board/templates/templates.ts:109"
+  ],
+  "タイトルプロパティは削除できません": [
+    "src/worker/routes/databases.ts:463"
+  ],
+  "タイトル画面、HUD、リザルト": [
+    "src/shared/board.ts:71"
+  ],
+  "タイトル画面でボタンを連打すると二重遷移する": [
+    "src/worker/routes/templates.ts:356"
+  ],
+  "タイムライン": [
+    "src/client/database/meta.tsx:98",
+    "src/worker/routes/databases.ts:528",
+    "src/worker/routes/templates.ts:286"
+  ],
+  "タイムラインに表示する日付プロパティがありません": [
+    "src/client/database/TimelineView.tsx:86"
+  ],
+  "タイムラインの設定": [
+    "src/client/database/TimelineView.tsx:858",
+    "src/client/database/TimelineView.tsx:859",
+    "src/client/database/timeline/Settings.tsx:57"
+  ],
+  "タイムラインへドラッグすると日付を設定できます": [
+    "src/client/database/TimelineView.tsx:879"
+  ],
+  "タグ": [
+    "src/worker/lib/database.ts:41"
+  ],
+  "タスク": [
+    "src/client/components/GameProjectDialog.tsx:13",
+    "src/worker/routes/templates.ts:226"
+  ],
+  "タスクを読み込めませんでした": [
+    "src/client/pages/MyTasksPage.tsx:239"
+  ],
+  "タップ": [
+    "src/client/board/templates/templates.ts:123"
+  ],
+  "ターゲット・プラットフォーム": [
+    "src/worker/routes/templates.ts:410"
+  ],
+  "ターゲット選択": [
+    "src/client/board/templates/templates.ts:183"
+  ],
+  "ターゲット：": [
+    "src/worker/routes/templates.ts:411"
+  ],
+  "ダウンロードした ZIP をそのままここにドロップ（解凍は不要です。Safari などで自動的に展開されたときは、そのフォルダをドロップ）": [
+    "src/client/import/ImportDialog.tsx:129"
+  ],
+  "ダブルクリックで新規 ・ ● をドラッグでつなぐ ・ 矢印をクリックで削除": [
+    "src/client/database/FlowView.tsx:712"
+  ],
+  "ダメージ": [
+    "src/client/board/templates/templates.ts:155"
+  ],
+  "ダメージ計算": [
+    "src/client/board/templates/templates.ts:174"
+  ],
+  "ダメージ計算、スポーン": [
+    "src/shared/board.ts:64"
+  ],
+  "ダーク": [
+    "src/client/components/Sidebar.tsx:121"
+  ],
+  "チェックあり": [
+    "src/client/database/BoardView.tsx:98",
+    "src/client/database/timeline/groups.ts:54"
+  ],
+  "チェックなし": [
+    "src/client/database/BoardView.tsx:97",
+    "src/client/database/timeline/groups.ts:53"
+  ],
+  "チェックボックス": [
+    "src/client/database/meta.tsx:51",
+    "src/client/database/meta.tsx:134",
+    "src/client/database/meta.tsx:135"
+  ],
+  "チェック中": [
+    "src/worker/routes/templates.ts:186"
+  ],
+  "チェック済みの割合": [
+    "src/client/database/meta.tsx:136"
+  ],
+  "チェック済みの数": [
+    "src/client/database/meta.tsx:134"
+  ],
+  "テキスト": [
+    "src/client/database/meta.tsx:43",
+    "src/client/editor/BlockMenu.tsx:41",
+    "src/worker/lib/scenario-extract.ts:266"
+  ],
+  "テキストを入力…": [
+    "src/client/database/PropertyEditor.tsx:194"
+  ],
+  "テンプレート": [
+    "src/client/board/ui/NodePalette.tsx:243",
+    "src/client/board/ui/NodePalette.tsx:259",
+    "src/client/components/Dialogs.tsx:222"
+  ],
+  "テンプレートから作成…": [
+    "src/client/components/Sidebar.tsx:97"
+  ],
+  "テンプレートにする": [
+    "src/client/pages/PageView.tsx:206"
+  ],
+  "テンプレートに登録しました（サイドバーの「テンプレート」から使えます）": [
+    "src/client/pages/PageView.tsx:212"
+  ],
+  "テンプレートはまだありません": [
+    "src/client/components/Dialogs.tsx:226"
+  ],
+  "テンプレートを挿入": [
+    "src/client/board/ui/NodePalette.tsx:238"
+  ],
+  "テンプレートを解除": [
+    "src/client/pages/PageView.tsx:206"
+  ],
+  "テンプレートを解除しました": [
+    "src/client/pages/PageView.tsx:212"
+  ],
+  "テンプレート（画面中央に挿入）": [
+    "src/client/board/ui/NodePalette.tsx:261"
+  ],
+  "テーブル": [
+    "src/client/database/meta.tsx:93",
+    "src/worker/lib/database.ts:49",
+    "src/worker/routes/databases.ts:523"
+  ],
+  "テーブルビューを作成": [
+    "src/client/database/DatabaseView.tsx:188"
+  ],
+  "テーブル・カンバン・カレンダー": [
+    "src/client/pages/HomePage.tsx:61"
+  ],
+  "テーブル・ボード・カレンダーで管理できる表": [
+    "src/client/editor/DocEditor.tsx:323"
+  ],
+  "デスクトップアプリ": [
+    "src/shared/ua.ts:38"
+  ],
+  "デフォルト": [
+    "src/client/database/meta.tsx:146"
+  ],
+  "データ": [
+    "src/shared/board.ts:70"
+  ],
+  "データベース": [
+    "src/client/components/Sidebar.tsx:95",
+    "src/client/editor/DocEditor.tsx:329",
+    "src/client/import/ImportDialog.tsx:215"
+  ],
+  "データベース「{0}」の作成に失敗（{1}）": [
+    "src/client/import/runner.ts:188"
+  ],
+  "データベースが見つかりません（削除された可能性があります）": [
+    "src/client/database/DatabaseView.tsx:134"
+  ],
+  "データベースで絞り込む": [
+    "src/client/pages/MyTasksPage.tsx:317"
+  ],
+  "データベースの「人」プロパティにあなたが入っている項目です。": [
+    "src/client/pages/MyTasksPage.tsx:231"
+  ],
+  "データベースの「人」プロパティにあなたを設定すると、ここに表示されます": [
+    "src/client/pages/MyTasksPage.tsx:343"
+  ],
+  "データベースのテンプレートは取り込みません：{0} / {1}": [
+    "src/client/import/notion.ts:323"
+  ],
+  "データベースの中には移動できません": [
+    "src/worker/routes/pages.ts:219"
+  ],
+  "データベースを埋め込む": [
+    "src/client/editor/DocEditor.tsx:370"
+  ],
+  "データベースを読み込めませんでした": [
+    "src/client/database/DatabaseView.tsx:134"
+  ],
+  "データベース（インライン）": [
+    "src/client/editor/DocEditor.tsx:322"
+  ],
+  "データ・パラメータ": [
+    "src/shared/board.ts:70"
+  ],
+  "トグルリスト": [
+    "src/client/editor/BlockMenu.tsx:48"
+  ],
+  "トグル見出し1": [
+    "src/client/editor/BlockMenu.tsx:52"
+  ],
+  "トグル見出し2": [
+    "src/client/editor/BlockMenu.tsx:53"
+  ],
+  "トグル見出し3": [
+    "src/client/editor/BlockMenu.tsx:54"
+  ],
+  "トップ": [
+    "src/client/components/MoveDialog.tsx:35"
+  ],
+  "ト書き": [
+    "src/client/editor/BlockMenu.tsx:56",
+    "src/client/editor/scenario/slash.tsx:50",
+    "src/client/editor/scenario/views.tsx:344"
+  ],
+  "ト書き（状況・動作・演出）": [
+    "src/client/editor/scenario/styles.ts:66"
+  ],
+  "ドキュメント": [
+    "src/client/components/Sidebar.tsx:93",
+    "src/client/pages/HomePage.tsx:59",
+    "src/worker/routes/templates.ts:402"
+  ],
+  "ドキュメントのページだけ書き出せます": [
+    "src/worker/routes/scenario.ts:192"
+  ],
+  "ドキュメント・スプレッドシート・スライド・フォルダ・YouTube・Figma": [
+    "src/client/editor/DocEditor.tsx:338"
+  ],
+  "ドメインで許可（任意）": [
+    "src/client/pages/AdminPage.tsx:206"
+  ],
+  "ドメインの形式が正しくありません": [
+    "src/worker/routes/admin.ts:97"
+  ],
+  "ドラッグして別のバーにつなぐ（前提タスク）": [
+    "src/client/database/TimelineView.tsx:566"
+  ],
+  "ドラッグして日付を設定・クリックで開く": [
+    "src/client/database/TimelineView.tsx:888"
+  ],
+  "ドラッグして期間にする": [
+    "src/client/database/TimelineView.tsx:599"
+  ],
+  "ドラッグして次のシーンへつなぐ": [
+    "src/client/database/flow/FlowNode.tsx:113"
+  ],
+  "ドラッグして移動": [
+    "src/client/database/TableView.tsx:294"
+  ],
+  "ドラッグで幅を変更": [
+    "src/client/components/RowPeek.tsx:98"
+  ],
+  "ドラッグで移動・クリックでメニュー": [
+    "src/client/editor/DocEditor.tsx:217"
+  ],
+  "ドラッグで高さを変更": [
+    "src/client/editor/blocks/EmbedBlock.tsx:175"
+  ],
+  "ドル ($)": [
+    "src/client/database/meta.tsx:114"
+  ],
+  "ドロップ抽選": [
+    "src/client/board/templates/templates.ts:185"
+  ],
+  "ノーダメージ？": [
+    "src/client/board/templates/templates.ts:214"
+  ],
+  "ノード": [
+    "src/client/board/ui/NodePalette.tsx:183",
+    "src/client/board/ui/NodePalette.tsx:197",
+    "src/client/board/ui/NodePalette.tsx:202"
+  ],
+  "ノードの形と色の意味をボードに貼る": [
+    "src/client/board/templates/templates.ts:239"
+  ],
+  "ノードを選ぶと上下左右に「＋」。クリックで次のノードを追加、ドラッグして別のノードの上で離すとつながり、何もない所で離すとそこに追加します（Esc で取り消し）。": [
+    "src/client/board/ui/NodePalette.tsx:311"
+  ],
+  "ノードを選んで": [
+    "src/client/board/ui/NodePalette.tsx:316"
+  ],
+  "ノードパレット": [
+    "src/client/board/ui/NodePalette.tsx:197"
+  ],
+  "ノードパレットを開く": [
+    "src/client/board/ui/NodePalette.tsx:178"
+  ],
+  "ノードパレットを開く（ノード・整列・テンプレート）": [
+    "src/client/board/ui/NodePalette.tsx:177"
+  ],
+  "バグ": [
+    "src/client/components/GameProjectDialog.tsx:15",
+    "src/worker/routes/templates.ts:244"
+  ],
+  "バトル、ショップ、ガチャ": [
+    "src/shared/board.ts:63"
+  ],
+  "バトル機能": [
+    "src/client/board/templates/templates.ts:172"
+  ],
+  "バーの右端の ● を別のバーへドラッグすると、前提タスクとしてつながります": [
+    "src/client/database/timeline/Settings.tsx:113"
+  ],
+  "バージョン管理：": [
+    "src/worker/routes/templates.ts:425"
+  ],
+  "パレットの図形はクリックで追加（ノード選択中なら右につないで追加）、ドラッグで好きな位置へ。": [
+    "src/client/board/ui/NodePalette.tsx:310"
+  ],
+  "パレットを閉じる": [
+    "src/client/board/ui/NodePalette.tsx:198",
+    "src/client/board/ui/NodePalette.tsx:198"
+  ],
+  "パーセント": [
+    "src/client/database/meta.tsx:112"
+  ],
+  "パープル": [
+    "src/client/database/meta.tsx:153"
+  ],
+  "ヒロイン": [
+    "src/worker/routes/templates.ts:191",
+    "src/worker/routes/templates.ts:370"
+  ],
+  "ヒント": [
+    "src/client/board/ui/NodePalette.tsx:307"
+  ],
+  "ビュー「{0}」を削除しますか？": [
+    "src/client/database/Toolbar.tsx:108"
+  ],
+  "ビューがありません": [
+    "src/client/database/DatabaseView.tsx:185"
+  ],
+  "ビューで非表示": [
+    "src/client/database/PropertyMenu.tsx:430"
+  ],
+  "ビューを追加": [
+    "src/client/database/Toolbar.tsx:136",
+    "src/client/database/Toolbar.tsx:251"
+  ],
+  "ビュー名（省略可）": [
+    "src/client/database/Toolbar.tsx:134"
+  ],
+  "ビルド": [
+    "src/worker/routes/templates.ts:249"
+  ],
+  "ピンク": [
+    "src/client/database/meta.tsx:154"
+  ],
+  "ファイル&メディア": [
+    "src/client/database/meta.tsx:50"
+  ],
+  "ファイルが大きすぎます（最大50MB）": [
+    "src/worker/routes/files.ts:20"
+  ],
+  "ファイルが大きすぎるため省略：{0}": [
+    "src/client/import/runner.ts:205"
+  ],
+  "ファイルのアップロードに失敗：{0}（{1}）": [
+    "src/client/import/runner.ts:215"
+  ],
+  "ファイルはありません": [
+    "src/client/database/PropertyEditor.tsx:723"
+  ],
+  "ファイルをアップロード": [
+    "src/client/database/PropertyEditor.tsx:703"
+  ],
+  "ファイルを読み込み中…": [
+    "src/client/import/ImportDialog.tsx:70"
+  ],
+  "フィルター": [
+    "src/client/database/PropertyMenu.tsx:426",
+    "src/client/database/Toolbar.tsx:258"
+  ],
+  "フィルターはまだありません。条件に合う行だけを表示できます。": [
+    "src/client/database/Panels.tsx:204"
+  ],
+  "フィルターを削除": [
+    "src/client/database/Panels.tsx:249"
+  ],
+  "フィルターを追加": [
+    "src/client/database/Panels.tsx:259"
+  ],
+  "フォルダを読み込み中…": [
+    "src/client/import/ImportDialog.tsx:151"
+  ],
+  "フォルダを読み込み中…（{0} ファイル）": [
+    "src/client/import/notion.ts:68"
+  ],
+  "フォルダを読み込めませんでした：{0}": [
+    "src/client/import/ImportDialog.tsx:156"
+  ],
+  "フォルダを選ぶ": [
+    "src/client/import/ImportDialog.tsx:177"
+  ],
+  "フルアクセス": [
+    "src/client/components/Dialogs.tsx:285",
+    "src/client/components/ShareDialog.tsx:10"
+  ],
+  "フロー": [
+    "src/client/database/meta.tsx:99",
+    "src/worker/routes/databases.ts:529"
+  ],
+  "フローの入口": [
+    "src/shared/board.ts:67"
+  ],
+  "フローの出口": [
+    "src/shared/board.ts:68"
+  ],
+  "フローの設定": [
+    "src/client/database/FlowView.tsx:674"
+  ],
+  "ブラウン": [
+    "src/client/database/meta.tsx:148"
+  ],
+  "ブルー": [
+    "src/client/database/meta.tsx:152"
+  ],
+  "ブロック": [
+    "src/client/pages/AdminSecurity.tsx:28"
+  ],
+  "ブロック::タブ": [
+    "src/client/pages/AdminPage.tsx:73"
+  ],
+  "ブロック…": [
+    "src/client/pages/AdminSecurity.tsx:463"
+  ],
+  "ブロックされたアクセス": [
+    "src/client/pages/AdminSecurity.tsx:151"
+  ],
+  "ブロックしました": [
+    "src/client/pages/AdminSecurity.tsx:74"
+  ],
+  "ブロックしました（{0} 件のログインを切断）": [
+    "src/client/pages/AdminSecurity.tsx:74"
+  ],
+  "ブロックする": [
+    "src/client/pages/AdminSecurity.tsx:113"
+  ],
+  "ブロックで書くページ": [
+    "src/client/pages/HomePage.tsx:59"
+  ],
+  "ブロックはありません": [
+    "src/client/pages/AdminSecurity.tsx:517"
+  ],
+  "ブロックタイプの変換": [
+    "src/client/editor/BlockMenu.tsx:141"
+  ],
+  "ブロック解除": [
+    "src/client/pages/AdminSecurity.tsx:31",
+    "src/client/pages/AdminSecurity.tsx:154"
+  ],
+  "ブロック追加": [
+    "src/client/pages/AdminSecurity.tsx:30",
+    "src/client/pages/AdminSecurity.tsx:153"
+  ],
+  "プラットフォーム：": [
+    "src/worker/routes/templates.ts:412"
+  ],
+  "プランナー": [
+    "src/worker/routes/templates.ts:138",
+    "src/worker/routes/templates.ts:345"
+  ],
+  "プレイ": [
+    "src/client/board/templates/templates.ts:126"
+  ],
+  "プレイヤー": [
+    "src/client/board/templates/templates.ts:144"
+  ],
+  "プレイヤーが繰り返す行動と報酬の流れ。": [
+    "src/worker/routes/templates.ts:414"
+  ],
+  "プレイヤーの入力・操作": [
+    "src/shared/board.ts:69"
+  ],
+  "プレイヤー・敵・アイテム・スコア・セーブの関係": [
+    "src/client/board/templates/templates.ts:139"
+  ],
+  "プレビュー": [
+    "src/client/database/FormulaEditor.tsx:64"
+  ],
+  "プレビューを表示できませんでした": [
+    "src/client/board/ui/BoardHistory.tsx:116"
+  ],
+  "プレビュー（{0}）": [
+    "src/client/database/FormulaEditor.tsx:64"
+  ],
+  "プログラム": [
+    "src/worker/routes/templates.ts:139",
+    "src/worker/routes/templates.ts:346"
+  ],
+  "プログラム::ボット": [
+    "src/client/pages/AdminSecurity.tsx:272"
+  ],
+  "プログラム（{0}）": [
+    "src/shared/ua.ts:20"
+  ],
+  "プロジェクト名": [
+    "src/client/components/GameProjectDialog.tsx:52"
+  ],
+  "プロット": [
+    "src/worker/routes/templates.ts:197",
+    "src/worker/routes/templates.ts:380",
+    "src/worker/routes/templates.ts:381"
+  ],
+  "プロト〜リリースをタイムラインで": [
+    "src/client/components/GameProjectDialog.tsx:12"
+  ],
+  "プロトタイプ": [
+    "src/worker/routes/templates.ts:324"
+  ],
+  "プロトタイプ社内テスト": [
+    "src/worker/routes/templates.ts:350"
+  ],
+  "プロパティ": [
+    "src/client/database/FormulaEditor.tsx:81",
+    "src/client/database/PropertyMenu.tsx:274",
+    "src/client/database/Toolbar.tsx:271"
+  ],
+  "プロパティ「{0}」が見つかりません": [
+    "src/client/database/compute.ts:263",
+    "src/client/database/compute.ts:285"
+  ],
+  "プロパティ「{0}」を削除しますか？\nすべての行からこのプロパティの値が削除されます。": [
+    "src/client/database/PropertyMenu.tsx:379"
+  ],
+  "プロパティの値を取得します": [
+    "src/client/database/formula.ts:474"
+  ],
+  "プロパティの設定でリレーション先のデータベースを選択してください": [
+    "src/client/database/PropertyEditor.tsx:744"
+  ],
+  "プロパティを削除": [
+    "src/client/database/PropertyMenu.tsx:449"
+  ],
+  "プロパティを検索": [
+    "src/client/database/Panels.tsx:382"
+  ],
+  "プロパティを追加": [
+    "src/client/database/Panels.tsx:442",
+    "src/client/database/RowProperties.tsx:67",
+    "src/client/database/TableView.tsx:250"
+  ],
+  "プロパティ名（省略可）": [
+    "src/client/database/PropertyMenu.tsx:93"
+  ],
+  "プロフィール": [
+    "src/worker/routes/templates.ts:266"
+  ],
+  "プロローグ": [
+    "src/worker/routes/templates.ts:379"
+  ],
+  "プロローグのシナリオ": [
+    "src/worker/routes/templates.ts:349"
+  ],
+  "ページ": [
+    "src/client/editor/BlockMenu.tsx:154",
+    "src/client/editor/DocEditor.tsx:291",
+    "src/client/editor/schema.tsx:228"
+  ],
+  "ページ {0}・データベース {1}（{2} 行）・画像やファイル {3} を取り込みました。": [
+    "src/client/import/ImportDialog.tsx:269"
+  ],
+  "ページ::複数": [
+    "src/client/components/Sidebar.tsx:159",
+    "src/client/editor/DocEditor.tsx:287",
+    "src/client/editor/DocEditor.tsx:418"
+  ],
+  "ページがありません": [
+    "src/client/components/Sidebar.tsx:171",
+    "src/client/database/GalleryView.tsx:84",
+    "src/client/database/ListView.tsx:23"
+  ],
+  "ページが多いので少しずつ削除しています（残り {0} ページ）…": [
+    "src/client/components/Dialogs.tsx:161"
+  ],
+  "ページが見つかりません": [
+    "src/client/components/RowPeek.tsx:138",
+    "src/client/pages/PageView.tsx:94"
+  ],
+  "ページとデータベースを作成中：{0}": [
+    "src/client/import/ImportDialog.tsx:242"
+  ],
+  "ページの「…」メニュー →「テンプレートにする」で、どのページもテンプレートとして使えます。": [
+    "src/client/components/Dialogs.tsx:224"
+  ],
+  "ページのカバー": [
+    "src/client/database/Panels.tsx:547"
+  ],
+  "ページの作成に失敗：{0}（{1}）": [
+    "src/client/import/runner.ts:124"
+  ],
+  "ページへのリンク": [
+    "src/client/editor/DocEditor.tsx:370"
+  ],
+  "ページをリンク": [
+    "src/client/database/PropertyEditor.tsx:848"
+  ],
+  "ページを検索": [
+    "src/client/components/Dialogs.tsx:197",
+    "src/client/database/PropertyEditor.tsx:816",
+    "src/client/editor/scenario/views.tsx:591"
+  ],
+  "ページを検索（本文・ボード上のテキストも対象）": [
+    "src/client/components/Dialogs.tsx:56"
+  ],
+  "ページを追加": [
+    "src/client/components/Sidebar.tsx:163"
+  ],
+  "ページを選択": [
+    "src/client/database/Panels.tsx:156"
+  ],
+  "ページ履歴": [
+    "src/client/pages/PageView.tsx:173"
+  ],
+  "ホーム": [
+    "src/client/components/Sidebar.tsx:144",
+    "src/client/pages/HomePage.tsx:20"
+  ],
+  "ホームに戻る": [
+    "src/client/pages/PageView.tsx:96"
+  ],
+  "ボイス": [
+    "src/worker/routes/templates.ts:181"
+  ],
+  "ボット": [
+    "src/shared/ua.ts:19"
+  ],
+  "ボード": [
+    "src/client/editor/DocEditor.tsx:314",
+    "src/client/editor/schema.tsx:122",
+    "src/client/pages/HomePage.tsx:60"
+  ],
+  "ボード::ビュー": [
+    "src/client/database/meta.tsx:94",
+    "src/worker/lib/database.ts:56",
+    "src/worker/routes/databases.ts:524"
+  ],
+  "ボードに接続できませんでした。ページを再読み込みしてください。": [
+    "src/client/board/BoardEditor.tsx:207"
+  ],
+  "ボードに接続中…": [
+    "src/client/board/BoardEditor.tsx:207"
+  ],
+  "ボードの版の履歴": [
+    "src/client/board/ui/BoardHistory.tsx:155"
+  ],
+  "ボードをグループ化するプロパティがありません": [
+    "src/client/database/BoardView.tsx:294"
+  ],
+  "ボードを埋め込む": [
+    "src/client/editor/DocEditor.tsx:370"
+  ],
+  "ボード（ホワイトボード）": [
+    "src/client/components/Sidebar.tsx:94",
+    "src/client/editor/DocEditor.tsx:307"
+  ],
+  "ポーズ": [
+    "src/client/board/templates/templates.ts:118"
+  ],
+  "マイタスク": [
+    "src/client/components/Sidebar.tsx:145",
+    "src/client/pages/MyTasksPage.tsx:109",
+    "src/client/pages/MyTasksPage.tsx:229"
+  ],
+  "マイナス": [
+    "src/client/database/formula.ts:526"
+  ],
+  "マイルストーン": [
+    "src/client/components/GameProjectDialog.tsx:12",
+    "src/worker/routes/templates.ts:214",
+    "src/worker/routes/templates.ts:234"
+  ],
+  "マイルストーンとタスクはタイムライン（ガント）で管理できます。担当をつけると「マイタスク」と毎朝の期限通知に出ます。": [
+    "src/worker/routes/templates.ts:393"
+  ],
+  "マイルストーン・タスク（ガント）・スプリント・バグ・アセット・キャラクター・シナリオ（分岐フロー）・GDD をまとめて用意": [
+    "src/client/pages/HomePage.tsx:46"
+  ],
+  "マスターアップ": [
+    "src/worker/routes/templates.ts:327"
+  ],
+  "マネタイズ": [
+    "src/worker/routes/templates.ts:422"
+  ],
+  "マルチセレクト": [
+    "src/client/database/meta.tsx:46"
+  ],
+  "ミナ": [
+    "src/worker/routes/templates.ts:370",
+    "src/worker/routes/templates.ts:430",
+    "src/worker/routes/templates.ts:432"
+  ],
+  "メインメニュー": [
+    "src/client/board/templates/templates.ts:114"
+  ],
+  "メニュー": [
+    "src/client/database/Card.tsx:107"
+  ],
+  "メモ": [
+    "src/shared/board.ts:73",
+    "src/shared/board.ts:73"
+  ],
+  "メンバー": [
+    "src/client/pages/AdminPage.tsx:120",
+    "src/client/pages/AdminPage.tsx:175",
+    "src/client/pages/AdminPage.tsx:212"
+  ],
+  "メール": [
+    "src/client/database/meta.tsx:53"
+  ],
+  "メールアドレスが確認済みの Google アカウントでログインしてください。": [
+    "src/client/pages/LoginPage.tsx:13"
+  ],
+  "メールアドレスを追加": [
+    "src/client/components/ShareDialog.tsx:156"
+  ],
+  "メールアドレス（複数はカンマ・改行区切り）\n例: tanaka@example.com, suzuki@example.com": [
+    "src/client/pages/AdminPage.tsx:114"
+  ],
+  "メール・IP・都市・回線・国コードで検索": [
+    "src/client/pages/AdminSecurity.tsx:218"
+  ],
+  "ユウ": [
+    "src/worker/routes/templates.ts:369",
+    "src/worker/routes/templates.ts:429",
+    "src/worker/routes/templates.ts:431"
+  ],
+  "ユウくん、まだ残ってたの？": [
+    "src/worker/routes/templates.ts:430"
+  ],
+  "ユーザー": [
+    "src/client/pages/AdminPage.tsx:140",
+    "src/client/pages/AdminSecurity.tsx:237"
+  ],
+  "ユーザー::プロパティ": [
+    "src/client/database/meta.tsx:49"
+  ],
+  "ユーザー::複数": [
+    "src/client/editor/DocEditor.tsx:409",
+    "src/client/pages/AdminPage.tsx:70"
+  ],
+  "ユーザーが見つかりません": [
+    "src/client/database/PropertyEditor.tsx:626"
+  ],
+  "ユーザーを招待": [
+    "src/client/pages/AdminPage.tsx:110"
+  ],
+  "ユーザーを検索": [
+    "src/client/database/PropertyEditor.tsx:613"
+  ],
+  "ユーザーを選択": [
+    "src/client/database/Panels.tsx:146"
+  ],
+  "ライト": [
+    "src/client/components/Sidebar.tsx:120"
+  ],
+  "ライバル": [
+    "src/worker/routes/templates.ts:192"
+  ],
+  "ラベルを「{0}」にする": [
+    "src/client/board/ui/ArrowLabelChips.tsx:22"
+  ],
+  "ラベルを外す": [
+    "src/client/board/ui/ArrowLabelChips.tsx:29",
+    "src/client/board/ui/ArrowLabelChips.tsx:29"
+  ],
+  "リアルタイム同期中": [
+    "src/client/pages/PageView.tsx:153"
+  ],
+  "リザルト": [
+    "src/client/board/templates/templates.ts:119"
+  ],
+  "リスト": [
+    "src/client/database/formula.ts:506",
+    "src/client/database/meta.tsx:95",
+    "src/worker/routes/databases.ts:525"
+  ],
+  "リストを区切り文字で連結します": [
+    "src/client/database/formula.ts:506"
+  ],
+  "リスト表示": [
+    "src/client/editor/blocks/EmbedBlock.tsx:137"
+  ],
+  "リトライ": [
+    "src/client/board/templates/templates.ts:132"
+  ],
+  "リリース": [
+    "src/worker/routes/templates.ts:328"
+  ],
+  "リレーション": [
+    "src/client/database/FlowView.tsx:566",
+    "src/client/database/PropertyMenu.tsx:264",
+    "src/client/database/meta.tsx:56"
+  ],
+  "リレーションをつないで分岐図に": [
+    "src/client/database/meta.tsx:99"
+  ],
+  "リレーションを設定してください": [
+    "src/client/database/compute.ts:312"
+  ],
+  "リレーション先が未設定です": [
+    "src/client/database/compute.ts:313"
+  ],
+  "リンクをコピー": [
+    "src/client/components/RowPeek.tsx:108",
+    "src/client/components/RowPeek.tsx:109",
+    "src/client/components/Sidebar.tsx:354"
+  ],
+  "リンクをコピーしました": [
+    "src/client/components/RowPeek.tsx:112",
+    "src/client/lib/hooks.ts:87"
+  ],
+  "リンクを埋め込む": [
+    "src/client/editor/blocks/EmbedBlock.tsx:38"
+  ],
+  "リンクを知っている人はログインなしで閲覧できます（このページのみ・編集不可）。": [
+    "src/client/components/ShareDialog.tsx:201"
+  ],
+  "リンクを編集": [
+    "src/client/editor/blocks/EmbedBlock.tsx:86",
+    "src/client/editor/blocks/EmbedBlock.tsx:145"
+  ],
+  "リンクを解除": [
+    "src/client/database/PropertyEditor.tsx:831"
+  ],
+  "リンクを貼り付け": [
+    "src/client/database/PropertyEditor.tsx:709"
+  ],
+  "リンク済み": [
+    "src/client/database/PropertyEditor.tsx:823"
+  ],
+  "ルート": [
+    "src/worker/routes/templates.ts:272"
+  ],
+  "レイアウト": [
+    "src/client/database/Toolbar.tsx:313"
+  ],
+  "レッド": [
+    "src/client/database/meta.tsx:155"
+  ],
+  "レビュー": [
+    "src/worker/routes/templates.ts:134"
+  ],
+  "レベルデザイン": [
+    "src/worker/routes/templates.ts:417"
+  ],
+  "ログアウト": [
+    "src/client/components/Sidebar.tsx:127",
+    "src/client/pages/AdminSecurity.tsx:25",
+    "src/client/pages/AdminSecurity.tsx:149"
+  ],
+  "ログアウトさせました": [
+    "src/client/pages/AdminSecurity.tsx:399"
+  ],
+  "ログアウトさせる": [
+    "src/client/pages/AdminSecurity.tsx:406"
+  ],
+  "ログイン": [
+    "src/client/pages/AdminSecurity.tsx:24",
+    "src/client/pages/AdminSecurity.tsx:148",
+    "src/client/pages/LoginPage.tsx:44"
+  ],
+  "ログイン {0}": [
+    "src/client/pages/AdminSecurity.tsx:390"
+  ],
+  "ログインが切れているため画像をアップロードできません。別のタブでログインし直すと、自動でやり直します。": [
+    "src/client/board/sync.ts:241"
+  ],
+  "ログインに失敗しました。": [
+    "src/client/pages/LoginPage.tsx:48"
+  ],
+  "ログインの有効期限が切れました。別のタブでログインし直してから再接続すると、この画面の変更を保存できます。": [
+    "src/client/board/ui/ConnectionBanner.tsx:21"
+  ],
+  "ログイン中の端末": [
+    "src/client/pages/AdminSecurity.tsx:126"
+  ],
+  "ログイン中の端末はありません": [
+    "src/client/pages/AdminSecurity.tsx:343"
+  ],
+  "ログイン処理の有効期限が切れました。もう一度お試しください。": [
+    "src/client/pages/LoginPage.tsx:10"
+  ],
+  "ロール": [
+    "src/client/pages/AdminPage.tsx:141"
+  ],
+  "ロールアップ": [
+    "src/client/database/meta.tsx:57"
+  ],
+  "ワークスペースのその他全員": [
+    "src/client/components/ShareDialog.tsx:103"
+  ],
+  "ワークスペースのトップ": [
+    "src/client/components/Dialogs.tsx:201"
+  ],
+  "ワークスペースの全員がフルアクセス": [
+    "src/client/components/ShareDialog.tsx:87"
+  ],
+  "・": [
+    "src/client/pages/AdminSecurity.tsx:41",
+    "src/client/pages/MyTasksPage.tsx:480"
+  ],
+  "・IP {0}種類": [
+    "src/client/pages/AdminSecurity.tsx:357"
+  ],
+  "・{0}か国から": [
+    "src/client/pages/AdminSecurity.tsx:356"
+  ],
+  "一意の値の数": [
+    "src/client/database/meta.tsx:121"
+  ],
+  "一時停止": [
+    "src/client/board/templates/templates.ts:128"
+  ],
+  "一覧": [
+    "src/worker/routes/templates.ts:287",
+    "src/worker/routes/templates.ts:290",
+    "src/worker/routes/templates.ts:306"
+  ],
+  "一言で言うと、どんなゲームか。": [
+    "src/worker/routes/templates.ts:409"
+  ],
+  "上": [
+    "src/client/board/ui/QuickConnect.tsx:10"
+  ],
+  "上→下に自動整列（選択中のノード／何も選択していなければ全体）": [
+    "src/client/board/ui/NodePalette.tsx:229"
+  ],
+  "下": [
+    "src/client/board/ui/QuickConnect.tsx:10"
+  ],
+  "下に追加": [
+    "src/client/board/ui/NodePalette.tsx:313"
+  ],
+  "不明": [
+    "src/shared/ua.ts:17",
+    "src/shared/ua.ts:17",
+    "src/shared/ua.ts:22"
+  ],
+  "不明なユーザー": [
+    "src/client/database/PropertyValue.tsx:95",
+    "src/client/database/compute.ts:177",
+    "src/client/editor/DocEditor.tsx:247"
+  ],
+  "不明な単位「{0}」（\"days\" \"weeks\" \"months\" \"years\" など）": [
+    "src/client/database/formula.ts:392"
+  ],
+  "不明な名前「{0}」（{1}文字目）。プロパティは prop(\"名前\") で参照します": [
+    "src/client/database/formula.ts:212"
+  ],
+  "不明な演算子 {0}": [
+    "src/client/database/formula.ts:566"
+  ],
+  "不明な端末": [
+    "src/shared/ua.ts:17"
+  ],
+  "不明な計算方法です": [
+    "src/client/database/compute.ts:370"
+  ],
+  "不明な関数「{0}」": [
+    "src/client/database/formula.ts:774"
+  ],
+  "不正な文字「{0}」（{1}文字目）": [
+    "src/client/database/formula.ts:78"
+  ],
+  "両方が真なら真": [
+    "src/client/database/formula.ts:476"
+  ],
+  "並べ替え": [
+    "src/client/database/Toolbar.tsx:262"
+  ],
+  "並べ替えはまだありません。手動の並び順で表示しています。": [
+    "src/client/database/Panels.tsx:289"
+  ],
+  "並べ替えを削除": [
+    "src/client/database/Panels.tsx:329",
+    "src/client/database/Panels.tsx:342"
+  ],
+  "並べ替えを追加": [
+    "src/client/database/Panels.tsx:338"
+  ],
+  "中": [
+    "src/worker/routes/templates.ts:148",
+    "src/worker/routes/templates.ts:347",
+    "src/worker/routes/templates.ts:349"
+  ],
+  "中::サイズ": [
+    "src/client/database/Panels.tsx:561"
+  ],
+  "中にページはありません": [
+    "src/client/components/Sidebar.tsx:377"
+  ],
+  "中にページを追加": [
+    "src/client/components/Sidebar.tsx:364"
+  ],
+  "中央値": [
+    "src/client/database/meta.tsx:128"
+  ],
+  "主人公": [
+    "src/worker/routes/templates.ts:190",
+    "src/worker/routes/templates.ts:369"
+  ],
+  "主人公 立ち絵（通常）": [
+    "src/worker/routes/templates.ts:362"
+  ],
+  "主人公・ヒロインのキャラクターデザイン": [
+    "src/worker/routes/templates.ts:347"
+  ],
+  "予定": [
+    "src/worker/routes/templates.ts:152",
+    "src/worker/routes/templates.ts:157",
+    "src/worker/routes/templates.ts:325"
+  ],
+  "予期しない「{0}」（{1}文字目）": [
+    "src/client/database/formula.ts:215",
+    "src/client/database/formula.ts:221"
+  ],
+  "人・手": [
+    "src/client/components/ui.tsx:237"
+  ],
+  "今あなたが使っている IP・端末・国はブロックできません": [
+    "src/worker/routes/admin.ts:311"
+  ],
+  "今使っているセッションは切断できません（ログアウトを使ってください）": [
+    "src/worker/routes/admin.ts:242"
+  ],
+  "今日": [
+    "src/client/database/CalendarView.tsx:294",
+    "src/client/database/MiniCalendar.tsx:52",
+    "src/client/database/compute.ts:69"
+  ],
+  "今日が期限：{0}": [
+    "src/worker/routes/tasks.ts:277"
+  ],
+  "今日の日付": [
+    "src/client/database/formula.ts:498"
+  ],
+  "今日へ": [
+    "src/client/database/TimelineView.tsx:822"
+  ],
+  "今週": [
+    "src/client/database/timeline/days.ts:47"
+  ],
+  "今週の予定": [
+    "src/client/pages/MyTasksPage.tsx:251"
+  ],
+  "今週の残り": [
+    "src/client/pages/MyTasksPage.tsx:268"
+  ],
+  "今週金曜": [
+    "src/client/pages/MyTasksPage.tsx:534"
+  ],
+  "仕様の補足、TODO": [
+    "src/shared/board.ts:73"
+  ],
+  "他 {0} 件": [
+    "src/client/database/CalendarView.tsx:403"
+  ],
+  "付箋・図形・矢印の無限キャンバス": [
+    "src/client/pages/HomePage.tsx:60"
+  ],
+  "以前": [
+    "src/client/database/filters.ts:90"
+  ],
+  "以降": [
+    "src/client/database/filters.ts:91"
+  ],
+  "仮 BGM・SE の用意": [
+    "src/worker/routes/templates.ts:348"
+  ],
+  "件": [
+    "src/client/pages/MyTasksPage.tsx:398"
+  ],
+  "件数": [
+    "src/client/database/TableView.tsx:386"
+  ],
+  "企画を固めて触れるものを作る": [
+    "src/worker/routes/templates.ts:330"
+  ],
+  "企画書・GDD の作成": [
+    "src/worker/routes/templates.ts:345"
+  ],
+  "低": [
+    "src/worker/routes/templates.ts:149",
+    "src/worker/routes/templates.ts:348"
+  ],
+  "何も描かれていない状態です": [
+    "src/client/board/ui/BoardHistory.tsx:96"
+  ],
+  "作成": [
+    "src/client/database/PropertyEditor.tsx:373"
+  ],
+  "作成する": [
+    "src/client/components/GameProjectDialog.tsx:79"
+  ],
+  "作成できませんでした: {0}": [
+    "src/client/database/PropertyEditor.tsx:770",
+    "src/client/database/useDatabase.ts:143",
+    "src/client/database/useDatabase.ts:177"
+  ],
+  "作成中…": [
+    "src/client/components/GameProjectDialog.tsx:79"
+  ],
+  "作成日時": [
+    "src/client/database/meta.tsx:58"
+  ],
+  "作成者": [
+    "src/client/database/meta.tsx:59"
+  ],
+  "使う": [
+    "src/client/board/templates/templates.ts:70"
+  ],
+  "例: if(prop(\"ステータス\") == \"完了\", \"✅\", \"\")": [
+    "src/client/database/FormulaEditor.tsx:60"
+  ],
+  "例: 好感度 >= 3 / flag_met_alice": [
+    "src/client/editor/scenario/views.tsx:477"
+  ],
+  "例: 笑顔 / 小声 / 遠くから": [
+    "src/client/editor/scenario/views.tsx:298"
+  ],
+  "例：放課後ハンドバトル": [
+    "src/client/components/GameProjectDialog.tsx:53"
+  ],
+  "依存関係": [
+    "src/client/database/timeline/Settings.tsx:91"
+  ],
+  "依存関係を削除": [
+    "src/client/database/TimelineView.tsx:1082"
+  ],
+  "保存": [
+    "src/client/board/templates/templates.ts:161",
+    "src/client/components/ShareDialog.tsx:177",
+    "src/client/editor/scenario/views.tsx:508"
+  ],
+  "保存できませんでした: {0}": [
+    "src/client/database/useDatabase.ts:104",
+    "src/client/pages/MyTasksPage.tsx:152"
+  ],
+  "保存中…": [
+    "src/client/components/ShareDialog.tsx:177"
+  ],
+  "値": [
+    "src/client/database/Panels.tsx:31"
+  ],
+  "値が空（\"\"・0・false・空リスト）なら真": [
+    "src/client/database/formula.ts:479"
+  ],
+  "値の数": [
+    "src/client/database/meta.tsx:120"
+  ],
+  "値を数値に変換します": [
+    "src/client/database/formula.ts:488"
+  ],
+  "値を文字列に変換します": [
+    "src/client/database/formula.ts:487"
+  ],
+  "優先度": [
+    "src/worker/routes/templates.ts:231"
+  ],
+  "元に戻す：": [
+    "src/client/board/ui/NodePalette.tsx:320"
+  ],
+  "元のシーンを開く": [
+    "src/client/database/FlowView.tsx:650"
+  ],
+  "元の値を表示": [
+    "src/client/database/meta.tsx:118"
+  ],
+  "先にリレーションプロパティを追加してください": [
+    "src/client/database/PropertyMenu.tsx:272"
+  ],
+  "入力": [
+    "src/client/board/templates/templates.ts:143",
+    "src/shared/board.ts:69"
+  ],
+  "入力あり": [
+    "src/client/board/templates/templates.ts:93"
+  ],
+  "入力なし": [
+    "src/client/board/templates/templates.ts:94"
+  ],
+  "入力・操作": [
+    "src/shared/board.ts:69"
+  ],
+  "全体を表示": [
+    "src/client/database/FlowView.tsx:672"
+  ],
+  "全体を表示（F）": [
+    "src/client/database/FlowView.tsx:670"
+  ],
+  "全幅表示": [
+    "src/client/pages/PageView.tsx:192"
+  ],
+  "全機能が仮素材で動く": [
+    "src/worker/routes/templates.ts:325"
+  ],
+  "全画面で開く": [
+    "src/client/components/RowPeek.tsx:103",
+    "src/client/components/RowPeek.tsx:103",
+    "src/client/components/RowPeek.tsx:154"
+  ],
+  "全端末 by {0}": [
+    "src/worker/routes/admin.ts:267"
+  ],
+  "公開リンクをコピーしました": [
+    "src/client/components/ShareDialog.tsx:209"
+  ],
+  "共有": [
+    "src/client/components/ShareDialog.tsx:71",
+    "src/client/pages/PageView.tsx:166"
+  ],
+  "共有設定を保存しました": [
+    "src/client/components/ShareDialog.tsx:52"
+  ],
+  "共有設定を変更するにはフルアクセス権限が必要です。": [
+    "src/client/components/ShareDialog.tsx:217"
+  ],
+  "共通": [
+    "src/worker/routes/templates.ts:209",
+    "src/worker/routes/templates.ts:379",
+    "src/worker/routes/templates.ts:380"
+  ],
+  "内容": [
+    "src/client/pages/AdminSecurity.tsx:238"
+  ],
+  "円 (¥)": [
+    "src/client/database/meta.tsx:113"
+  ],
+  "再接続": [
+    "src/client/board/ui/ConnectionBanner.tsx:23"
+  ],
+  "再現手順": [
+    "src/worker/routes/templates.ts:250"
+  ],
+  "再読み込み": [
+    "src/client/pages/AdminSecurity.tsx:228",
+    "src/client/pages/MyTasksPage.tsx:242"
+  ],
+  "再開": [
+    "src/client/board/templates/templates.ts:129"
+  ],
+  "凡例と使い方": [
+    "src/client/board/ui/NodePalette.tsx:249"
+  ],
+  "凡例・ヒント": [
+    "src/client/board/ui/NodePalette.tsx:254"
+  ],
+  "凡例（ノードの種類）": [
+    "src/client/board/templates/templates.ts:238",
+    "src/client/board/ui/NodePalette.tsx:281"
+  ],
+  "処理": [
+    "src/shared/board.ts:64",
+    "src/shared/board.ts:64"
+  ],
+  "出現": [
+    "src/client/board/templates/templates.ts:153"
+  ],
+  "分岐": [
+    "src/shared/board.ts:65"
+  ],
+  "分岐フロー": [
+    "src/worker/routes/templates.ts:317"
+  ],
+  "分岐フロー（{0}件）。矢印キーで移動、+/- で拡大縮小、F で全体を表示": [
+    "src/client/database/FlowView.tsx:514"
+  ],
+  "分岐・条件": [
+    "src/shared/board.ts:65"
+  ],
+  "分岐先": [
+    "src/client/editor/scenario/views.tsx:385",
+    "src/client/editor/scenario/views.tsx:687",
+    "src/worker/lib/scenario-extract.ts:268"
+  ],
+  "分岐先ID": [
+    "src/worker/lib/scenario-extract.ts:267"
+  ],
+  "分岐先なし": [
+    "src/client/editor/scenario/views.tsx:448"
+  ],
+  "分岐先のシーンへつなぐ（Tab で分岐先を選ぶ）": [
+    "src/client/editor/scenario/slash.tsx:59"
+  ],
+  "分岐先のシーンを選ぶ（Tab）": [
+    "src/client/editor/scenario/views.tsx:442"
+  ],
+  "分岐先のシーンを開く": [
+    "src/client/editor/scenario/views.tsx:424"
+  ],
+  "分岐先を変更": [
+    "src/client/editor/scenario/views.tsx:433"
+  ],
+  "分岐先を変更（Tab）": [
+    "src/client/editor/scenario/views.tsx:432"
+  ],
+  "分岐先を外す": [
+    "src/client/editor/scenario/views.tsx:648"
+  ],
+  "分岐先を選ぶ": [
+    "src/client/editor/scenario/views.tsx:584"
+  ],
+  "分岐先を選択": [
+    "src/client/editor/scenario/views.tsx:444"
+  ],
+  "切り上げます": [
+    "src/client/database/formula.ts:491"
+  ],
+  "切り捨てます": [
+    "src/client/database/formula.ts:490"
+  ],
+  "切断しました": [
+    "src/client/pages/AdminSecurity.tsx:190"
+  ],
+  "初めての国": [
+    "src/client/pages/AdminSecurity.tsx:269"
+  ],
+  "初稿": [
+    "src/worker/routes/templates.ts:198",
+    "src/worker/routes/templates.ts:379"
+  ],
+  "制作中": [
+    "src/worker/routes/templates.ts:185"
+  ],
+  "制作状況": [
+    "src/worker/routes/templates.ts:310"
+  ],
+  "制作状況と Google ドライブのリンク": [
+    "src/client/components/GameProjectDialog.tsx:16"
+  ],
+  "制限すると、このページと中のページは下の設定に従います（管理者と作成者は常にフルアクセス）。": [
+    "src/client/components/ShareDialog.tsx:98"
+  ],
+  "削除": [
+    "src/client/components/ui.tsx:267",
+    "src/client/database/Card.tsx:116",
+    "src/client/database/PropertyEditor.tsx:425"
+  ],
+  "削除が終わりませんでした。もう一度お試しください。": [
+    "src/client/lib/api.ts:126"
+  ],
+  "削除しました": [
+    "src/client/pages/AdminPage.tsx:190"
+  ],
+  "前の月": [
+    "src/client/database/CalendarView.tsx:296",
+    "src/client/database/MiniCalendar.tsx:54"
+  ],
+  "前の行": [
+    "src/client/components/RowPeek.tsx:123",
+    "src/client/components/RowPeek.tsx:123"
+  ],
+  "前の週": [
+    "src/client/database/CalendarView.tsx:296"
+  ],
+  "前提タスク": [
+    "src/client/database/timeline/Settings.tsx:106",
+    "src/worker/routes/templates.ts:240"
+  ],
+  "前提タスクが終わる前に始まっています": [
+    "src/client/database/TimelineView.tsx:1071"
+  ],
+  "前提タスクが終わる前に始まるタスクがあります": [
+    "src/client/database/TimelineView.tsx:830"
+  ],
+  "割合": [
+    "src/client/database/meta.tsx:124",
+    "src/client/database/meta.tsx:125"
+  ],
+  "効果": [
+    "src/client/board/templates/templates.ts:157"
+  ],
+  "午前": [
+    "src/client/database/formula.ts:271"
+  ],
+  "午後": [
+    "src/client/database/formula.ts:271"
+  ],
+  "取り込みが完了しました": [
+    "src/client/import/ImportDialog.tsx:266"
+  ],
+  "取り込みが終わるまでこの画面を閉じないでください。": [
+    "src/client/import/ImportDialog.tsx:248"
+  ],
+  "取り込みに失敗しました：{0}": [
+    "src/client/import/ImportDialog.tsx:100"
+  ],
+  "取り込む": [
+    "src/client/import/ImportDialog.tsx:256"
+  ],
+  "取り込めるページが見つかりませんでした（Notion の「Markdown と CSV」形式で書き出した ZIP を選んでください）": [
+    "src/client/import/ImportDialog.tsx:76"
+  ],
+  "取得": [
+    "src/client/board/templates/templates.ts:156"
+  ],
+  "受信トレイ": [
+    "src/client/components/Dialogs.tsx:287",
+    "src/client/components/Sidebar.tsx:146"
+  ],
+  "台本を書き出し（CSV）": [
+    "src/client/pages/PageView.tsx:226"
+  ],
+  "台本を書き出し（JSON）": [
+    "src/client/pages/PageView.tsx:231"
+  ],
+  "台本を書き出し（全シーン・CSV）": [
+    "src/client/pages/PageView.tsx:226"
+  ],
+  "台本を書き出し（全シーン・JSON）": [
+    "src/client/pages/PageView.tsx:231"
+  ],
+  "右": [
+    "src/client/board/ui/QuickConnect.tsx:10"
+  ],
+  "右に挿入": [
+    "src/client/database/PropertyMenu.tsx:439"
+  ],
+  "右に追加": [
+    "src/client/board/ui/NodePalette.tsx:313"
+  ],
+  "合計": [
+    "src/client/database/formula.ts:495",
+    "src/client/database/meta.tsx:126"
+  ],
+  "同じデータベースのシーン": [
+    "src/client/editor/scenario/views.tsx:542"
+  ],
+  "名前": [
+    "src/client/database/TimelineView.tsx:920",
+    "src/client/import/notion.ts:187",
+    "src/client/import/runner.ts:136"
+  ],
+  "名前なし": [
+    "src/worker/do/BoardRoom.ts:499"
+  ],
+  "名前を入力すると、その名前を話者にできます": [
+    "src/client/editor/scenario/views.tsx:263"
+  ],
+  "名前を変更": [
+    "src/client/database/Card.tsx:113"
+  ],
+  "命中率・回避率": [
+    "src/client/board/templates/templates.ts:180"
+  ],
+  "商店街を通る": [
+    "src/worker/routes/templates.ts:438"
+  ],
+  "四半期": [
+    "src/client/database/timeline/layout.ts:14"
+  ],
+  "四捨五入します": [
+    "src/client/database/formula.ts:489"
+  ],
+  "国": [
+    "src/client/pages/AdminSecurity.tsx:69",
+    "src/client/pages/AdminSecurity.tsx:436",
+    "src/client/pages/AdminSecurity.tsx:446"
+  ],
+  "国コードは2文字で指定してください（例: CN, RU, US）": [
+    "src/worker/routes/admin.ts:303"
+  ],
+  "国コード（例: CN, RU, US）": [
+    "src/client/pages/AdminSecurity.tsx:451"
+  ],
+  "埋め込み（Google ドライブなど）": [
+    "src/client/editor/DocEditor.tsx:337"
+  ],
+  "埋め込む": [
+    "src/client/editor/blocks/EmbedBlock.tsx:55"
+  ],
+  "基本ブロック": [
+    "src/client/editor/DocEditor.tsx:349",
+    "src/client/editor/DocEditor.tsx:357"
+  ],
+  "報酬\n経験値・ゴールド": [
+    "src/client/board/templates/templates.ts:64"
+  ],
+  "報酬処理": [
+    "src/client/board/templates/templates.ts:176"
+  ],
+  "報酬獲得": [
+    "src/client/board/templates/templates.ts:216"
+  ],
+  "場所": [
+    "src/client/pages/AdminSecurity.tsx:239"
+  ],
+  "場面の区切り（見出し2）": [
+    "src/client/editor/scenario/slash.tsx:67"
+  ],
+  "大::サイズ": [
+    "src/client/database/Panels.tsx:562"
+  ],
+  "大文字にします": [
+    "src/client/database/formula.ts:485"
+  ],
+  "失敗": [
+    "src/client/board/ui/ArrowLabelChips.tsx:8"
+  ],
+  "失敗::ログイン": [
+    "src/client/pages/AdminSecurity.tsx:27"
+  ],
+  "完了": [
+    "src/client/database/meta.tsx:142",
+    "src/client/pages/MyTasksPage.tsx:258",
+    "src/client/pages/MyTasksPage.tsx:373"
+  ],
+  "完了 {0}件": [
+    "src/client/pages/MyTasksPage.tsx:298"
+  ],
+  "完了::ボタン": [
+    "src/client/database/FormulaEditor.tsx:74"
+  ],
+  "完了したタスクを表示": [
+    "src/client/pages/MyTasksPage.tsx:328"
+  ],
+  "完了にする": [
+    "src/client/pages/MyTasksPage.tsx:450",
+    "src/client/pages/MyTasksPage.tsx:451"
+  ],
+  "完了にできるステータスがありません": [
+    "src/client/pages/MyTasksPage.tsx:451"
+  ],
+  "完全に削除": [
+    "src/client/components/Dialogs.tsx:156",
+    "src/client/pages/PageView.tsx:276"
+  ],
+  "完全に削除しました": [
+    "src/client/components/Dialogs.tsx:165"
+  ],
+  "完全に削除します。元に戻せません。よろしいですか？": [
+    "src/client/pages/PageView.tsx:270"
+  ],
+  "完成": [
+    "src/worker/routes/templates.ts:187"
+  ],
+  "実施中": [
+    "src/worker/routes/templates.ts:158",
+    "src/worker/routes/templates.ts:330"
+  ],
+  "実装済": [
+    "src/worker/routes/templates.ts:201"
+  ],
+  "審査提出": [
+    "src/worker/routes/templates.ts:327"
+  ],
+  "対応中": [
+    "src/worker/routes/templates.ts:163"
+  ],
+  "対象": [
+    "src/client/pages/AdminSecurity.tsx:472"
+  ],
+  "対象プロパティを設定してください": [
+    "src/client/database/compute.ts:317"
+  ],
+  "小::サイズ": [
+    "src/client/database/Panels.tsx:560"
+  ],
+  "小文字にします": [
+    "src/client/database/formula.ts:484"
+  ],
+  "展開": [
+    "src/client/database/TimelineView.tsx:693"
+  ],
+  "属性相性": [
+    "src/client/board/templates/templates.ts:181"
+  ],
+  "履歴を読み込めませんでした": [
+    "src/client/board/ui/BoardHistory.tsx:59"
+  ],
+  "左": [
+    "src/client/board/ui/QuickConnect.tsx:10"
+  ],
+  "左→右に自動整列（選択中のノード／何も選択していなければ全体）": [
+    "src/client/board/ui/NodePalette.tsx:225"
+  ],
+  "左に挿入": [
+    "src/client/database/PropertyMenu.tsx:436"
+  ],
+  "左の一覧からプロパティや関数をクリックすると挿入されます。": [
+    "src/client/database/FormulaEditor.tsx:121"
+  ],
+  "左の一覧から版を選ぶと、ここに表示されます": [
+    "src/client/board/ui/BoardHistory.tsx:207"
+  ],
+  "左の一覧を表示": [
+    "src/client/database/TimelineView.tsx:846",
+    "src/client/database/TimelineView.tsx:847"
+  ],
+  "左の一覧を隠す": [
+    "src/client/database/TimelineView.tsx:846",
+    "src/client/database/TimelineView.tsx:847"
+  ],
+  "左側に表示するプロパティ": [
+    "src/client/database/timeline/Settings.tsx:116"
+  ],
+  "帰り道。分かれ道で二人は立ち止まる。": [
+    "src/worker/routes/templates.ts:435"
+  ],
+  "常に表示": [
+    "src/client/database/Panels.tsx:422"
+  ],
+  "平均": [
+    "src/client/database/meta.tsx:127"
+  ],
+  "平方根": [
+    "src/client/database/formula.ts:496"
+  ],
+  "年": [
+    "src/client/database/formula.ts:503"
+  ],
+  "式が深すぎます": [
+    "src/client/database/formula.ts:518"
+  ],
+  "式が途中で終わっています": [
+    "src/client/database/formula.ts:214"
+  ],
+  "引用": [
+    "src/client/editor/BlockMenu.tsx:50"
+  ],
+  "強制ログアウト": [
+    "src/client/pages/AdminSecurity.tsx:29",
+    "src/client/pages/AdminSecurity.tsx:152"
+  ],
+  "形式は「": [
+    "src/client/import/ImportDialog.tsx:125"
+  ],
+  "役割": [
+    "src/worker/routes/templates.ts:263"
+  ],
+  "待機": [
+    "src/client/board/templates/templates.ts:82"
+  ],
+  "待機、移動、ジャンプ": [
+    "src/shared/board.ts:66"
+  ],
+  "復元": [
+    "src/client/components/Dialogs.tsx:144",
+    "src/client/pages/PageView.tsx:264"
+  ],
+  "復元しました": [
+    "src/client/components/Dialogs.tsx:148"
+  ],
+  "復元前の自動保存": [
+    "src/client/board/ui/BoardHistory.tsx:128",
+    "src/worker/do/DocRoom.ts:305"
+  ],
+  "復帰": [
+    "src/client/board/templates/templates.ts:103"
+  ],
+  "循環する依存関係は作れません": [
+    "src/client/database/TimelineView.tsx:440"
+  ],
+  "循環参照しています": [
+    "src/client/database/compute.ts:256",
+    "src/client/database/compute.ts:267",
+    "src/client/database/compute.ts:297"
+  ],
+  "成功": [
+    "src/client/board/ui/ArrowLabelChips.tsx:8"
+  ],
+  "成果": [
+    "src/client/board/templates/templates.ts:69"
+  ],
+  "成長\nレベル・装備の強化": [
+    "src/client/board/templates/templates.ts:65"
+  ],
+  "戻る": [
+    "src/client/board/templates/templates.ts:125"
+  ],
+  "手動でブロックを追加": [
+    "src/client/pages/AdminSecurity.tsx:441"
+  ],
+  "手動の配置をリセット（自動レイアウト）": [
+    "src/client/database/flow/FlowSettings.tsx:102"
+  ],
+  "技術仕様": [
+    "src/worker/routes/templates.ts:423"
+  ],
+  "折りたたむ": [
+    "src/client/database/TimelineView.tsx:693"
+  ],
+  "担当": [
+    "src/worker/routes/templates.ts:229",
+    "src/worker/routes/templates.ts:248",
+    "src/worker/routes/templates.ts:257"
+  ],
+  "担当なし": [
+    "src/client/database/BoardView.tsx:108",
+    "src/client/database/timeline/groups.ts:74"
+  ],
+  "拡大（+）": [
+    "src/client/database/FlowView.tsx:667"
+  ],
+  "接地": [
+    "src/client/board/templates/templates.ts:98"
+  ],
+  "接続中…": [
+    "src/client/pages/PageView.tsx:153"
+  ],
+  "推敲": [
+    "src/worker/routes/templates.ts:199"
+  ],
+  "撃破": [
+    "src/client/board/templates/templates.ts:158"
+  ],
+  "操作": [
+    "src/client/board/templates/templates.ts:152"
+  ],
+  "操作方法": [
+    "src/worker/routes/templates.ts:416"
+  ],
+  "攻撃": [
+    "src/client/board/templates/templates.ts:87",
+    "src/client/board/templates/templates.ts:100",
+    "src/client/board/templates/templates.ts:154"
+  ],
+  "放課後の教室。窓から夕日が差し込んでいる。": [
+    "src/worker/routes/templates.ts:428"
+  ],
+  "数値": [
+    "src/client/database/PropertyEditor.tsx:205",
+    "src/client/database/formula.ts:299",
+    "src/client/database/formula.ts:488"
+  ],
+  "数値の形式": [
+    "src/client/database/PropertyMenu.tsx:227"
+  ],
+  "数値を入力してください": [
+    "src/client/database/PropertyEditor.tsx:158"
+  ],
+  "数値・データ・設定値": [
+    "src/shared/board.ts:70"
+  ],
+  "数値（%）": [
+    "src/client/database/PropertyEditor.tsx:205"
+  ],
+  "数式": [
+    "src/client/database/meta.tsx:55"
+  ],
+  "数式を編集": [
+    "src/client/database/PropertyMenu.tsx:297"
+  ],
+  "整列": [
+    "src/client/board/ui/NodePalette.tsx:227",
+    "src/client/board/ui/NodePalette.tsx:231"
+  ],
+  "整列するノードがありません。ノードを2つ以上置くか、つながった図のノードを選択してから実行してください。": [
+    "src/client/board/ui/NodePalette.tsx:136"
+  ],
+  "整列：複数選択でそのノード、1つ選択でつながった図全体、フレーム選択でフレーム内、何も選ばなければ全体を自動配置。": [
+    "src/client/board/ui/NodePalette.tsx:318"
+  ],
+  "敵": [
+    "src/client/board/templates/templates.ts:145",
+    "src/worker/routes/templates.ts:193"
+  ],
+  "敵AI": [
+    "src/client/board/templates/templates.ts:175"
+  ],
+  "敵を倒した、時間切れ、報酬獲得": [
+    "src/shared/board.ts:72"
+  ],
+  "文字列": [
+    "src/client/database/formula.ts:480",
+    "src/client/database/formula.ts:481",
+    "src/client/database/formula.ts:482"
+  ],
+  "文字列が閉じられていません（{0}文字目）": [
+    "src/client/database/formula.ts:43"
+  ],
+  "文字列やリストに含まれていれば真": [
+    "src/client/database/formula.ts:482"
+  ],
+  "文字列を連結します": [
+    "src/client/database/formula.ts:480"
+  ],
+  "文字数": [
+    "src/client/database/meta.tsx:62",
+    "src/worker/routes/templates.ts:275"
+  ],
+  "文字数またはリストの要素数": [
+    "src/client/database/formula.ts:481"
+  ],
+  "新しいゲームプロジェクト": [
+    "src/worker/routes/templates.ts:111"
+  ],
+  "新しいシーン「{0}」を作成": [
+    "src/client/editor/scenario/views.tsx:631"
+  ],
+  "新しいシーンのタイトル": [
+    "src/client/database/FlowView.tsx:786"
+  ],
+  "新しいタブで開く": [
+    "src/client/editor/blocks/EmbedBlock.tsx:154"
+  ],
+  "新しいページ": [
+    "src/client/components/Sidebar.tsx:181"
+  ],
+  "新規": [
+    "src/client/database/BoardView.tsx:198",
+    "src/client/database/BoardView.tsx:240",
+    "src/client/database/FlowView.tsx:723"
+  ],
+  "新規作成": [
+    "src/client/pages/HomePage.tsx:56"
+  ],
+  "既存のページ": [
+    "src/client/editor/DocEditor.tsx:371"
+  ],
+  "日": [
+    "src/client/database/timeline/layout.ts:11"
+  ],
+  "日付": [
+    "src/client/database/CalendarView.tsx:139",
+    "src/client/database/formula.ts:497",
+    "src/client/database/formula.ts:498"
+  ],
+  "日付1 − 日付2 の差": [
+    "src/client/database/formula.ts:501"
+  ],
+  "日付から減算": [
+    "src/client/database/formula.ts:500"
+  ],
+  "日付ごとに月表示": [
+    "src/client/database/meta.tsx:97"
+  ],
+  "日付なし": [
+    "src/client/database/CalendarView.tsx:263",
+    "src/client/database/CalendarView.tsx:424",
+    "src/client/database/TimelineView.tsx:878"
+  ],
+  "日付に加算（\"days\" \"weeks\" \"months\" \"years\"）": [
+    "src/client/database/formula.ts:499"
+  ],
+  "日付のある項目がありません": [
+    "src/client/database/TimelineView.tsx:1041"
+  ],
+  "日付を指定": [
+    "src/client/database/Panels.tsx:176"
+  ],
+  "日付を書式化（YYYY MM DD HH mm ddd など）": [
+    "src/client/database/formula.ts:502"
+  ],
+  "日付プロパティを作成": [
+    "src/client/database/CalendarView.tsx:143"
+  ],
+  "日時": [
+    "src/client/pages/AdminSecurity.tsx:236"
+  ],
+  "日程の衝突 {0}": [
+    "src/client/database/TimelineView.tsx:840"
+  ],
+  "日（1〜31）": [
+    "src/client/database/formula.ts:505"
+  ],
+  "昇順": [
+    "src/client/database/Panels.tsx:326"
+  ],
+  "昇順で並べ替え": [
+    "src/client/database/PropertyMenu.tsx:420"
+  ],
+  "明日": [
+    "src/client/database/compute.ts:70",
+    "src/client/database/timeline/days.ts:46",
+    "src/client/database/timeline/days.ts:66"
+  ],
+  "明日が期限：{0}": [
+    "src/worker/routes/tasks.ts:277"
+  ],
+  "昨日": [
+    "src/client/database/compute.ts:71",
+    "src/client/database/timeline/days.ts:67"
+  ],
+  "時刻を含める": [
+    "src/client/database/PropertyEditor.tsx:552",
+    "src/client/database/PropertyMenu.tsx:238"
+  ],
+  "最も早い日付": [
+    "src/client/database/meta.tsx:132"
+  ],
+  "最も遅い日付": [
+    "src/client/database/meta.tsx:133"
+  ],
+  "最大": [
+    "src/client/database/meta.tsx:130"
+  ],
+  "最大値": [
+    "src/client/database/formula.ts:494"
+  ],
+  "最小": [
+    "src/client/database/meta.tsx:129"
+  ],
+  "最小値": [
+    "src/client/database/formula.ts:493"
+  ],
+  "最後のビューは削除できません": [
+    "src/worker/routes/databases.ts:601"
+  ],
+  "最終アクセス {0}": [
+    "src/client/pages/AdminSecurity.tsx:389"
+  ],
+  "最終ログイン": [
+    "src/client/pages/AdminPage.tsx:142"
+  ],
+  "最終更新 {0}": [
+    "src/client/pages/PageView.tsx:243"
+  ],
+  "最終更新日時": [
+    "src/client/database/meta.tsx:60"
+  ],
+  "最終更新者": [
+    "src/client/database/meta.tsx:61"
+  ],
+  "最近更新された 300 件を表示しています": [
+    "src/client/pages/MyTasksPage.tsx:377"
+  ],
+  "最近見たページ": [
+    "src/client/components/Dialogs.tsx:77",
+    "src/client/pages/HomePage.tsx:72"
+  ],
+  "月": [
+    "src/client/database/CalendarView.tsx:269",
+    "src/client/database/timeline/layout.ts:13"
+  ],
+  "月（1〜12）": [
+    "src/client/database/formula.ts:504"
+  ],
+  "有効なブロック": [
+    "src/client/pages/AdminSecurity.tsx:130"
+  ],
+  "有効なメールアドレスがありません": [
+    "src/worker/routes/admin.ts:44"
+  ],
+  "期間": [
+    "src/client/database/TimelineView.tsx:92",
+    "src/client/pages/AdminSecurity.tsx:99",
+    "src/worker/routes/templates.ts:216"
+  ],
+  "期間・マイルストーンをガントチャートで": [
+    "src/client/database/meta.tsx:98"
+  ],
+  "期限": [
+    "src/client/pages/MyTasksPage.tsx:540",
+    "src/worker/routes/templates.ts:258"
+  ],
+  "期限::ブロック": [
+    "src/client/pages/AdminSecurity.tsx:474"
+  ],
+  "期限なし": [
+    "src/client/database/timeline/days.ts:49",
+    "src/client/pages/MyTasksPage.tsx:501"
+  ],
+  "期限のお知らせ：{0}": [
+    "src/client/components/Dialogs.tsx:282"
+  ],
+  "期限をクリア": [
+    "src/client/pages/MyTasksPage.tsx:563"
+  ],
+  "期限切れ": [
+    "src/client/database/timeline/days.ts:44",
+    "src/client/pages/MyTasksPage.tsx:267"
+  ],
+  "期限切れ::ブロック": [
+    "src/client/pages/AdminSecurity.tsx:488"
+  ],
+  "期限切れ：{0}": [
+    "src/worker/routes/tasks.ts:277"
+  ],
+  "未チェックの数": [
+    "src/client/database/meta.tsx:135"
+  ],
+  "未ログイン": [
+    "src/client/pages/AdminPage.tsx:153"
+  ],
+  "未完了に戻す": [
+    "src/client/pages/MyTasksPage.tsx:450",
+    "src/client/pages/MyTasksPage.tsx:451"
+  ],
+  "未完了のタスクはありません": [
+    "src/client/pages/MyTasksPage.tsx:350"
+  ],
+  "未対応": [
+    "src/worker/routes/templates.ts:162",
+    "src/worker/routes/templates.ts:357"
+  ],
+  "未登録": [
+    "src/client/pages/AdminSecurity.tsx:26"
+  ],
+  "未登録のアカウント（{0}）がログインしようとしました。IP: {1}": [
+    "src/worker/auth.ts:148"
+  ],
+  "未登録のアカウント（{0}）がログインしようとしました。IP: {1}（{2}）": [
+    "src/worker/auth.ts:147"
+  ],
+  "未登録のログイン": [
+    "src/client/pages/AdminSecurity.tsx:150"
+  ],
+  "未着手": [
+    "src/client/database/meta.tsx:140",
+    "src/worker/lib/database.ts:17",
+    "src/worker/routes/databases.ts:181"
+  ],
+  "未設定": [
+    "src/client/database/PropertyMenu.tsx:298"
+  ],
+  "本文": [
+    "src/worker/lib/scenario-extract.ts:278"
+  ],
+  "本文が大きすぎます": [
+    "src/worker/routes/import.ts:211"
+  ],
+  "本文の「選択肢」ブロックで分岐先を選ぶと、点線でも表示されます。": [
+    "src/client/database/FlowView.tsx:739"
+  ],
+  "本文の変換に失敗：{0}（{1}）": [
+    "src/client/import/runner.ts:238"
+  ],
+  "本文の選択肢・ページリンク": [
+    "src/client/database/FlowView.tsx:566"
+  ],
+  "本文の選択肢・ページリンクも点線で表示": [
+    "src/client/database/flow/FlowSettings.tsx:96"
+  ],
+  "本文の選択肢・リンク": [
+    "src/client/database/FlowView.tsx:647"
+  ],
+  "本文の選択肢・リンク（{0}）": [
+    "src/client/database/FlowView.tsx:709"
+  ],
+  "本文・画像を取り込み中：{0}": [
+    "src/client/import/ImportDialog.tsx:242"
+  ],
+  "村長に報告": [
+    "src/client/board/templates/templates.ts:213"
+  ],
+  "条件": [
+    "src/client/database/Panels.tsx:212",
+    "src/client/editor/scenario/views.tsx:415",
+    "src/worker/lib/scenario-extract.ts:269"
+  ],
+  "条件: {0}": [
+    "src/client/editor/scenario/views.tsx:404",
+    "src/client/editor/scenario/views.tsx:407",
+    "src/client/editor/scenario/views.tsx:408"
+  ],
+  "条件で流れが分かれる（はい／いいえ）": [
+    "src/shared/board.ts:65"
+  ],
+  "条件によって値を切り替えます": [
+    "src/client/database/formula.ts:475"
+  ],
+  "条件を外す": [
+    "src/client/editor/scenario/views.tsx:504"
+  ],
+  "条件を編集": [
+    "src/client/editor/scenario/views.tsx:403"
+  ],
+  "来週以降": [
+    "src/client/database/timeline/days.ts:48"
+  ],
+  "来週月曜": [
+    "src/client/pages/MyTasksPage.tsx:535"
+  ],
+  "森の小道を行く": [
+    "src/worker/routes/templates.ts:437"
+  ],
+  "森へ向かう": [
+    "src/client/board/templates/templates.ts:210",
+    "src/worker/routes/templates.ts:381"
+  ],
+  "検索": [
+    "src/client/components/Sidebar.tsx:143",
+    "src/client/database/FormulaEditor.tsx:80",
+    "src/client/database/Panels.tsx:91"
+  ],
+  "検索…": [
+    "src/client/database/Toolbar.tsx:281"
+  ],
+  "検索をクリア": [
+    "src/client/database/Toolbar.tsx:296"
+  ],
+  "検索中…": [
+    "src/client/editor/scenario/views.tsx:613"
+  ],
+  "検索結果": [
+    "src/client/components/Dialogs.tsx:77",
+    "src/client/database/PropertyEditor.tsx:848",
+    "src/client/editor/scenario/views.tsx:555"
+  ],
+  "標準の幅に戻す": [
+    "src/client/pages/PageView.tsx:192"
+  ],
+  "権限は親ページ「{0}」から継承されています。": [
+    "src/client/components/ShareDialog.tsx:80"
+  ],
+  "機能": [
+    "src/shared/board.ts:63"
+  ],
+  "機能 → サブ機能 → 処理 のツリー": [
+    "src/client/board/templates/templates.ts:168"
+  ],
+  "機能の仕組みをノードで整理": [
+    "src/client/components/GameProjectDialog.tsx:20"
+  ],
+  "機能・システム": [
+    "src/shared/board.ts:63"
+  ],
+  "機能分解": [
+    "src/client/board/templates/templates.ts:167"
+  ],
+  "次のシーン": [
+    "src/client/database/flow/FlowSettings.tsx:11",
+    "src/worker/routes/templates.ts:279"
+  ],
+  "次のページがまとめて作られます（サンプル入り・あとから自由に編集できます）": [
+    "src/client/components/GameProjectDialog.tsx:61"
+  ],
+  "次の月": [
+    "src/client/database/CalendarView.tsx:299",
+    "src/client/database/MiniCalendar.tsx:57"
+  ],
+  "次の行": [
+    "src/client/components/RowPeek.tsx:126",
+    "src/client/components/RowPeek.tsx:126"
+  ],
+  "次の週": [
+    "src/client/database/CalendarView.tsx:299"
+  ],
+  "次へ": [
+    "src/client/board/templates/templates.ts:133"
+  ],
+  "比較": [
+    "src/client/database/formula.ts:349",
+    "src/client/database/formula.ts:349",
+    "src/client/database/formula.ts:351"
+  ],
+  "比較: == != > >= < <=": [
+    "src/client/database/FormulaEditor.tsx:125"
+  ],
+  "決定": [
+    "src/client/board/templates/templates.ts:127"
+  ],
+  "活動": [
+    "src/client/components/ui.tsx:240"
+  ],
+  "演算子: + - * / % ^": [
+    "src/client/database/FormulaEditor.tsx:123"
+  ],
+  "点線は本文の選択肢・ページリンクです。": [
+    "src/client/database/FlowView.tsx:739"
+  ],
+  "無期限": [
+    "src/client/pages/AdminSecurity.tsx:101",
+    "src/client/pages/AdminSecurity.tsx:488"
+  ],
+  "無題": [
+    "src/client/components/Dialogs.tsx:321",
+    "src/client/components/ShareDialog.tsx:80",
+    "src/client/database/CalendarView.tsx:197"
+  ],
+  "無題の見出し": [
+    "src/client/editor/schema.tsx:187"
+  ],
+  "版の履歴…": [
+    "src/client/board/BoardEditor.tsx:193"
+  ],
+  "物": [
+    "src/client/components/ui.tsx:241"
+  ],
+  "状態": [
+    "src/shared/board.ts:66",
+    "src/shared/board.ts:66"
+  ],
+  "状態::プロパティ": [
+    "src/worker/routes/templates.ts:217",
+    "src/worker/routes/templates.ts:223"
+  ],
+  "状況・動作・演出の説明": [
+    "src/client/editor/scenario/slash.tsx:51"
+  ],
+  "現在": [
+    "src/client/editor/scenario/views.tsx:287",
+    "src/client/editor/scenario/views.tsx:632"
+  ],
+  "現在の日時": [
+    "src/client/database/formula.ts:497"
+  ],
+  "理由": [
+    "src/client/pages/AdminSecurity.tsx:473"
+  ],
+  "理由（任意）例：不審なログイン": [
+    "src/client/pages/AdminSecurity.tsx:97"
+  ],
+  "画像URLを貼り付け": [
+    "src/client/pages/PageHeader.tsx:60"
+  ],
+  "画像をアップロード": [
+    "src/client/pages/PageHeader.tsx:37"
+  ],
+  "画像をアップロードしました": [
+    "src/client/board/sync.ts:219"
+  ],
+  "画像をアップロードできませんでした。この画像はほかの人には表示されず、再読み込みすると消えます。": [
+    "src/client/board/sync.ts:233"
+  ],
+  "画像をアップロードできませんでした。自動でやり直します（このタブは閉じないでください）。": [
+    "src/client/board/sync.ts:242"
+  ],
+  "画像をアップロードできませんでした（{0}）。この画像はほかの人には表示されず、再読み込みすると消えます。": [
+    "src/client/board/sync.ts:232"
+  ],
+  "画像・ファイル": [
+    "src/client/import/ImportDialog.tsx:217"
+  ],
+  "画像付きのカード": [
+    "src/client/database/meta.tsx:96"
+  ],
+  "画面・UI 要素": [
+    "src/shared/board.ts:71"
+  ],
+  "画面遷移": [
+    "src/client/board/templates/templates.ts:108"
+  ],
+  "番号": [
+    "src/worker/lib/scenario-extract.ts:262"
+  ],
+  "番号付きリスト": [
+    "src/client/editor/BlockMenu.tsx:46"
+  ],
+  "発生するイベント・トリガー": [
+    "src/shared/board.ts:72"
+  ],
+  "発見日": [
+    "src/worker/routes/templates.ts:251"
+  ],
+  "登場キャラ": [
+    "src/worker/routes/templates.ts:273"
+  ],
+  "登録": [
+    "src/client/pages/AdminPage.tsx:124"
+  ],
+  "登録したドメインのメールアドレスを持つ Google アカウントは、個別に登録しなくてもログインできます（Google Workspace 向け）。": [
+    "src/client/pages/AdminPage.tsx:208"
+  ],
+  "登録を削除": [
+    "src/client/pages/AdminPage.tsx:185"
+  ],
+  "登録後、その人は「Google でログイン」から入れます。": [
+    "src/client/pages/AdminPage.tsx:126"
+  ],
+  "登録済みユーザー（{0}）": [
+    "src/client/pages/AdminPage.tsx:132"
+  ],
+  "目次": [
+    "src/client/editor/DocEditor.tsx:354",
+    "src/client/editor/schema.tsx:174"
+  ],
+  "目立たせたい内容を囲む": [
+    "src/client/editor/DocEditor.tsx:347"
+  ],
+  "直近7日の遮断": [
+    "src/client/pages/AdminSecurity.tsx:475"
+  ],
+  "真偽を反転します": [
+    "src/client/database/formula.ts:478"
+  ],
+  "着地": [
+    "src/client/board/templates/templates.ts:86"
+  ],
+  "矢印に使うリレーションがありません": [
+    "src/client/database/FlowView.tsx:735"
+  ],
+  "矢印に使うリレーション（このデータベース自身へのリレーション）": [
+    "src/client/database/flow/FlowSettings.tsx:58"
+  ],
+  "矢印をダブルクリックで自由に入力できます": [
+    "src/client/board/ui/ArrowLabelChips.tsx:20"
+  ],
+  "矢印を削除": [
+    "src/client/database/FlowView.tsx:641"
+  ],
+  "確定": [
+    "src/worker/routes/templates.ts:200"
+  ],
+  "確認待ち": [
+    "src/worker/routes/templates.ts:164"
+  ],
+  "移動": [
+    "src/client/board/templates/templates.ts:83"
+  ],
+  "移動…": [
+    "src/client/components/Sidebar.tsx:356",
+    "src/client/pages/PageView.tsx:204"
+  ],
+  "種別": [
+    "src/worker/routes/templates.ts:255"
+  ],
+  "種類": [
+    "src/client/database/PropertyMenu.tsx:103",
+    "src/client/database/PropertyMenu.tsx:410",
+    "src/client/database/Toolbar.tsx:77"
+  ],
+  "種類を変更": [
+    "src/client/database/PropertyMenu.tsx:327"
+  ],
+  "種類を検索": [
+    "src/client/database/PropertyMenu.tsx:38"
+  ],
+  "空": [
+    "src/client/database/RowProperties.tsx:118",
+    "src/client/database/RowProperties.tsx:118"
+  ],
+  "空でない割合": [
+    "src/client/database/meta.tsx:125"
+  ],
+  "空でない数": [
+    "src/client/database/meta.tsx:123"
+  ],
+  "空のグループを非表示": [
+    "src/client/database/Panels.tsx:481",
+    "src/client/database/Panels.tsx:538",
+    "src/client/database/timeline/Settings.tsx:85"
+  ],
+  "空のプロパティ {0}件を表示": [
+    "src/client/database/RowProperties.tsx:62"
+  ],
+  "空のプロパティを非表示": [
+    "src/client/database/RowProperties.tsx:62"
+  ],
+  "空の割合": [
+    "src/client/database/meta.tsx:124"
+  ],
+  "空の数": [
+    "src/client/database/meta.tsx:122"
+  ],
+  "立ち絵": [
+    "src/worker/routes/templates.ts:265"
+  ],
+  "立ち絵ギャラリー": [
+    "src/client/components/GameProjectDialog.tsx:17"
+  ],
+  "章": [
+    "src/worker/routes/templates.ts:271"
+  ],
+  "端末": [
+    "src/client/pages/AdminSecurity.tsx:69",
+    "src/client/pages/AdminSecurity.tsx:241",
+    "src/client/pages/AdminSecurity.tsx:436"
+  ],
+  "端末 ID": [
+    "src/client/pages/AdminSecurity.tsx:447"
+  ],
+  "端末 ID（足跡の画面からブロックするのがおすすめ）": [
+    "src/client/pages/AdminSecurity.tsx:451"
+  ],
+  "端末 {0}": [
+    "src/client/pages/AdminSecurity.tsx:286"
+  ],
+  "端末::複数": [
+    "src/client/pages/AdminPage.tsx:72"
+  ],
+  "端末IDの形式が正しくありません": [
+    "src/worker/routes/admin.ts:300"
+  ],
+  "端末をブロック": [
+    "src/client/pages/AdminSecurity.tsx:410"
+  ],
+  "笑顔": [
+    "src/worker/routes/templates.ts:432"
+  ],
+  "第1章": [
+    "src/worker/routes/templates.ts:204",
+    "src/worker/routes/templates.ts:379",
+    "src/worker/routes/templates.ts:380"
+  ],
+  "第1話「放課後の約束」": [
+    "src/worker/routes/templates.ts:380"
+  ],
+  "第2章": [
+    "src/worker/routes/templates.ts:205",
+    "src/worker/routes/templates.ts:381",
+    "src/worker/routes/templates.ts:382"
+  ],
+  "第3章": [
+    "src/worker/routes/templates.ts:206"
+  ],
+  "箇条書きリスト": [
+    "src/client/editor/BlockMenu.tsx:45"
+  ],
+  "管理": [
+    "src/client/pages/AdminPage.tsx:29",
+    "src/client/pages/AdminPage.tsx:65"
+  ],
+  "管理者": [
+    "src/client/pages/AdminPage.tsx:121",
+    "src/client/pages/AdminPage.tsx:176",
+    "src/client/pages/AdminPage.tsx:213"
+  ],
+  "管理者に招待されたアカウントでログインしてください。": [
+    "src/client/pages/LoginPage.tsx:45"
+  ],
+  "管理者のみアクセスできます": [
+    "src/client/pages/AdminPage.tsx:33"
+  ],
+  "管理者（環境変数で指定）": [
+    "src/client/pages/AdminPage.tsx:160"
+  ],
+  "管理（ユーザー・足跡）": [
+    "src/client/components/Sidebar.tsx:147"
+  ],
+  "範囲": [
+    "src/client/database/meta.tsx:131"
+  ],
+  "素材がそろい、通しで遊べる": [
+    "src/worker/routes/templates.ts:326"
+  ],
+  "終了": [
+    "src/client/board/templates/templates.ts:99",
+    "src/client/board/templates/templates.ts:101",
+    "src/client/board/templates/templates.ts:131"
+  ],
+  "終了::ステータス": [
+    "src/worker/routes/templates.ts:159"
+  ],
+  "終了日": [
+    "src/client/database/PropertyEditor.tsx:540"
+  ],
+  "終了日を変更": [
+    "src/client/database/TimelineView.tsx:651"
+  ],
+  "経験値付与": [
+    "src/client/board/templates/templates.ts:184"
+  ],
+  "絞り込み": [
+    "src/client/pages/AdminPage.tsx:133"
+  ],
+  "絵文字を入力・貼り付け": [
+    "src/client/components/ui.tsx:257"
+  ],
+  "絶対値": [
+    "src/client/database/formula.ts:492"
+  ],
+  "続けて取り込む": [
+    "src/client/import/ImportDialog.tsx:283"
+  ],
+  "編集": [
+    "src/client/components/Dialogs.tsx:239",
+    "src/client/components/Dialogs.tsx:285"
+  ],
+  "編集できる": [
+    "src/client/components/ShareDialog.tsx:10"
+  ],
+  "編集できる人が、プロパティの追加 →「リレーション」→ このデータベース を選ぶと作れます。": [
+    "src/client/database/FlowView.tsx:746"
+  ],
+  "編集の権限がなくなったため、閲覧のみに切り替えました": [
+    "src/client/board/BoardEditor.tsx:96",
+    "src/client/editor/DocEditor.tsx:98"
+  ],
+  "縮小（-）": [
+    "src/client/database/FlowView.tsx:661"
+  ],
+  "職種": [
+    "src/worker/routes/templates.ts:230"
+  ],
+  "職種別のガントチャート・ボード・自分のタスク": [
+    "src/client/components/GameProjectDialog.tsx:13"
+  ],
+  "背景をダブルクリックしても作成できます": [
+    "src/client/database/FlowView.tsx:726"
+  ],
+  "自分": [
+    "src/client/database/Panels.tsx:144",
+    "src/client/database/Toolbar.tsx:359"
+  ],
+  "自分が今使っている IP・端末・国はブロックできません（締め出し防止）。万一管理者が入れなくなった場合は、ターミナルで": [
+    "src/client/pages/AdminSecurity.tsx:522"
+  ],
+  "自分のタスク": [
+    "src/worker/routes/templates.ts:300"
+  ],
+  "自分自身の管理者権限は外せません": [
+    "src/worker/routes/admin.ts:63"
+  ],
+  "自分自身は削除できません": [
+    "src/worker/routes/admin.ts:75"
+  ],
+  "自分自身は参照できません": [
+    "src/client/database/compute.ts:264",
+    "src/client/database/compute.ts:286"
+  ],
+  "自然": [
+    "src/client/components/ui.tsx:238"
+  ],
+  "色": [
+    "src/client/database/PropertyEditor.tsx:440"
+  ],
+  "落下": [
+    "src/client/board/templates/templates.ts:85"
+  ],
+  "行": [
+    "src/client/import/ImportDialog.tsx:216"
+  ],
+  "行ID": [
+    "src/worker/lib/scenario-extract.ts:271"
+  ],
+  "行と列でデータを一覧": [
+    "src/client/database/meta.tsx:93"
+  ],
+  "行のプレビュー": [
+    "src/client/components/RowPeek.tsx:96"
+  ],
+  "行動\n敵を倒す・探索する": [
+    "src/client/board/templates/templates.ts:63"
+  ],
+  "行動 → 報酬 → 成長 → 行動 の循環": [
+    "src/client/board/templates/templates.ts:60"
+  ],
+  "行動コマンド": [
+    "src/client/board/templates/templates.ts:173"
+  ],
+  "街へ向かう": [
+    "src/worker/routes/templates.ts:382"
+  ],
+  "表情・演出": [
+    "src/worker/lib/scenario-extract.ts:265"
+  ],
+  "表情・演出: {0}": [
+    "src/client/editor/scenario/views.tsx:146"
+  ],
+  "表情・演出（任意）": [
+    "src/client/editor/scenario/views.tsx:295"
+  ],
+  "表示": [
+    "src/client/board/templates/templates.ts:159",
+    "src/client/database/CalendarView.tsx:266",
+    "src/client/database/meta.tsx:118"
+  ],
+  "表示する": [
+    "src/client/database/Panels.tsx:428"
+  ],
+  "表示するシーン（行）がありません": [
+    "src/client/database/FlowView.tsx:720"
+  ],
+  "表示する日付": [
+    "src/client/database/Panels.tsx:568"
+  ],
+  "表示単位": [
+    "src/client/database/timeline/Settings.tsx:19",
+    "src/client/database/timeline/Settings.tsx:69"
+  ],
+  "表示名（任意）": [
+    "src/client/pages/LoginPage.tsx:70"
+  ],
+  "被ダメージ": [
+    "src/client/board/templates/templates.ts:88"
+  ],
+  "被ダメージは\nどの状態からも遷移\n（図では待機のみ）": [
+    "src/client/board/templates/templates.ts:89"
+  ],
+  "被弾": [
+    "src/client/board/templates/templates.ts:102"
+  ],
+  "補足・注意書き（付箋）": [
+    "src/shared/board.ts:73"
+  ],
+  "複数選ぶと、どれかに一致する行が対象になります": [
+    "src/client/database/Panels.tsx:92"
+  ],
+  "複製": [
+    "src/client/components/Sidebar.tsx:355",
+    "src/client/database/Card.tsx:114",
+    "src/client/database/TableView.tsx:172"
+  ],
+  "複製しています…": [
+    "src/client/lib/hooks.ts:65"
+  ],
+  "複製できませんでした: {0}": [
+    "src/client/database/useDatabase.ts:302"
+  ],
+  "要確認（失敗・未登録・ブロック）": [
+    "src/client/pages/AdminSecurity.tsx:147"
+  ],
+  "見つからないページ": [
+    "src/client/editor/scenario/views.tsx:385"
+  ],
+  "見つかりません": [
+    "src/client/components/Dialogs.tsx:210",
+    "src/client/database/Panels.tsx:110",
+    "src/client/editor/scenario/views.tsx:613"
+  ],
+  "見つかりませんでした": [
+    "src/client/components/Dialogs.tsx:78"
+  ],
+  "見出し": [
+    "src/worker/lib/scenario-extract.ts:279"
+  ],
+  "見出し1": [
+    "src/client/editor/BlockMenu.tsx:42"
+  ],
+  "見出し2": [
+    "src/client/editor/BlockMenu.tsx:43"
+  ],
+  "見出し3": [
+    "src/client/editor/BlockMenu.tsx:44"
+  ],
+  "見出しから目次を作成": [
+    "src/client/editor/DocEditor.tsx:355"
+  ],
+  "見出しを追加すると、ここに目次が表示されます": [
+    "src/client/editor/schema.tsx:176"
+  ],
+  "見出し列": [
+    "src/client/editor/BlockMenu.tsx:197"
+  ],
+  "見出し行": [
+    "src/client/editor/BlockMenu.tsx:196"
+  ],
+  "見積（時間）": [
+    "src/worker/routes/templates.ts:233"
+  ],
+  "解除": [
+    "src/client/pages/AdminSecurity.tsx:507"
+  ],
+  "解除しました": [
+    "src/client/pages/AdminSecurity.tsx:500"
+  ],
+  "言語": [
+    "src/client/components/LanguagePicker.tsx:16",
+    "src/client/components/LanguagePicker.tsx:35",
+    "src/client/components/Sidebar.tsx:124"
+  ],
+  "計算": [
+    "src/client/database/PropertyMenu.tsx:283"
+  ],
+  "記号": [
+    "src/client/components/ui.tsx:242"
+  ],
+  "記録はありません": [
+    "src/client/pages/AdminSecurity.tsx:310"
+  ],
+  "設定": [
+    "src/client/board/templates/templates.ts:115",
+    "src/client/board/templates/templates.ts:124"
+  ],
+  "許可済みのメールアドレス": [
+    "src/client/pages/LoginPage.tsx:69"
+  ],
+  "話者": [
+    "src/client/editor/scenario/views.tsx:118",
+    "src/worker/lib/scenario-extract.ts:264"
+  ],
+  "話者ごとの台本": [
+    "src/client/pages/PageView.tsx:367"
+  ],
+  "話者ごとの台本（ボイス収録用）…": [
+    "src/client/pages/PageView.tsx:235"
+  ],
+  "話者つきのセリフ行（Enter で次の行・Tab で話者切り替え）": [
+    "src/client/editor/scenario/slash.tsx:35"
+  ],
+  "話者つきのセリフ行（次は {0}）": [
+    "src/client/editor/scenario/slash.tsx:35"
+  ],
+  "話者なし": [
+    "src/client/editor/scenario/views.tsx:325"
+  ],
+  "話者の名前（新しい名前も可）": [
+    "src/client/editor/scenario/views.tsx:240"
+  ],
+  "話者を選ぶ": [
+    "src/client/editor/scenario/views.tsx:233"
+  ],
+  "話者を選ぶ（Tab / Shift+Tab で切り替え）": [
+    "src/client/editor/scenario/views.tsx:132"
+  ],
+  "該当するオプションがありません": [
+    "src/client/database/PropertyEditor.tsx:377"
+  ],
+  "読み込みに失敗しました：{0}": [
+    "src/client/import/ImportDialog.tsx:83"
+  ],
+  "読み込み中…": [
+    "src/client/board/ui/BoardHistory.tsx:162",
+    "src/client/board/ui/BoardHistory.tsx:207",
+    "src/client/database/DatabaseView.tsx:125"
+  ],
+  "誰か": [
+    "src/client/components/Dialogs.tsx:316"
+  ],
+  "論理": [
+    "src/client/database/formula.ts:475",
+    "src/client/database/formula.ts:476",
+    "src/client/database/formula.ts:477"
+  ],
+  "論理: and or not": [
+    "src/client/database/FormulaEditor.tsx:127"
+  ],
+  "資料・共有フォルダ": [
+    "src/worker/routes/templates.ts:399"
+  ],
+  "起動": [
+    "src/client/board/templates/templates.ts:112"
+  ],
+  "足跡": [
+    "src/client/pages/AdminPage.tsx:71"
+  ],
+  "足跡は {0} 日間保存されます。場所と回線は Cloudflare が判定したおおよその情報です。": [
+    "src/client/pages/AdminSecurity.tsx:319"
+  ],
+  "転校生。何かを隠している。": [
+    "src/worker/routes/templates.ts:370"
+  ],
+  "追加": [
+    "src/client/components/ShareDialog.tsx:170",
+    "src/client/database/CalendarView.tsx:328",
+    "src/client/database/PropertyEditor.tsx:718"
+  ],
+  "追加::ブロック": [
+    "src/client/pages/AdminSecurity.tsx:476"
+  ],
+  "追加報酬": [
+    "src/client/board/templates/templates.ts:215"
+  ],
+  "通常攻撃": [
+    "src/client/board/templates/templates.ts:177"
+  ],
+  "通知はありません": [
+    "src/client/components/Dialogs.tsx:292"
+  ],
+  "週": [
+    "src/client/database/CalendarView.tsx:270",
+    "src/client/database/timeline/layout.ts:12"
+  ],
+  "進捗": [
+    "src/worker/routes/templates.ts:319"
+  ],
+  "進行中": [
+    "src/client/database/meta.tsx:141",
+    "src/worker/lib/database.ts:18",
+    "src/worker/routes/databases.ts:182"
+  ],
+  "進行状況": [
+    "src/client/board/templates/templates.ts:162"
+  ],
+  "達成": [
+    "src/worker/routes/templates.ts:154"
+  ],
+  "達成条件": [
+    "src/worker/routes/templates.ts:218"
+  ],
+  "適用": [
+    "src/client/pages/PageHeader.tsx:62"
+  ],
+  "選び直す": [
+    "src/client/import/ImportDialog.tsx:253"
+  ],
+  "選択してください": [
+    "src/client/database/Panels.tsx:570",
+    "src/client/database/PropertyMenu.tsx:247",
+    "src/client/database/PropertyMenu.tsx:265"
+  ],
+  "選択をすべて外す": [
+    "src/client/database/Panels.tsx:114"
+  ],
+  "選択を解除": [
+    "src/client/database/TableView.tsx:175"
+  ],
+  "選択肢": [
+    "src/client/editor/scenario/slash.tsx:58",
+    "src/worker/lib/scenario-extract.ts:277"
+  ],
+  "選択肢のテキスト": [
+    "src/client/editor/scenario/styles.ts:67"
+  ],
+  "部分文字列を取り出します": [
+    "src/client/database/formula.ts:486"
+  ],
+  "重要度": [
+    "src/worker/routes/templates.ts:247"
+  ],
+  "重要度・再現手順つきの管理ボード": [
+    "src/client/components/GameProjectDialog.tsx:15"
+  ],
+  "閉じる": [
+    "src/client/board/ui/NodePalette.tsx:262",
+    "src/client/board/ui/NodePalette.tsx:282",
+    "src/client/components/RowPeek.tsx:100"
+  ],
+  "閉じる（Esc）": [
+    "src/client/components/RowPeek.tsx:100"
+  ],
+  "開く": [
+    "src/client/database/Card.tsx:112",
+    "src/client/database/PropertyEditor.tsx:209",
+    "src/client/database/TableView.tsx:350"
+  ],
+  "開始": [
+    "src/client/board/templates/templates.ts:81",
+    "src/shared/board.ts:67",
+    "src/shared/board.ts:67"
+  ],
+  "開始 → 条件分岐 → 報酬 → 終了": [
+    "src/client/board/templates/templates.ts:206"
+  ],
+  "開始日": [
+    "src/client/components/GameProjectDialog.tsx:56"
+  ],
+  "開始日を変更": [
+    "src/client/database/TimelineView.tsx:640"
+  ],
+  "開発用ログイン（localhost のみ）": [
+    "src/client/pages/LoginPage.tsx:68"
+  ],
+  "関連先": [
+    "src/client/database/PropertyMenu.tsx:246"
+  ],
+  "関連先のデータベース": [
+    "src/client/database/PropertyMenu.tsx:71"
+  ],
+  "関連先のデータベースを読み込めません（権限がない可能性があります）": [
+    "src/client/database/PropertyEditor.tsx:748"
+  ],
+  "閲覧": [
+    "src/client/components/Dialogs.tsx:285"
+  ],
+  "閲覧のみ": [
+    "src/client/components/ShareDialog.tsx:10"
+  ],
+  "閲覧のみの権限です": [
+    "src/client/pages/PageView.tsx:281"
+  ],
+  "降順": [
+    "src/client/database/Panels.tsx:327"
+  ],
+  "降順で並べ替え": [
+    "src/client/database/PropertyMenu.tsx:423"
+  ],
+  "電話": [
+    "src/client/database/meta.tsx:54"
+  ],
+  "電話番号": [
+    "src/client/database/PropertyEditor.tsx:205"
+  ],
+  "非表示にする": [
+    "src/client/database/Panels.tsx:428"
+  ],
+  "頂点": [
+    "src/client/board/templates/templates.ts:97"
+  ],
+  "項目がありません": [
+    "src/client/database/TimelineView.tsx:1041"
+  ],
+  "顔": [
+    "src/client/components/ui.tsx:236"
+  ],
+  "食べ物": [
+    "src/client/components/ui.tsx:239"
+  ],
+  "驚き": [
+    "src/worker/routes/templates.ts:430"
+  ],
+  "高": [
+    "src/worker/routes/templates.ts:147",
+    "src/worker/routes/templates.ts:345",
+    "src/worker/routes/templates.ts:346"
+  ],
+  "高校2年生。好奇心が強い。": [
+    "src/worker/routes/templates.ts:369"
+  ],
+  "魔物を討伐": [
+    "src/client/board/templates/templates.ts:211"
+  ],
+  "（{0}）": [
+    "src/client/pages/AdminPage.tsx:234",
+    "src/client/pages/AdminSecurity.tsx:41",
+    "src/client/pages/MyTasksPage.tsx:322"
+  ],
+  "（アクセスできないデータベース）": [
+    "src/client/database/PropertyMenu.tsx:256"
+  ],
+  "（カレンダーにドラッグして日付を設定）": [
+    "src/client/database/CalendarView.tsx:425"
+  ],
+  "（データベース未選択）": [
+    "src/client/editor/schema.tsx:150"
+  ],
+  "（ページ未選択）": [
+    "src/client/editor/schema.tsx:91"
+  ],
+  "（ボード未選択）": [
+    "src/client/editor/schema.tsx:116"
+  ],
+  "（削除済み）": [
+    "src/client/database/Panels.tsx:62",
+    "src/client/database/Panels.tsx:235",
+    "src/client/database/PropertyValue.tsx:322"
+  ],
+  "（埋め込みなし）": [
+    "src/client/editor/blocks/EmbedBlock.tsx:34"
+  ],
+  "（条件: {0}）": [
+    "src/client/editor/scenario/views.tsx:690"
+  ],
+  "（空）": [
+    "src/client/database/FormulaEditor.tsx:66"
+  ],
+  "（終了日）": [
+    "src/client/pages/MyTasksPage.tsx:541"
+  ]
+}

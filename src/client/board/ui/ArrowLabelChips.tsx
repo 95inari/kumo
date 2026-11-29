@@ -3,8 +3,9 @@ import type { ExcalidrawArrowElement } from "@excalidraw/excalidraw/element/type
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { arrowLabel, arrowMidpoint, setArrowLabel } from "../nodes/actions";
 import { toView, type BoardSnap } from "./context";
+import { t } from "../../lib/i18n";
 
-export const ARROW_LABEL_PRESETS = ["はい", "いいえ", "成功", "失敗"];
+export const ARROW_LABEL_PRESETS = [t("はい"), t("いいえ"), t("成功"), t("失敗")];
 
 /** 矢印を1本選んでいるときに出る「はい／いいえ／成功／失敗」のワンクリック候補 */
 export function ArrowLabelChips({ api, snap }: { api: ExcalidrawImperativeAPI; snap: BoardSnap }) {
@@ -16,16 +17,16 @@ export function ArrowLabelChips({ api, snap }: { api: ExcalidrawImperativeAPI; s
   const top = Math.min(Math.max(8, pos.top + 22), snap.height - 40);
   const left = Math.min(Math.max(8, pos.left - 120), snap.width - 260);
   return (
-    <div className="kumo-chips" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()} title="矢印をダブルクリックで自由に入力できます">
+    <div className="kumo-chips" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()} title={t("矢印をダブルクリックで自由に入力できます")}>
       {ARROW_LABEL_PRESETS.map((p) => (
-        <button key={p} type="button" className="kumo-chip" data-current={current === p} title={`ラベルを「${p}」にする`} onClick={() => setArrowLabel(api, arrow, current === p ? "" : p)}>
+        <button key={p} type="button" className="kumo-chip" data-current={current === p} title={t("ラベルを「{0}」にする", p)} onClick={() => setArrowLabel(api, arrow, current === p ? "" : p)}>
           {p}
         </button>
       ))}
       {current && (
         <>
           <span className="kumo-chips__sep" />
-          <button type="button" className="kumo-chip kumo-chip--icon" title="ラベルを外す" aria-label="ラベルを外す" onClick={() => setArrowLabel(api, arrow, "")}>
+          <button type="button" className="kumo-chip kumo-chip--icon" title={t("ラベルを外す")} aria-label={t("ラベルを外す")} onClick={() => setArrowLabel(api, arrow, "")}>
             <X size={13} />
           </button>
         </>
