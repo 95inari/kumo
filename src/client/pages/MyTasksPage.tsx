@@ -388,7 +388,7 @@ export default function MyTasksPage() {
 
 function StatTile({ label, value, tone, onClick }: { label: string; value: number; tone: "red" | "accent" | "muted"; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex-1 sm:flex-none sm:w-[96px] text-left rounded-lg border border-c px-3 py-2 hover-bg">
+    <button type="button" onClick={onClick} className="flex-1 sm:flex-none sm:min-w-[96px] text-left rounded-lg border border-c px-3 py-2 hover-bg">
       <div className="text-[11.5px] text-soft flex items-center gap-1.5 whitespace-nowrap">
         <span className={clsx("h-2 w-2 rounded-full", tone === "red" ? "bg-red-500" : tone === "accent" ? "bg-[var(--accent)]" : "bg-[var(--fg-faint)]")} />
         {label}

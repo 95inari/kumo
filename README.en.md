@@ -8,11 +8,13 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/95inari/kumo)
 
-![A document with a teammate's live cursor and an embedded timeline](docs/images/screenshot-doc.png)
+![A document with a teammate's live cursor and an embedded timeline](docs/images/en/doc.png)
 
 | Board (Excalidraw with the node palette) | Database (kanban) |
 |---|---|
-| ![Board](docs/images/screenshot-board.png) | ![Database](docs/images/screenshot-database.png) |
+| ![Board](docs/images/en/board.png) | ![Database](docs/images/en/kanban.png) |
+| **Timeline (Gantt)** | **9 UI languages** |
+| ![Timeline](docs/images/en/timeline.png) | ![Language picker](docs/images/en/languages.png) |
 
 ## Features
 
