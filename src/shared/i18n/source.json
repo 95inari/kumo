@@ -8,7 +8,7 @@
     "src/client/database/formula.ts:692"
   ],
   "1. タイトル画面を開く 2. スタートを素早く2回押す": [
-    "src/worker/routes/templates.ts:360"
+    "src/worker/routes/templates.ts:374"
   ],
   "100% に戻す（0）": [
     "src/client/database/FlowView.tsx:664"
@@ -62,31 +62,31 @@
     "src/client/pages/AdminSecurity.tsx:104"
   ],
   "Aルート": [
-    "src/worker/routes/templates.ts:210",
-    "src/worker/routes/templates.ts:381"
+    "src/worker/routes/templates.ts:224",
+    "src/worker/routes/templates.ts:395"
   ],
   "A（重大）": [
-    "src/worker/routes/templates.ts:169"
+    "src/worker/routes/templates.ts:183"
   ],
   "Bルート": [
-    "src/worker/routes/templates.ts:211",
-    "src/worker/routes/templates.ts:382"
+    "src/worker/routes/templates.ts:225",
+    "src/worker/routes/templates.ts:396"
   ],
   "B（通常）": [
-    "src/worker/routes/templates.ts:170",
-    "src/worker/routes/templates.ts:358"
+    "src/worker/routes/templates.ts:184",
+    "src/worker/routes/templates.ts:372"
   ],
   "C（軽微）": [
-    "src/worker/routes/templates.ts:171"
+    "src/worker/routes/templates.ts:185"
   ],
   "Drive リンク": [
-    "src/worker/routes/templates.ts:259"
+    "src/worker/routes/templates.ts:273"
   ],
   "Enter で作成 ・ Esc でキャンセル": [
     "src/client/database/FlowView.tsx:801"
   ],
   "Google でログイン": [
-    "src/client/pages/LoginPage.tsx:60"
+    "src/client/pages/LoginPage.tsx:83"
   ],
   "Google との通信に失敗しました。": [
     "src/client/pages/LoginPage.tsx:11"
@@ -113,7 +113,7 @@
     "src/client/editor/embeds.ts:87"
   ],
   "Google ドライブのフォルダやスプレッドシートのリンクを空の行に貼り付けると、ここに埋め込まれます。": [
-    "src/worker/routes/templates.ts:400"
+    "src/worker/routes/templates.ts:414"
   ],
   "Google ドライブ・ドキュメント・スプレッドシート・スライド・フォルダ・YouTube・Figma などのリンク": [
     "src/client/editor/blocks/EmbedBlock.tsx:43"
@@ -125,10 +125,10 @@
     "src/client/pages/AdminPage.tsx:103"
   ],
   "Google ログインが未設定です（GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET）。": [
-    "src/client/pages/LoginPage.tsx:63"
+    "src/client/pages/LoginPage.tsx:86"
   ],
   "Google ログインが設定されていません（GOOGLE_CLIENT_ID）": [
-    "src/worker/auth.ts:232"
+    "src/worker/auth.ts:237"
   ],
   "HP が 0？、所持金が足りる？": [
     "src/shared/board.ts:65"
@@ -163,6 +163,15 @@
   "Kumo で公開": [
     "src/client/pages/PublicPage.tsx:34"
   ],
+  "Kumo のデモです。だれでもゲストとして編集でき、データは1時間ごとに最初の状態に戻ります。個人情報は入力しないでください。": [
+    "src/worker/demo.ts:110"
+  ],
+  "Kumo のデモへようこそ": [
+    "src/worker/demo.ts:99"
+  ],
+  "Kumo は MIT ライセンスのオープンソースです。Cloudflare のアカウントがあれば、自分の環境に無料で立てられます。": [
+    "src/worker/demo.ts:119"
+  ],
   "Markdown でエクスポート": [
     "src/client/pages/PageView.tsx:218"
   ],
@@ -192,7 +201,7 @@
     "src/client/import/ImportDialog.tsx:120"
   ],
   "S（進行不能）": [
-    "src/worker/routes/templates.ts:168"
+    "src/worker/routes/templates.ts:182"
   ],
   "Tab / Shift+Tab で話者を切り替え": [
     "src/client/editor/scenario/views.tsx:322"
@@ -450,10 +459,10 @@
     "src/client/database/flow/FlowNode.tsx:71"
   ],
   "{0}（{1}）が初めての国（{2}・{3}）からログインしました。IP: {4}": [
-    "src/worker/auth.ts:126"
+    "src/worker/auth.ts:129"
   ],
   "{0}（{1}）が初めての国（{2}）からログインしました。IP: {3}": [
-    "src/worker/auth.ts:127"
+    "src/worker/auth.ts:130"
   ],
   "{0}（クリックして選択・Delete で削除）": [
     "src/client/database/FlowView.tsx:566"
@@ -465,13 +474,13 @@
     "src/client/board/ui/NodePalette.tsx:210"
   ],
   "α版": [
-    "src/worker/routes/templates.ts:325"
+    "src/worker/routes/templates.ts:339"
   ],
   "β版": [
-    "src/worker/routes/templates.ts:326"
+    "src/worker/routes/templates.ts:340"
   ],
   "……もうこんな時間か。": [
-    "src/worker/routes/templates.ts:429"
+    "src/worker/routes/templates.ts:443"
   ],
   "⌘/Ctrl + Enter で保存": [
     "src/client/database/FormulaEditor.tsx:129"
@@ -518,6 +527,12 @@
     "src/client/database/FlowView.tsx:743",
     "src/client/database/flow/FlowSettings.tsx:76"
   ],
+  "「アイデアボード」を開き、右のパレットの「テンプレート」から図を入れる": [
+    "src/worker/demo.ts:113"
+  ],
+  "「タスク」のボード表示で、カードをドラッグしてステータスを変える": [
+    "src/worker/demo.ts:114"
+  ],
   "「前提タスク」プロパティを作成": [
     "src/client/database/timeline/Settings.tsx:110"
   ],
@@ -534,7 +549,7 @@
     "src/client/pages/MyTasksPage.tsx:362"
   ],
   "ああ、ちょっと考えごと。": [
-    "src/worker/routes/templates.ts:431"
+    "src/worker/routes/templates.ts:445"
   ],
   "あなたに割り当てられたタスクはありません": [
     "src/client/pages/MyTasksPage.tsx:342"
@@ -706,7 +721,7 @@
     "src/client/board/ui/ConnectionBanner.tsx:31"
   ],
   "このユーザーでログイン": [
-    "src/client/pages/LoginPage.tsx:72"
+    "src/client/pages/LoginPage.tsx:95"
   ],
   "このログインを切断": [
     "src/client/pages/AdminSecurity.tsx:185"
@@ -747,6 +762,9 @@
   "この選択肢を表示する条件（任意・自由記述）": [
     "src/client/editor/scenario/views.tsx:473"
   ],
+  "これは Kumo のデモです。だれでも見られて、1時間ごとに最初の状態に戻ります。個人情報は入力しないでください。": [
+    "src/client/components/Layout.tsx:19"
+  ],
   "こんにちは、{0}さん": [
     "src/client/pages/HomePage.tsx:25"
   ],
@@ -763,7 +781,7 @@
   ],
   "すべて": [
     "src/client/pages/AdminSecurity.tsx:146",
-    "src/worker/routes/templates.ts:301"
+    "src/worker/routes/templates.ts:315"
   ],
   "すべてのデータベース": [
     "src/client/pages/MyTasksPage.tsx:319"
@@ -820,7 +838,7 @@
     "src/client/database/timeline/Settings.tsx:75"
   ],
   "ねえ、どっちに行く？": [
-    "src/worker/routes/templates.ts:436"
+    "src/worker/routes/templates.ts:450"
   ],
   "はい": [
     "src/client/board/templates/templates.ts:224",
@@ -828,7 +846,7 @@
     "src/client/board/ui/ArrowLabelChips.tsx:8"
   ],
   "ふーん。じゃあ、一緒に帰ろうよ。": [
-    "src/worker/routes/templates.ts:432"
+    "src/worker/routes/templates.ts:446"
   ],
   "ほか {0}": [
     "src/client/database/Panels.tsx:75"
@@ -890,7 +908,7 @@
   ],
   "アイデアボード": [
     "src/client/components/GameProjectDialog.tsx:20",
-    "src/worker/routes/templates.ts:388"
+    "src/worker/routes/templates.ts:402"
   ],
   "アクセスがブロックされています": [
     "src/client/App.tsx:23"
@@ -906,7 +924,7 @@
   ],
   "アセット": [
     "src/client/components/GameProjectDialog.tsx:16",
-    "src/worker/routes/templates.ts:253"
+    "src/worker/routes/templates.ts:267"
   ],
   "アップロードできませんでした: {0}": [
     "src/client/database/PropertyEditor.tsx:655"
@@ -915,11 +933,11 @@
     "src/client/database/PropertyEditor.tsx:703"
   ],
   "アニメーション": [
-    "src/worker/routes/templates.ts:176"
+    "src/worker/routes/templates.ts:190"
   ],
   "アート": [
-    "src/worker/routes/templates.ts:140",
-    "src/worker/routes/templates.ts:347"
+    "src/worker/routes/templates.ts:154",
+    "src/worker/routes/templates.ts:361"
   ],
   "イエロー": [
     "src/client/database/meta.tsx:150"
@@ -935,13 +953,13 @@
     "src/client/import/ImportDialog.tsx:121"
   ],
   "エフェクト": [
-    "src/worker/routes/templates.ts:177"
+    "src/worker/routes/templates.ts:191"
   ],
   "エラー: {0}": [
     "src/client/database/formula.ts:806"
   ],
   "エンジン：": [
-    "src/worker/routes/templates.ts:424"
+    "src/worker/routes/templates.ts:438"
   ],
   "オフにするとこのページに直接並びます": [
     "src/client/import/ImportDialog.tsx:231"
@@ -1017,7 +1035,7 @@
   "キャラクター": [
     "src/client/components/GameProjectDialog.tsx:17",
     "src/client/editor/scenario/views.tsx:213",
-    "src/worker/routes/templates.ts:261"
+    "src/worker/routes/templates.ts:275"
   ],
   "キャラクターID": [
     "src/worker/lib/scenario-extract.ts:270"
@@ -1032,7 +1050,7 @@
     "src/shared/board.ts:66"
   ],
   "キャラクター・世界観": [
-    "src/worker/routes/templates.ts:418"
+    "src/worker/routes/templates.ts:432"
   ],
   "キャンセル": [
     "src/client/components/GameProjectDialog.tsx:76",
@@ -1042,7 +1060,7 @@
   "ギャラリー": [
     "src/client/database/meta.tsx:96",
     "src/worker/routes/databases.ts:526",
-    "src/worker/routes/templates.ts:313"
+    "src/worker/routes/templates.ts:327"
   ],
   "クエスト受注": [
     "src/client/board/templates/templates.ts:209"
@@ -1080,6 +1098,15 @@
     "src/client/lib/app.tsx:172",
     "src/worker/do/BoardRoom.ts:41"
   ],
+  "ゲスト {0}": [
+    "src/worker/demo.ts:50"
+  ],
+  "ゲストとして試す": [
+    "src/client/pages/LoginPage.tsx:69"
+  ],
+  "ゲストの作成が多すぎます。しばらくしてからお試しください。": [
+    "src/worker/demo.ts:48"
+  ],
   "ゲームの機能やシステムのまとまり": [
     "src/shared/board.ts:63"
   ],
@@ -1087,7 +1114,7 @@
     "src/shared/board.ts:68"
   ],
   "ゲームシステム": [
-    "src/worker/routes/templates.ts:415"
+    "src/worker/routes/templates.ts:429"
   ],
   "ゲームシステム相関図": [
     "src/client/board/templates/templates.ts:138"
@@ -1096,7 +1123,7 @@
     "src/client/components/GameProjectDialog.tsx:19"
   ],
   "ゲームデザインドキュメント（GDD）": [
-    "src/worker/routes/templates.ts:387"
+    "src/worker/routes/templates.ts:401"
   ],
   "ゲーム画面": [
     "src/client/board/templates/templates.ts:117"
@@ -1116,13 +1143,13 @@
   ],
   "コアループ": [
     "src/client/board/templates/templates.ts:59",
-    "src/worker/routes/templates.ts:413"
+    "src/worker/routes/templates.ts:427"
   ],
   "コアループが遊べる": [
-    "src/worker/routes/templates.ts:324"
+    "src/worker/routes/templates.ts:338"
   ],
   "コアループのプロトタイプ実装": [
-    "src/worker/routes/templates.ts:346"
+    "src/worker/routes/templates.ts:360"
   ],
   "コピー": [
     "src/client/components/ShareDialog.tsx:212"
@@ -1134,7 +1161,7 @@
     "src/client/pages/PageView.tsx:170"
   ],
   "コンセプト": [
-    "src/worker/routes/templates.ts:408"
+    "src/worker/routes/templates.ts:422"
   ],
   "コード": [
     "src/client/editor/BlockMenu.tsx:49"
@@ -1172,12 +1199,12 @@
     "src/client/pages/PageView.tsx:134"
   ],
   "サウンド": [
-    "src/worker/routes/templates.ts:142",
-    "src/worker/routes/templates.ts:348",
-    "src/worker/routes/templates.ts:421"
+    "src/worker/routes/templates.ts:156",
+    "src/worker/routes/templates.ts:362",
+    "src/worker/routes/templates.ts:435"
   ],
   "サブ": [
-    "src/worker/routes/templates.ts:194"
+    "src/worker/routes/templates.ts:208"
   ],
   "サーバーに再接続しています…": [
     "src/client/board/ui/ConnectionBanner.tsx:45"
@@ -1188,7 +1215,7 @@
   "シナリオ": [
     "src/client/components/GameProjectDialog.tsx:18",
     "src/client/editor/scenario/slash.tsx:31",
-    "src/worker/routes/templates.ts:141"
+    "src/worker/routes/templates.ts:155"
   ],
   "シンプルな一覧": [
     "src/client/database/meta.tsx:95"
@@ -1203,13 +1230,13 @@
     "src/client/editor/scenario/views.tsx:330"
   ],
   "シーンを「次のシーン」でつなぐと分岐フローに表示されます。シーンを開いて /セリフ で台本を書けます。": [
-    "src/worker/routes/templates.ts:397"
+    "src/worker/routes/templates.ts:411"
   ],
   "シーンを検索・新しいシーン名": [
     "src/client/editor/scenario/views.tsx:591"
   ],
   "シーン名": [
-    "src/worker/routes/templates.ts:269"
+    "src/worker/routes/templates.ts:283"
   ],
   "シーン管理と分岐フロー・台本": [
     "src/client/components/GameProjectDialog.tsx:18"
@@ -1226,14 +1253,14 @@
     "src/shared/board.ts:69"
   ],
   "ジャンル・プラットフォーム・ターゲット・開発期間をここに書きましょう。": [
-    "src/worker/routes/templates.ts:391"
+    "src/worker/routes/templates.ts:405"
   ],
   "スキル": [
     "src/client/board/templates/templates.ts:178"
   ],
   "スケジュール": [
-    "src/worker/routes/templates.ts:295",
-    "src/worker/routes/templates.ts:392"
+    "src/worker/routes/templates.ts:309",
+    "src/worker/routes/templates.ts:406"
   ],
   "スコア": [
     "src/client/board/templates/templates.ts:147"
@@ -1260,11 +1287,11 @@
   ],
   "スプリント": [
     "src/client/components/GameProjectDialog.tsx:14",
-    "src/worker/routes/templates.ts:220",
-    "src/worker/routes/templates.ts:235"
+    "src/worker/routes/templates.ts:234",
+    "src/worker/routes/templates.ts:249"
   ],
   "スプリント目標": [
-    "src/worker/routes/templates.ts:224"
+    "src/worker/routes/templates.ts:238"
   ],
   "セキュリティ：{0}": [
     "src/client/components/Dialogs.tsx:284"
@@ -1295,7 +1322,7 @@
     "src/worker/routes/import.ts:138"
   ],
   "タイトル BGM": [
-    "src/worker/routes/templates.ts:367"
+    "src/worker/routes/templates.ts:381"
   ],
   "タイトル → メニュー → ステージ選択 → ゲーム → リザルト／ポーズ": [
     "src/client/board/templates/templates.ts:109"
@@ -1307,12 +1334,12 @@
     "src/shared/board.ts:71"
   ],
   "タイトル画面でボタンを連打すると二重遷移する": [
-    "src/worker/routes/templates.ts:356"
+    "src/worker/routes/templates.ts:370"
   ],
   "タイムライン": [
     "src/client/database/meta.tsx:98",
     "src/worker/routes/databases.ts:528",
-    "src/worker/routes/templates.ts:286"
+    "src/worker/routes/templates.ts:300"
   ],
   "タイムラインに表示する日付プロパティがありません": [
     "src/client/database/TimelineView.tsx:86"
@@ -1325,12 +1352,15 @@
   "タイムラインへドラッグすると日付を設定できます": [
     "src/client/database/TimelineView.tsx:879"
   ],
+  "タイムライン表示で、バーをドラッグして日程を変える": [
+    "src/worker/demo.ts:115"
+  ],
   "タグ": [
     "src/worker/lib/database.ts:41"
   ],
   "タスク": [
     "src/client/components/GameProjectDialog.tsx:13",
-    "src/worker/routes/templates.ts:226"
+    "src/worker/routes/templates.ts:240"
   ],
   "タスクを読み込めませんでした": [
     "src/client/pages/MyTasksPage.tsx:239"
@@ -1339,13 +1369,13 @@
     "src/client/board/templates/templates.ts:123"
   ],
   "ターゲット・プラットフォーム": [
-    "src/worker/routes/templates.ts:410"
+    "src/worker/routes/templates.ts:424"
   ],
   "ターゲット選択": [
     "src/client/board/templates/templates.ts:183"
   ],
   "ターゲット：": [
-    "src/worker/routes/templates.ts:411"
+    "src/worker/routes/templates.ts:425"
   ],
   "ダウンロードした ZIP をそのままここにドロップ（解凍は不要です。Safari などで自動的に展開されたときは、そのフォルダをドロップ）": [
     "src/client/import/ImportDialog.tsx:129"
@@ -1379,7 +1409,7 @@
     "src/client/database/meta.tsx:135"
   ],
   "チェック中": [
-    "src/worker/routes/templates.ts:186"
+    "src/worker/routes/templates.ts:200"
   ],
   "チェック済みの割合": [
     "src/client/database/meta.tsx:136"
@@ -1443,6 +1473,9 @@
   ],
   "デフォルト": [
     "src/client/database/meta.tsx:146"
+  ],
+  "デモでは使えない機能です。自分の環境に立てると使えます。": [
+    "src/worker/demo.ts:32"
   ],
   "データ": [
     "src/shared/board.ts:70"
@@ -1511,7 +1544,7 @@
   "ドキュメント": [
     "src/client/components/Sidebar.tsx:93",
     "src/client/pages/HomePage.tsx:59",
-    "src/worker/routes/templates.ts:402"
+    "src/worker/routes/templates.ts:416"
   ],
   "ドキュメントのページだけ書き出せます": [
     "src/worker/routes/scenario.ts:192"
@@ -1583,7 +1616,7 @@
   ],
   "バグ": [
     "src/client/components/GameProjectDialog.tsx:15",
-    "src/worker/routes/templates.ts:244"
+    "src/worker/routes/templates.ts:258"
   ],
   "バトル、ショップ、ガチャ": [
     "src/shared/board.ts:63"
@@ -1595,7 +1628,7 @@
     "src/client/database/timeline/Settings.tsx:113"
   ],
   "バージョン管理：": [
-    "src/worker/routes/templates.ts:425"
+    "src/worker/routes/templates.ts:439"
   ],
   "パレットの図形はクリックで追加（ノード選択中なら右につないで追加）、ドラッグで好きな位置へ。": [
     "src/client/board/ui/NodePalette.tsx:310"
@@ -1611,8 +1644,8 @@
     "src/client/database/meta.tsx:153"
   ],
   "ヒロイン": [
-    "src/worker/routes/templates.ts:191",
-    "src/worker/routes/templates.ts:370"
+    "src/worker/routes/templates.ts:205",
+    "src/worker/routes/templates.ts:384"
   ],
   "ヒント": [
     "src/client/board/ui/NodePalette.tsx:307"
@@ -1634,7 +1667,7 @@
     "src/client/database/Toolbar.tsx:134"
   ],
   "ビルド": [
-    "src/worker/routes/templates.ts:249"
+    "src/worker/routes/templates.ts:263"
   ],
   "ピンク": [
     "src/client/database/meta.tsx:154"
@@ -1747,11 +1780,11 @@
     "src/client/pages/AdminSecurity.tsx:153"
   ],
   "プラットフォーム：": [
-    "src/worker/routes/templates.ts:412"
+    "src/worker/routes/templates.ts:426"
   ],
   "プランナー": [
-    "src/worker/routes/templates.ts:138",
-    "src/worker/routes/templates.ts:345"
+    "src/worker/routes/templates.ts:152",
+    "src/worker/routes/templates.ts:359"
   ],
   "プレイ": [
     "src/client/board/templates/templates.ts:126"
@@ -1760,7 +1793,7 @@
     "src/client/board/templates/templates.ts:144"
   ],
   "プレイヤーが繰り返す行動と報酬の流れ。": [
-    "src/worker/routes/templates.ts:414"
+    "src/worker/routes/templates.ts:428"
   ],
   "プレイヤーの入力・操作": [
     "src/shared/board.ts:69"
@@ -1778,8 +1811,8 @@
     "src/client/database/FormulaEditor.tsx:64"
   ],
   "プログラム": [
-    "src/worker/routes/templates.ts:139",
-    "src/worker/routes/templates.ts:346"
+    "src/worker/routes/templates.ts:153",
+    "src/worker/routes/templates.ts:360"
   ],
   "プログラム::ボット": [
     "src/client/pages/AdminSecurity.tsx:272"
@@ -1791,18 +1824,18 @@
     "src/client/components/GameProjectDialog.tsx:52"
   ],
   "プロット": [
-    "src/worker/routes/templates.ts:197",
-    "src/worker/routes/templates.ts:380",
-    "src/worker/routes/templates.ts:381"
+    "src/worker/routes/templates.ts:211",
+    "src/worker/routes/templates.ts:394",
+    "src/worker/routes/templates.ts:395"
   ],
   "プロト〜リリースをタイムラインで": [
     "src/client/components/GameProjectDialog.tsx:12"
   ],
   "プロトタイプ": [
-    "src/worker/routes/templates.ts:324"
+    "src/worker/routes/templates.ts:338"
   ],
   "プロトタイプ社内テスト": [
-    "src/worker/routes/templates.ts:350"
+    "src/worker/routes/templates.ts:364"
   ],
   "プロパティ": [
     "src/client/database/FormulaEditor.tsx:81",
@@ -1837,13 +1870,13 @@
     "src/client/database/PropertyMenu.tsx:93"
   ],
   "プロフィール": [
-    "src/worker/routes/templates.ts:266"
+    "src/worker/routes/templates.ts:280"
   ],
   "プロローグ": [
-    "src/worker/routes/templates.ts:379"
+    "src/worker/routes/templates.ts:393"
   ],
   "プロローグのシナリオ": [
-    "src/worker/routes/templates.ts:349"
+    "src/worker/routes/templates.ts:363"
   ],
   "ページ": [
     "src/client/editor/BlockMenu.tsx:154",
@@ -1913,7 +1946,7 @@
     "src/client/pages/PageView.tsx:96"
   ],
   "ボイス": [
-    "src/worker/routes/templates.ts:181"
+    "src/worker/routes/templates.ts:195"
   ],
   "ボット": [
     "src/shared/ua.ts:19"
@@ -1960,28 +1993,28 @@
   ],
   "マイルストーン": [
     "src/client/components/GameProjectDialog.tsx:12",
-    "src/worker/routes/templates.ts:214",
-    "src/worker/routes/templates.ts:234"
+    "src/worker/routes/templates.ts:228",
+    "src/worker/routes/templates.ts:248"
   ],
   "マイルストーンとタスクはタイムライン（ガント）で管理できます。担当をつけると「マイタスク」と毎朝の期限通知に出ます。": [
-    "src/worker/routes/templates.ts:393"
+    "src/worker/routes/templates.ts:407"
   ],
   "マイルストーン・タスク（ガント）・スプリント・バグ・アセット・キャラクター・シナリオ（分岐フロー）・GDD をまとめて用意": [
     "src/client/pages/HomePage.tsx:46"
   ],
   "マスターアップ": [
-    "src/worker/routes/templates.ts:327"
+    "src/worker/routes/templates.ts:341"
   ],
   "マネタイズ": [
-    "src/worker/routes/templates.ts:422"
+    "src/worker/routes/templates.ts:436"
   ],
   "マルチセレクト": [
     "src/client/database/meta.tsx:46"
   ],
   "ミナ": [
-    "src/worker/routes/templates.ts:370",
-    "src/worker/routes/templates.ts:430",
-    "src/worker/routes/templates.ts:432"
+    "src/worker/routes/templates.ts:384",
+    "src/worker/routes/templates.ts:444",
+    "src/worker/routes/templates.ts:446"
   ],
   "メインメニュー": [
     "src/client/board/templates/templates.ts:114"
@@ -2014,12 +2047,12 @@
     "src/client/pages/AdminSecurity.tsx:218"
   ],
   "ユウ": [
-    "src/worker/routes/templates.ts:369",
-    "src/worker/routes/templates.ts:429",
-    "src/worker/routes/templates.ts:431"
+    "src/worker/routes/templates.ts:383",
+    "src/worker/routes/templates.ts:443",
+    "src/worker/routes/templates.ts:445"
   ],
   "ユウくん、まだ残ってたの？": [
-    "src/worker/routes/templates.ts:430"
+    "src/worker/routes/templates.ts:444"
   ],
   "ユーザー": [
     "src/client/pages/AdminPage.tsx:140",
@@ -2048,7 +2081,7 @@
     "src/client/components/Sidebar.tsx:120"
   ],
   "ライバル": [
-    "src/worker/routes/templates.ts:192"
+    "src/worker/routes/templates.ts:206"
   ],
   "ラベルを「{0}」にする": [
     "src/client/board/ui/ArrowLabelChips.tsx:22"
@@ -2078,7 +2111,7 @@
     "src/client/board/templates/templates.ts:132"
   ],
   "リリース": [
-    "src/worker/routes/templates.ts:328"
+    "src/worker/routes/templates.ts:342"
   ],
   "リレーション": [
     "src/client/database/FlowView.tsx:566",
@@ -2123,7 +2156,7 @@
     "src/client/database/PropertyEditor.tsx:823"
   ],
   "ルート": [
-    "src/worker/routes/templates.ts:272"
+    "src/worker/routes/templates.ts:286"
   ],
   "レイアウト": [
     "src/client/database/Toolbar.tsx:313"
@@ -2132,10 +2165,10 @@
     "src/client/database/meta.tsx:155"
   ],
   "レビュー": [
-    "src/worker/routes/templates.ts:134"
+    "src/worker/routes/templates.ts:148"
   ],
   "レベルデザイン": [
-    "src/worker/routes/templates.ts:417"
+    "src/worker/routes/templates.ts:431"
   ],
   "ログアウト": [
     "src/client/components/Sidebar.tsx:127",
@@ -2151,7 +2184,7 @@
   "ログイン": [
     "src/client/pages/AdminSecurity.tsx:24",
     "src/client/pages/AdminSecurity.tsx:148",
-    "src/client/pages/LoginPage.tsx:44"
+    "src/client/pages/LoginPage.tsx:45"
   ],
   "ログイン {0}": [
     "src/client/pages/AdminSecurity.tsx:390"
@@ -2159,8 +2192,11 @@
   "ログインが切れているため画像をアップロードできません。別のタブでログインし直すと、自動でやり直します。": [
     "src/client/board/sync.ts:241"
   ],
+  "ログインせずに試せます。データはだれでも見られて、1時間ごとに消えます。": [
+    "src/client/pages/LoginPage.tsx:71"
+  ],
   "ログインに失敗しました。": [
-    "src/client/pages/LoginPage.tsx:48"
+    "src/client/pages/LoginPage.tsx:49"
   ],
   "ログインの有効期限が切れました。別のタブでログインし直してから再接続すると、この画面の変更を保存できます。": [
     "src/client/board/ui/ConnectionBanner.tsx:21"
@@ -2206,12 +2242,12 @@
     "src/client/board/templates/templates.ts:128"
   ],
   "一覧": [
-    "src/worker/routes/templates.ts:287",
-    "src/worker/routes/templates.ts:290",
-    "src/worker/routes/templates.ts:306"
+    "src/worker/routes/templates.ts:301",
+    "src/worker/routes/templates.ts:304",
+    "src/worker/routes/templates.ts:320"
   ],
   "一言で言うと、どんなゲームか。": [
-    "src/worker/routes/templates.ts:409"
+    "src/worker/routes/templates.ts:423"
   ],
   "上": [
     "src/client/board/ui/QuickConnect.tsx:10"
@@ -2273,9 +2309,9 @@
     "src/client/database/Panels.tsx:338"
   ],
   "中": [
-    "src/worker/routes/templates.ts:148",
-    "src/worker/routes/templates.ts:347",
-    "src/worker/routes/templates.ts:349"
+    "src/worker/routes/templates.ts:162",
+    "src/worker/routes/templates.ts:361",
+    "src/worker/routes/templates.ts:363"
   ],
   "中::サイズ": [
     "src/client/database/Panels.tsx:561"
@@ -2290,19 +2326,19 @@
     "src/client/database/meta.tsx:128"
   ],
   "主人公": [
-    "src/worker/routes/templates.ts:190",
-    "src/worker/routes/templates.ts:369"
+    "src/worker/routes/templates.ts:204",
+    "src/worker/routes/templates.ts:383"
   ],
   "主人公 立ち絵（通常）": [
-    "src/worker/routes/templates.ts:362"
+    "src/worker/routes/templates.ts:376"
   ],
   "主人公・ヒロインのキャラクターデザイン": [
-    "src/worker/routes/templates.ts:347"
+    "src/worker/routes/templates.ts:361"
   ],
   "予定": [
-    "src/worker/routes/templates.ts:152",
-    "src/worker/routes/templates.ts:157",
-    "src/worker/routes/templates.ts:325"
+    "src/worker/routes/templates.ts:166",
+    "src/worker/routes/templates.ts:171",
+    "src/worker/routes/templates.ts:339"
   ],
   "予期しない「{0}」（{1}文字目）": [
     "src/client/database/formula.ts:215",
@@ -2359,7 +2395,7 @@
     "src/client/database/filters.ts:91"
   ],
   "仮 BGM・SE の用意": [
-    "src/worker/routes/templates.ts:348"
+    "src/worker/routes/templates.ts:362"
   ],
   "件": [
     "src/client/pages/MyTasksPage.tsx:398"
@@ -2368,14 +2404,14 @@
     "src/client/database/TableView.tsx:386"
   ],
   "企画を固めて触れるものを作る": [
-    "src/worker/routes/templates.ts:330"
+    "src/worker/routes/templates.ts:344"
   ],
   "企画書・GDD の作成": [
-    "src/worker/routes/templates.ts:345"
+    "src/worker/routes/templates.ts:359"
   ],
   "低": [
-    "src/worker/routes/templates.ts:149",
-    "src/worker/routes/templates.ts:348"
+    "src/worker/routes/templates.ts:163",
+    "src/worker/routes/templates.ts:362"
   ],
   "何も描かれていない状態です": [
     "src/client/board/ui/BoardHistory.tsx:96"
@@ -2449,7 +2485,7 @@
     "src/client/database/formula.ts:487"
   ],
   "優先度": [
-    "src/worker/routes/templates.ts:231"
+    "src/worker/routes/templates.ts:245"
   ],
   "元に戻す：": [
     "src/client/board/ui/NodePalette.tsx:320"
@@ -2486,7 +2522,7 @@
     "src/client/pages/PageView.tsx:192"
   ],
   "全機能が仮素材で動く": [
-    "src/worker/routes/templates.ts:325"
+    "src/worker/routes/templates.ts:339"
   ],
   "全画面で開く": [
     "src/client/components/RowPeek.tsx:103",
@@ -2510,9 +2546,9 @@
     "src/client/components/ShareDialog.tsx:217"
   ],
   "共通": [
-    "src/worker/routes/templates.ts:209",
-    "src/worker/routes/templates.ts:379",
-    "src/worker/routes/templates.ts:380"
+    "src/worker/routes/templates.ts:223",
+    "src/worker/routes/templates.ts:393",
+    "src/worker/routes/templates.ts:394"
   ],
   "内容": [
     "src/client/pages/AdminSecurity.tsx:238"
@@ -2524,7 +2560,7 @@
     "src/client/board/ui/ConnectionBanner.tsx:23"
   ],
   "再現手順": [
-    "src/worker/routes/templates.ts:250"
+    "src/worker/routes/templates.ts:264"
   ],
   "再読み込み": [
     "src/client/pages/AdminSecurity.tsx:228",
@@ -2554,7 +2590,7 @@
     "src/shared/board.ts:65"
   ],
   "分岐フロー": [
-    "src/worker/routes/templates.ts:317"
+    "src/worker/routes/templates.ts:331"
   ],
   "分岐フロー（{0}件）。矢印キーで移動、+/- で拡大縮小、F で全体を表示": [
     "src/client/database/FlowView.tsx:514"
@@ -2610,14 +2646,17 @@
     "src/client/pages/AdminSecurity.tsx:269"
   ],
   "初稿": [
-    "src/worker/routes/templates.ts:198",
-    "src/worker/routes/templates.ts:379"
+    "src/worker/routes/templates.ts:212",
+    "src/worker/routes/templates.ts:393"
+  ],
+  "別のブラウザでも開いて、同時編集とほかの人のカーソルを見る": [
+    "src/worker/demo.ts:117"
   ],
   "制作中": [
-    "src/worker/routes/templates.ts:185"
+    "src/worker/routes/templates.ts:199"
   ],
   "制作状況": [
-    "src/worker/routes/templates.ts:310"
+    "src/worker/routes/templates.ts:324"
   ],
   "制作状況と Google ドライブのリンク": [
     "src/client/components/GameProjectDialog.tsx:16"
@@ -2631,7 +2670,7 @@
     "src/client/database/PropertyEditor.tsx:425"
   ],
   "削除が終わりませんでした。もう一度お試しください。": [
-    "src/client/lib/api.ts:126"
+    "src/client/lib/api.ts:128"
   ],
   "削除しました": [
     "src/client/pages/AdminPage.tsx:190"
@@ -2649,7 +2688,7 @@
   ],
   "前提タスク": [
     "src/client/database/timeline/Settings.tsx:106",
-    "src/worker/routes/templates.ts:240"
+    "src/worker/routes/templates.ts:254"
   ],
   "前提タスクが終わる前に始まっています": [
     "src/client/database/TimelineView.tsx:1071"
@@ -2738,7 +2777,7 @@
     "src/client/board/templates/templates.ts:180"
   ],
   "商店街を通る": [
-    "src/worker/routes/templates.ts:438"
+    "src/worker/routes/templates.ts:452"
   ],
   "四半期": [
     "src/client/database/timeline/layout.ts:14"
@@ -2826,20 +2865,20 @@
     "src/client/pages/PageView.tsx:270"
   ],
   "完成": [
-    "src/worker/routes/templates.ts:187"
-  ],
-  "実施中": [
-    "src/worker/routes/templates.ts:158",
-    "src/worker/routes/templates.ts:330"
-  ],
-  "実装済": [
     "src/worker/routes/templates.ts:201"
   ],
+  "実施中": [
+    "src/worker/routes/templates.ts:172",
+    "src/worker/routes/templates.ts:344"
+  ],
+  "実装済": [
+    "src/worker/routes/templates.ts:215"
+  ],
   "審査提出": [
-    "src/worker/routes/templates.ts:327"
+    "src/worker/routes/templates.ts:341"
   ],
   "対応中": [
-    "src/worker/routes/templates.ts:163"
+    "src/worker/routes/templates.ts:177"
   ],
   "対象": [
     "src/client/pages/AdminSecurity.tsx:472"
@@ -2885,11 +2924,14 @@
     "src/client/database/TimelineView.tsx:846",
     "src/client/database/TimelineView.tsx:847"
   ],
+  "左上のアカウントメニューの「言語」で、画面の言語を切り替える": [
+    "src/worker/demo.ts:116"
+  ],
   "左側に表示するプロパティ": [
     "src/client/database/timeline/Settings.tsx:116"
   ],
   "帰り道。分かれ道で二人は立ち止まる。": [
-    "src/worker/routes/templates.ts:435"
+    "src/worker/routes/templates.ts:449"
   ],
   "常に表示": [
     "src/client/database/Panels.tsx:422"
@@ -2920,7 +2962,7 @@
     "src/client/import/ImportDialog.tsx:125"
   ],
   "役割": [
-    "src/worker/routes/templates.ts:263"
+    "src/worker/routes/templates.ts:277"
   ],
   "待機": [
     "src/client/board/templates/templates.ts:82"
@@ -2969,15 +3011,15 @@
     "src/client/database/flow/FlowSettings.tsx:102"
   ],
   "技術仕様": [
-    "src/worker/routes/templates.ts:423"
+    "src/worker/routes/templates.ts:437"
   ],
   "折りたたむ": [
     "src/client/database/TimelineView.tsx:693"
   ],
   "担当": [
-    "src/worker/routes/templates.ts:229",
-    "src/worker/routes/templates.ts:248",
-    "src/worker/routes/templates.ts:257"
+    "src/worker/routes/templates.ts:243",
+    "src/worker/routes/templates.ts:262",
+    "src/worker/routes/templates.ts:271"
   ],
   "担当なし": [
     "src/client/database/BoardView.tsx:108",
@@ -2993,7 +3035,7 @@
     "src/client/pages/PageView.tsx:153"
   ],
   "推敲": [
-    "src/worker/routes/templates.ts:199"
+    "src/worker/routes/templates.ts:213"
   ],
   "撃破": [
     "src/client/board/templates/templates.ts:158"
@@ -3002,7 +3044,7 @@
     "src/client/board/templates/templates.ts:152"
   ],
   "操作方法": [
-    "src/worker/routes/templates.ts:416"
+    "src/worker/routes/templates.ts:430"
   ],
   "攻撃": [
     "src/client/board/templates/templates.ts:87",
@@ -3010,7 +3052,7 @@
     "src/client/board/templates/templates.ts:154"
   ],
   "放課後の教室。窓から夕日が差し込んでいる。": [
-    "src/worker/routes/templates.ts:428"
+    "src/worker/routes/templates.ts:442"
   ],
   "数値": [
     "src/client/database/PropertyEditor.tsx:205",
@@ -3047,7 +3089,7 @@
   ],
   "敵": [
     "src/client/board/templates/templates.ts:145",
-    "src/worker/routes/templates.ts:193"
+    "src/worker/routes/templates.ts:207"
   ],
   "敵AI": [
     "src/client/board/templates/templates.ts:175"
@@ -3071,13 +3113,13 @@
   ],
   "文字数": [
     "src/client/database/meta.tsx:62",
-    "src/worker/routes/templates.ts:275"
+    "src/worker/routes/templates.ts:289"
   ],
   "文字数またはリストの要素数": [
     "src/client/database/formula.ts:481"
   ],
   "新しいゲームプロジェクト": [
-    "src/worker/routes/templates.ts:111"
+    "src/worker/routes/templates.ts:130"
   ],
   "新しいシーン「{0}」を作成": [
     "src/client/editor/scenario/views.tsx:631"
@@ -3162,6 +3204,9 @@
   "明日が期限：{0}": [
     "src/worker/routes/tasks.ts:277"
   ],
+  "星降る街のパズル": [
+    "src/worker/demo.ts:105"
+  ],
   "昨日": [
     "src/client/database/compute.ts:71",
     "src/client/database/timeline/days.ts:67"
@@ -3229,14 +3274,14 @@
   "期間": [
     "src/client/database/TimelineView.tsx:92",
     "src/client/pages/AdminSecurity.tsx:99",
-    "src/worker/routes/templates.ts:216"
+    "src/worker/routes/templates.ts:230"
   ],
   "期間・マイルストーンをガントチャートで": [
     "src/client/database/meta.tsx:98"
   ],
   "期限": [
     "src/client/pages/MyTasksPage.tsx:540",
-    "src/worker/routes/templates.ts:258"
+    "src/worker/routes/templates.ts:272"
   ],
   "期限::ブロック": [
     "src/client/pages/AdminSecurity.tsx:474"
@@ -3275,17 +3320,17 @@
     "src/client/pages/MyTasksPage.tsx:350"
   ],
   "未対応": [
-    "src/worker/routes/templates.ts:162",
-    "src/worker/routes/templates.ts:357"
+    "src/worker/routes/templates.ts:176",
+    "src/worker/routes/templates.ts:371"
   ],
   "未登録": [
     "src/client/pages/AdminSecurity.tsx:26"
   ],
   "未登録のアカウント（{0}）がログインしようとしました。IP: {1}": [
-    "src/worker/auth.ts:148"
+    "src/worker/auth.ts:151"
   ],
   "未登録のアカウント（{0}）がログインしようとしました。IP: {1}（{2}）": [
-    "src/worker/auth.ts:147"
+    "src/worker/auth.ts:150"
   ],
   "未登録のログイン": [
     "src/client/pages/AdminSecurity.tsx:150"
@@ -3357,11 +3402,11 @@
     "src/client/pages/MyTasksPage.tsx:535"
   ],
   "森の小道を行く": [
-    "src/worker/routes/templates.ts:437"
+    "src/worker/routes/templates.ts:451"
   ],
   "森へ向かう": [
     "src/client/board/templates/templates.ts:210",
-    "src/worker/routes/templates.ts:381"
+    "src/worker/routes/templates.ts:395"
   ],
   "検索": [
     "src/client/components/Sidebar.tsx:143",
@@ -3405,7 +3450,7 @@
   ],
   "次のシーン": [
     "src/client/database/flow/FlowSettings.tsx:11",
-    "src/worker/routes/templates.ts:279"
+    "src/worker/routes/templates.ts:293"
   ],
   "次のページがまとめて作られます（サンプル入り・あとから自由に編集できます）": [
     "src/client/components/GameProjectDialog.tsx:61"
@@ -3467,8 +3512,8 @@
     "src/shared/board.ts:66"
   ],
   "状態::プロパティ": [
-    "src/worker/routes/templates.ts:217",
-    "src/worker/routes/templates.ts:223"
+    "src/worker/routes/templates.ts:231",
+    "src/worker/routes/templates.ts:237"
   ],
   "状況・動作・演出の説明": [
     "src/client/editor/scenario/slash.tsx:51"
@@ -3526,10 +3571,10 @@
     "src/shared/board.ts:72"
   ],
   "発見日": [
-    "src/worker/routes/templates.ts:251"
+    "src/worker/routes/templates.ts:265"
   ],
   "登場キャラ": [
-    "src/worker/routes/templates.ts:273"
+    "src/worker/routes/templates.ts:287"
   ],
   "登録": [
     "src/client/pages/AdminPage.tsx:124"
@@ -3575,10 +3620,10 @@
     "src/client/database/FlowView.tsx:641"
   ],
   "確定": [
-    "src/worker/routes/templates.ts:200"
+    "src/worker/routes/templates.ts:214"
   ],
   "確認待ち": [
-    "src/worker/routes/templates.ts:164"
+    "src/worker/routes/templates.ts:178"
   ],
   "移動": [
     "src/client/board/templates/templates.ts:83"
@@ -3588,7 +3633,7 @@
     "src/client/pages/PageView.tsx:204"
   ],
   "種別": [
-    "src/worker/routes/templates.ts:255"
+    "src/worker/routes/templates.ts:269"
   ],
   "種類": [
     "src/client/database/PropertyMenu.tsx:103",
@@ -3628,14 +3673,17 @@
   "空の数": [
     "src/client/database/meta.tsx:122"
   ],
+  "空の行で「/」を押して、見出し・ToDo・表などのブロックを入れる": [
+    "src/worker/demo.ts:112"
+  ],
   "立ち絵": [
-    "src/worker/routes/templates.ts:265"
+    "src/worker/routes/templates.ts:279"
   ],
   "立ち絵ギャラリー": [
     "src/client/components/GameProjectDialog.tsx:17"
   ],
   "章": [
-    "src/worker/routes/templates.ts:271"
+    "src/worker/routes/templates.ts:285"
   ],
   "端末": [
     "src/client/pages/AdminSecurity.tsx:69",
@@ -3661,23 +3709,23 @@
     "src/client/pages/AdminSecurity.tsx:410"
   ],
   "笑顔": [
-    "src/worker/routes/templates.ts:432"
+    "src/worker/routes/templates.ts:446"
   ],
   "第1章": [
-    "src/worker/routes/templates.ts:204",
-    "src/worker/routes/templates.ts:379",
-    "src/worker/routes/templates.ts:380"
+    "src/worker/routes/templates.ts:218",
+    "src/worker/routes/templates.ts:393",
+    "src/worker/routes/templates.ts:394"
   ],
   "第1話「放課後の約束」": [
-    "src/worker/routes/templates.ts:380"
+    "src/worker/routes/templates.ts:394"
   ],
   "第2章": [
-    "src/worker/routes/templates.ts:205",
-    "src/worker/routes/templates.ts:381",
-    "src/worker/routes/templates.ts:382"
+    "src/worker/routes/templates.ts:219",
+    "src/worker/routes/templates.ts:395",
+    "src/worker/routes/templates.ts:396"
   ],
   "第3章": [
-    "src/worker/routes/templates.ts:206"
+    "src/worker/routes/templates.ts:220"
   ],
   "箇条書きリスト": [
     "src/client/editor/BlockMenu.tsx:45"
@@ -3692,7 +3740,7 @@
     "src/client/pages/AdminPage.tsx:213"
   ],
   "管理者に招待されたアカウントでログインしてください。": [
-    "src/client/pages/LoginPage.tsx:45"
+    "src/client/pages/LoginPage.tsx:46"
   ],
   "管理者のみアクセスできます": [
     "src/client/pages/AdminPage.tsx:33"
@@ -3707,7 +3755,7 @@
     "src/client/database/meta.tsx:131"
   ],
   "素材がそろい、通しで遊べる": [
-    "src/worker/routes/templates.ts:326"
+    "src/worker/routes/templates.ts:340"
   ],
   "終了": [
     "src/client/board/templates/templates.ts:99",
@@ -3715,7 +3763,7 @@
     "src/client/board/templates/templates.ts:131"
   ],
   "終了::ステータス": [
-    "src/worker/routes/templates.ts:159"
+    "src/worker/routes/templates.ts:173"
   ],
   "終了日": [
     "src/client/database/PropertyEditor.tsx:540"
@@ -3756,7 +3804,7 @@
     "src/client/database/FlowView.tsx:661"
   ],
   "職種": [
-    "src/worker/routes/templates.ts:230"
+    "src/worker/routes/templates.ts:244"
   ],
   "職種別のガントチャート・ボード・自分のタスク": [
     "src/client/components/GameProjectDialog.tsx:13"
@@ -3772,7 +3820,11 @@
     "src/client/pages/AdminSecurity.tsx:522"
   ],
   "自分のタスク": [
-    "src/worker/routes/templates.ts:300"
+    "src/worker/routes/templates.ts:314"
+  ],
+  "自分の環境に立てる": [
+    "src/client/components/Layout.tsx:21",
+    "src/worker/demo.ts:118"
   ],
   "自分自身の管理者権限は外せません": [
     "src/worker/routes/admin.ts:63"
@@ -3815,7 +3867,7 @@
     "src/client/board/templates/templates.ts:173"
   ],
   "街へ向かう": [
-    "src/worker/routes/templates.ts:382"
+    "src/worker/routes/templates.ts:396"
   ],
   "表情・演出": [
     "src/worker/lib/scenario-extract.ts:265"
@@ -3845,7 +3897,7 @@
     "src/client/database/timeline/Settings.tsx:69"
   ],
   "表示名（任意）": [
-    "src/client/pages/LoginPage.tsx:70"
+    "src/client/pages/LoginPage.tsx:93"
   ],
   "被ダメージ": [
     "src/client/board/templates/templates.ts:88"
@@ -3912,7 +3964,7 @@
     "src/client/editor/BlockMenu.tsx:196"
   ],
   "見積（時間）": [
-    "src/worker/routes/templates.ts:233"
+    "src/worker/routes/templates.ts:247"
   ],
   "解除": [
     "src/client/pages/AdminSecurity.tsx:507"
@@ -3939,7 +3991,10 @@
     "src/client/board/templates/templates.ts:124"
   ],
   "許可済みのメールアドレス": [
-    "src/client/pages/LoginPage.tsx:69"
+    "src/client/pages/LoginPage.tsx:92"
+  ],
+  "試してみること": [
+    "src/worker/demo.ts:111"
   ],
   "話者": [
     "src/client/editor/scenario/views.tsx:118",
@@ -3992,7 +4047,7 @@
     "src/client/database/FormulaEditor.tsx:127"
   ],
   "資料・共有フォルダ": [
-    "src/worker/routes/templates.ts:399"
+    "src/worker/routes/templates.ts:413"
   ],
   "起動": [
     "src/client/board/templates/templates.ts:112"
@@ -4004,7 +4059,7 @@
     "src/client/pages/AdminSecurity.tsx:319"
   ],
   "転校生。何かを隠している。": [
-    "src/worker/routes/templates.ts:370"
+    "src/worker/routes/templates.ts:384"
   ],
   "追加": [
     "src/client/components/ShareDialog.tsx:170",
@@ -4028,7 +4083,7 @@
     "src/client/database/timeline/layout.ts:12"
   ],
   "進捗": [
-    "src/worker/routes/templates.ts:319"
+    "src/worker/routes/templates.ts:333"
   ],
   "進行中": [
     "src/client/database/meta.tsx:141",
@@ -4039,10 +4094,10 @@
     "src/client/board/templates/templates.ts:162"
   ],
   "達成": [
-    "src/worker/routes/templates.ts:154"
+    "src/worker/routes/templates.ts:168"
   ],
   "達成条件": [
-    "src/worker/routes/templates.ts:218"
+    "src/worker/routes/templates.ts:232"
   ],
   "適用": [
     "src/client/pages/PageHeader.tsx:62"
@@ -4072,7 +4127,7 @@
     "src/client/database/formula.ts:486"
   ],
   "重要度": [
-    "src/worker/routes/templates.ts:247"
+    "src/worker/routes/templates.ts:261"
   ],
   "重要度・再現手順つきの管理ボード": [
     "src/client/components/GameProjectDialog.tsx:15"
@@ -4105,7 +4160,7 @@
     "src/client/database/TimelineView.tsx:640"
   ],
   "開発用ログイン（localhost のみ）": [
-    "src/client/pages/LoginPage.tsx:68"
+    "src/client/pages/LoginPage.tsx:91"
   ],
   "関連先": [
     "src/client/database/PropertyMenu.tsx:246"
@@ -4153,15 +4208,15 @@
     "src/client/components/ui.tsx:239"
   ],
   "驚き": [
-    "src/worker/routes/templates.ts:430"
+    "src/worker/routes/templates.ts:444"
   ],
   "高": [
-    "src/worker/routes/templates.ts:147",
-    "src/worker/routes/templates.ts:345",
-    "src/worker/routes/templates.ts:346"
+    "src/worker/routes/templates.ts:161",
+    "src/worker/routes/templates.ts:359",
+    "src/worker/routes/templates.ts:360"
   ],
   "高校2年生。好奇心が強い。": [
-    "src/worker/routes/templates.ts:369"
+    "src/worker/routes/templates.ts:383"
   ],
   "魔物を討伐": [
     "src/client/board/templates/templates.ts:211"

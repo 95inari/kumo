@@ -20,6 +20,8 @@ export interface Env {
   DEFAULT_LOCALE?: string;
   /** タイムゾーンがまだ分からないユーザーの「今日」の区切り・通知の時刻（例: Asia/Tokyo。空なら UTC） */
   DEFAULT_TIMEZONE?: string;
+  /** "true" でデモモード（ゲストで入れて、毎時見本に戻る。src/worker/demo.ts） */
+  DEMO_MODE?: string;
 }
 
 export interface SessionInfo {

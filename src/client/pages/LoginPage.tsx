@@ -22,6 +22,7 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [devError, setDevError] = useState<string | null>(null);
+  const [guestBusy, setGuestBusy] = useState(false);
 
   const devLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,14 +43,36 @@ export function LoginPage() {
           <div className="text-xl font-semibold">Kumo</div>
         </div>
         <h1 className="text-lg font-semibold mb-1">{t("ログイン")}</h1>
-        <p className="text-sm text-soft mb-6">{t("管理者に招待されたアカウントでログインしてください。")}</p>
+        {!(cfg.data?.demo && !cfg.data.google) && <p className="text-sm text-soft mb-6">{t("管理者に招待されたアカウントでログインしてください。")}</p>}
         {error && (
           <div className="mb-4 rounded-md border border-red-300 bg-red-50 dark:bg-red-950/40 dark:border-red-900 px-3 py-2 text-sm text-red-700 dark:text-red-300">
             {ERRORS[error] ?? t("ログインに失敗しました。")}
             {params.get("email") && <div className="mt-1 text-xs opacity-80">{params.get("email")}</div>}
           </div>
         )}
-        {cfg.data?.google !== false ? (
+        {cfg.data?.demo && (
+          <div className="mb-6 space-y-2">
+            <button
+              className="btn btn-primary w-full justify-center py-2 text-[15px]"
+              disabled={guestBusy}
+              onClick={async () => {
+                setGuestBusy(true);
+                try {
+                  await Api.demoLogin();
+                  location.href = returnTo;
+                } catch (err) {
+                  setGuestBusy(false);
+                  setDevError((err as Error).message);
+                }
+              }}
+            >
+              {t("ゲストとして試す")}
+            </button>
+            <p className="text-xs text-soft">{t("ログインせずに試せます。データはだれでも見られて、1時間ごとに消えます。")}</p>
+            {devError && <div className="text-xs text-red-600">{devError}</div>}
+          </div>
+        )}
+        {cfg.data?.demo && !cfg.data.google ? null : cfg.data?.google !== false ? (
           <a href={`/auth/google?return_to=${encodeURIComponent(returnTo)}`} className="btn w-full justify-center py-2 text-[15px]">
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden>
               <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />

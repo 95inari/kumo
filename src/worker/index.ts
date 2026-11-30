@@ -19,6 +19,7 @@ import { importRoutes } from "./routes/import";
 import { runScheduled } from "./cron";
 import { blockGuard, pruneSecurity } from "./security";
 import { requestLocale, translator } from "./i18n";
+import { demoGuard, demoRoutes } from "./demo";
 
 export { DocRoom } from "./do/DocRoom";
 // ボードの部屋は Excalidraw 版で BoardRoomV2 に改名（以前の tldraw 版のインスタンスを確実に入れ替えるため。データは移行で引き継ぐ）
@@ -43,12 +44,15 @@ app.use("*", async (c, next) => {
 // ブロックされた IP・端末・国からのアクセスはここで止める（API・ログイン・WebSocket・ファイルすべて）
 app.use("*", blockGuard);
 
+app.route("/auth/demo", demoRoutes);
 app.route("/auth", authRoutes);
 app.route("/files", fileServeRoutes);
 app.route("/api/public", publicRoutes);
 
 const api = new Hono<AppEnv>();
 api.use("*", requireAuth);
+// デモモードでは、アップロード・取り込み・Web 公開・権限の変更を止める（ふつうの Kumo では何もしない）
+for (const path of ["/files", "/files/*", "/import/*", "/pages/:id/share", "/pages/:id/permissions"]) api.use(path, demoGuard);
 api.use("/admin/*", requireAdmin);
 api.route("/admin", adminRoutes);
 api.route("/files", fileUploadRoutes);

@@ -73,7 +73,9 @@ export interface PermissionsInfo {
 }
 
 export const Api = {
-  authConfig: () => api<{ google: boolean; devLogin: boolean }>("/auth/config"),
+  authConfig: () => api<{ google: boolean; devLogin: boolean; demo: { repoUrl: string } | null }>("/auth/config"),
+  /** デモモードで、ゲストとして入る */
+  demoLogin: () => api<{ ok: true }>("/auth/demo/login", { method: "POST" }),
   devLogin: (email: string, name?: string) => api<{ ok: true; user: User }>("/auth/dev-login", { method: "POST", json: { email, name } }),
   logout: () => api("/auth/logout", { method: "POST" }),
   me: () => api<User>("/api/me"),

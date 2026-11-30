@@ -4,6 +4,7 @@ import type { AppEnv, Env, SessionInfo } from "./env";
 import type { Role, User } from "../shared/types";
 import { colorFor, isLocalHost, newId, normEmail, now, randomToken, sha256, base64url } from "./lib/util";
 import { clientInfo, ensureDeviceId, logAccess, notifyAdmins, touchSession, type ClientInfo } from "./security";
+import { DEMO_REPO_URL, isDemo, isGuestEmail } from "./lib/demo-flags";
 
 const SESSION_COOKIE = "kumo_session";
 const OAUTH_COOKIE = "kumo_oauth";
@@ -51,6 +52,8 @@ export const devLoginEnabled = (env: Env, url: URL) => env.DEV_LOGIN === "true" 
 export async function resolveAllowedRole(env: Env, emailRaw: string): Promise<Role | null> {
   const email = normEmail(emailRaw);
   if (bootstrapAdmins(env).includes(email)) return "admin";
+  // デモのゲストはメンバーとして入れる（デモモードのときだけ）
+  if (isDemo(env) && isGuestEmail(email)) return "member";
   const disabled = await env.DB.prepare("SELECT 1 FROM users WHERE email = ? AND disabled = 1").bind(email).first();
   const explicit = await env.DB.prepare("SELECT role FROM allowed_emails WHERE email = ?").bind(email).first<{ role: string }>();
   if (explicit) return explicit.role as Role;
@@ -63,7 +66,7 @@ export async function resolveAllowedRole(env: Env, emailRaw: string): Promise<Ro
   return null;
 }
 
-async function upsertUser(env: Env, info: { email: string; name?: string; picture?: string }, role: Role): Promise<User> {
+export async function upsertUser(env: Env, info: { email: string; name?: string; picture?: string }, role: Role): Promise<User> {
   const email = normEmail(info.email);
   const existing = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first<UserRow>();
   const t = now();
@@ -85,7 +88,7 @@ async function upsertUser(env: Env, info: { email: string; name?: string; pictur
   return toUser({ id, email, name: info.name ?? "", avatar_url: info.picture ?? null, role, color, disabled: 0 });
 }
 
-async function createSession(c: Context<AppEnv>, user: User) {
+export async function createSession(c: Context<AppEnv>, user: User) {
   const token = randomToken();
   const id = await sha256(token);
   const t = now();
@@ -223,6 +226,8 @@ authRoutes.get("/config", (c) => {
   return c.json({
     google: Boolean(c.env.GOOGLE_CLIENT_ID && c.env.GOOGLE_CLIENT_SECRET),
     devLogin: devLoginEnabled(c.env, url),
+    // デモモードなら、ゲストとして試すボタンと案内を出す
+    demo: isDemo(c.env) ? { repoUrl: DEMO_REPO_URL } : null,
   });
 });
 

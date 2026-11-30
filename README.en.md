@@ -8,6 +8,8 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/95inari/kumo)
 
+**Live demo**: https://kumo-demo.95inari.workers.dev (click "Try as a guest", no sign-in needed. Everything is public and resets every hour.)
+
 ![A document with a teammate's live cursor and an embedded timeline](docs/images/en/doc.png)
 
 | Board (Excalidraw with the node palette) | Database (kanban) |
@@ -147,6 +149,7 @@ For a custom domain, set `APP_URL` in `wrangler.jsonc` and register the redirect
 | `ALLOWED_DOMAINS` | vars | Google accounts in these domains can join as members without being registered (optional) |
 | `DEFAULT_LOCALE` | vars | Notification language for users who have never opened Kumo (e.g. `en`; empty: English) |
 | `DEFAULT_TIMEZONE` | vars | Day boundary and reminder time for users who have never opened Kumo (e.g. `America/New_York`; empty: UTC) |
+| `DEMO_MODE` | vars | `true` turns the instance into a public demo: anyone can try it as a guest, it resets to sample content every hour, and uploads, imports, public links, and permission changes are disabled. Leave it unset normally |
 | `DEV_LOGIN` | `.dev.vars` only | `true` enables the developer login (localhost only; never set it in production) |
 
 ## Updating

@@ -8,6 +8,8 @@
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/95inari/kumo)
 
+**デモ**: https://kumo-demo.95inari.workers.dev （「ゲストとして試す」でログインなしで触れます。だれでも見られて、1時間ごとに最初の状態に戻ります）
+
 ![ドキュメント（ほかの人のカーソルと、埋め込んだタイムライン）](docs/images/screenshot-doc.png)
 
 | ボード（Excalidraw とノードパレット） | データベース（カンバン） |
@@ -195,6 +197,7 @@ npx wrangler secret put BOOTSTRAP_ADMIN_EMAILS   # 最初の管理者の Google 
 | `ALLOWED_DOMAINS` | vars | このドメインの Google アカウントは登録なしでメンバーとして入れる（任意） |
 | `DEFAULT_LOCALE` | vars | まだ一度も開いていないユーザーへの通知の言語（例: `ja`。空なら英語） |
 | `DEFAULT_TIMEZONE` | vars | まだ一度も開いていないユーザーの「今日」の区切りと通知の時刻（例: `Asia/Tokyo`。空なら UTC） |
+| `DEMO_MODE` | vars | `true` で、だれでもゲストとして試せるデモにする（毎時、見本の状態に戻る。アップロード・取り込み・Web 公開・権限の変更は使えない）。ふつうは設定しない |
 | `DEV_LOGIN` | .dev.vars のみ | `true` で開発用ログインを有効化（localhost 限定。本番では設定しない） |
 
 ## アップデート

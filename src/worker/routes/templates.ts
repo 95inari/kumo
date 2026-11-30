@@ -9,12 +9,13 @@ import { notify } from "../hub";
 import { headerJson, newId, now } from "../lib/util";
 import { docStub, insertPage, sortKeyFor } from "../lib/pages";
 import { buildDoc, type SeedBlock } from "../lib/doc-builder";
+import { dayKey, userTimeZone } from "../lib/time";
+import type { Translate } from "../i18n";
 
 /** テンプレートからのプロジェクト一括作成（ゲーム開発プロジェクトなど） */
 export const templateRoutes = new Hono<AppEnv>();
 
 // ---------- 小さなヘルパー ----------
-const jstToday = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 const addDays = (ymd: string, n: number) => {
   const d = new Date(`${ymd}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -97,7 +98,7 @@ async function setProps(env: Env, rowId: string, properties: Record<string, unkn
   await env.DB.prepare("UPDATE pages SET properties = ? WHERE id = ?").bind(JSON.stringify(merged), rowId).run();
 }
 
-async function seedContent(env: Env, user: User, pageId: string, blocks: SeedBlock[]) {
+export async function seedContent(env: Env, user: User, pageId: string, blocks: SeedBlock[]) {
   const stub = await docStub(env, pageId);
   await stub.fetch("https://do/init", { method: "POST", body: buildDoc(blocks), headers: { [H_USER]: headerJson(user) } });
 }
@@ -105,17 +106,30 @@ async function seedContent(env: Env, user: User, pageId: string, blocks: SeedBlo
 // ---------- ゲーム開発プロジェクト ----------
 templateRoutes.post("/game-project", async (c) => {
   // 名前・選択肢・サンプルの中身は、作る人の言語で作る（選択肢は同じ t() の結果どうしで引き当てる）
-  const t = c.get("t");
   const user = c.get("user");
   const body = await c.req.json<{ title?: string; startDate?: string; parentId?: string | null }>().catch(() => ({}) as Record<string, never>);
-  const title = (body.title ?? "").trim() || t("新しいゲームプロジェクト");
-  const start = /^\d{4}-\d{2}-\d{2}$/.test(body.startDate ?? "") ? body.startDate! : jstToday();
   const parentId = body.parentId ?? null;
   if (parentId) {
     const { access } = await getPageAccess(c.env, user, parentId);
     if (!atLeast(access, "edit")) return c.json({ error: "forbidden" }, 403);
   }
-  const env = c.env;
+  const id = await createGameProject(c.env, c.get("t"), user, { title: body.title, startDate: body.startDate, parentId });
+  return c.json({ id }, 201);
+});
+
+/**
+ * ゲーム開発プロジェクトを一括で作る（中身は t の言語で）。デモの見本づくりにも使う。
+ * 開始日の既定は、作る人のタイムゾーンでの今日。
+ */
+export async function createGameProject(
+  env: Env,
+  t: Translate,
+  user: User,
+  options: { title?: string; startDate?: string; parentId?: string | null } = {},
+): Promise<string> {
+  const title = (options.title ?? "").trim() || t("新しいゲームプロジェクト");
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(options.startDate ?? "") ? options.startDate! : dayKey(Date.now(), userTimeZone(env, user.timezone));
+  const parentId = options.parentId ?? null;
 
   // 1) ルートページ
   const rootId = await insertPage(env, user, {
@@ -439,5 +453,5 @@ templateRoutes.post("/game-project", async (c) => {
   ]);
 
   await notify(env, { type: "pages" });
-  return c.json({ id: rootId }, 201);
-});
+  return rootId;
+}

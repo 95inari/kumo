@@ -5,6 +5,24 @@ import { Sidebar } from "./Sidebar";
 import { InboxDialog, SearchDialog, TemplatesDialog, TrashDialog } from "./Dialogs";
 import { GameProjectDialog } from "./GameProjectDialog";
 import { RowPeek } from "./RowPeek";
+import { useQuery } from "@tanstack/react-query";
+import { Api } from "../lib/api";
+import { t } from "../lib/i18n";
+
+/** デモモードのときだけ、画面の上に注意書きを出す */
+function DemoBanner() {
+  const cfg = useQuery({ queryKey: ["auth-config"], queryFn: Api.authConfig, staleTime: Infinity });
+  const demo = cfg.data?.demo;
+  if (!demo) return null;
+  return (
+    <div className="shrink-0 px-4 py-1.5 text-[12.5px] bg-amber-50 text-amber-900 border-b border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-900 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span>{t("これは Kumo のデモです。だれでも見られて、1時間ごとに最初の状態に戻ります。個人情報は入力しないでください。")}</span>
+      <a href={demo.repoUrl} target="_blank" rel="noreferrer" className="font-medium underline">
+        {t("自分の環境に立てる")}
+      </a>
+    </div>
+  );
+}
 
 const ImportDialog = lazy(() => import("../import/ImportDialog"));
 
@@ -53,7 +71,10 @@ export function Layout({ children }: { children: ReactNode }) {
           onImport={() => setImporting(true)}
         />
       </aside>
-      <main className="flex-1 min-w-0 h-full overflow-hidden flex flex-col">{children}</main>
+      <main className="flex-1 min-w-0 h-full overflow-hidden flex flex-col">
+        <DemoBanner />
+        {children}
+      </main>
       {/* データベースの行を右側に開くパネル（?peek=行ID） */}
       <RowPeek />
       <SearchDialog open={search} onClose={() => setSearch(false)} />
