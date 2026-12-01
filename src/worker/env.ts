@@ -6,6 +6,7 @@ import type { Locale, Translate } from "../shared/i18n";
 
 export interface Env {
   DB: D1Database;
+  OAUTH_KV: KVNamespace;
   FILES: R2Bucket;
   DocRoom: DurableObjectNamespace<DocRoom>;
   BoardRoom: DurableObjectNamespace<BoardRoom>;

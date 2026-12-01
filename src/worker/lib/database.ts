@@ -4,7 +4,7 @@ import { generateKeyBetween } from "fractional-indexing";
 import { newId, now } from "./util";
 
 /** 新規データベースの初期スキーマ（名前・タグ・ステータス + テーブルビュー）。名前は作った人の言語で */
-export async function initDatabase(env: Env, databaseId: string, t: Translate) {
+export function databaseSchema(env: Env, databaseId: string, t: Translate, withTaskFields = false) {
   const at = now();
   const k1 = generateKeyBetween(null, null);
   const k2 = generateKeyBetween(k1, null);
@@ -19,7 +19,7 @@ export async function initDatabase(env: Env, databaseId: string, t: Translate) {
       { id: newId(), name: t("完了"), color: "green", group: "done" },
     ],
   };
-  await env.DB.batch([
+  const statements = [
     env.DB.prepare("INSERT INTO db_properties (id, database_id, name, type, config, sort_key, created_at) VALUES (?, ?, ?, 'title', '{}', ?, ?)").bind(
       titleId,
       databaseId,
@@ -58,5 +58,18 @@ export async function initDatabase(env: Env, databaseId: string, t: Translate) {
       k2,
       at,
     ),
-  ]);
+  ];
+  if (withTaskFields) {
+    const personKey = generateKeyBetween(k3, null);
+    const dateKey = generateKeyBetween(personKey, null);
+    for (const [name, type, key] of [[t("担当者"), "person", personKey], [t("期限"), "date", dateKey]]) {
+      statements.push(env.DB.prepare("INSERT INTO db_properties (id, database_id, name, type, config, sort_key, created_at) VALUES (?, ?, ?, ?, '{}', ?, ?)")
+        .bind(newId(), databaseId, name, type, key, at));
+    }
+  }
+  return statements;
+}
+
+export async function initDatabase(env: Env, databaseId: string, t: Translate) {
+  await env.DB.batch(databaseSchema(env, databaseId, t));
 }

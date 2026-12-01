@@ -20,6 +20,7 @@ import { runScheduled } from "./cron";
 import { blockGuard, pruneSecurity } from "./security";
 import { requestLocale, translator } from "./i18n";
 import { demoGuard, demoRoutes } from "./demo";
+import { connectionRoutes, mcpRoutes } from "./mcp/auth";
 
 export { DocRoom } from "./do/DocRoom";
 // ボードの部屋は Excalidraw 版で BoardRoomV2 に改名（以前の tldraw 版のインスタンスを確実に入れ替えるため。データは移行で引き継ぐ）
@@ -44,6 +45,7 @@ app.use("*", async (c, next) => {
 // ブロックされた IP・端末・国からのアクセスはここで止める（API・ログイン・WebSocket・ファイルすべて）
 app.use("*", blockGuard);
 
+app.route("/", mcpRoutes);
 app.route("/auth/demo", demoRoutes);
 app.route("/auth", authRoutes);
 app.route("/files", fileServeRoutes);
@@ -61,6 +63,7 @@ api.route("/scenario", scenarioRoutes);
 api.route("/tasks", taskRoutes);
 api.route("/templates", templateRoutes);
 api.route("/import", importRoutes);
+api.route("/ai/connections", connectionRoutes);
 api.route("/", pageRoutes);
 app.route("/api", api);
 

@@ -99,6 +99,8 @@ export async function insertPage(
   env: Env,
   user: User,
   p: {
+    id?: string;
+    bodyIndex?: { text: string; charCount: number };
     type: PageType;
     parentId: string | null;
     databaseId?: string | null;
@@ -110,13 +112,14 @@ export async function insertPage(
     isTemplate?: boolean;
     fullWidth?: boolean;
   },
+  extraStatements: D1PreparedStatement[] = [],
 ): Promise<string> {
-  const id = newId();
+  const id = p.id ?? newId();
   const t = now();
   const sortKey = p.sortKey ?? (await sortKeyFor(env, p.parentId, { databaseId: p.databaseId }));
-  await env.DB.prepare(
-    `INSERT INTO pages (id, parent_id, database_id, type, title, icon, cover, sort_key, properties, is_template, full_width, created_by, updated_by, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  const insert = env.DB.prepare(
+    `INSERT INTO pages (id, parent_id, database_id, type, title, icon, cover, sort_key, properties, is_template, full_width, created_by, updated_by, created_at, updated_at, char_count)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -134,9 +137,9 @@ export async function insertPage(
       user.id,
       t,
       t,
-    )
-    .run();
-  await env.DB.batch(ftsUpsert(env, id, p.title ?? "", ""));
+      p.bodyIndex?.charCount ?? 0,
+    );
+  await env.DB.batch([insert, ...ftsUpsert(env, id, p.title ?? "", p.bodyIndex?.text ?? ""), ...extraStatements]);
   return id;
 }
 

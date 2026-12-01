@@ -5,6 +5,7 @@ import type { Env } from "../env";
 import { H_USER } from "../env";
 import type { User } from "../../shared/types";
 import { indexDoc, restoreFragment, copyFragmentInto } from "../lib/yjs-index";
+import { appendBlocks, noteBlocks, replaceUniqueText, type NoteEdit } from "../lib/doc-builder";
 import { newId, now } from "../lib/util";
 import { ftsUpsert } from "../lib/fts";
 import { notify } from "../hub";
@@ -56,6 +57,11 @@ export class DocRoom extends YServer {
   }
 
   async onSave() {
+    this.persistDocument();
+    await this.writeIndex();
+  }
+
+  private persistDocument() {
     this.ensureTables();
     const state = Y.encodeStateAsUpdate(this.document);
     this.store.exec(
@@ -64,7 +70,6 @@ export class DocRoom extends YServer {
       now(),
     );
     this.maybeAutoSnapshot(state);
-    await this.writeIndex();
   }
 
   private maybeAutoSnapshot(state: Uint8Array) {
@@ -250,6 +255,35 @@ export class DocRoom extends YServer {
     const path = url.pathname;
     const actor = req.headers.get(H_USER) ? (JSON.parse(req.headers.get(H_USER)!) as User) : null;
 
+    if (path === "/mcp/text" && req.method === "GET") {
+      const text = indexDoc(this.document, "read").text;
+      const offset = Number(url.searchParams.get("offset") ?? 0);
+      const end = offset + 16_000;
+      return Response.json({ text: text.slice(offset, end), nextOffset: end < text.length ? end : null });
+    }
+    if (path === "/mcp/edit" && req.method === "POST" && actor) {
+      const edit = await req.json<NoteEdit>();
+      const key = `mcp:${actor.id}:${edit.requestId}`;
+      if (!this.getMeta(key)) {
+        const applied = this.ctx.storage.transactionSync(() => {
+          if (edit.kind === "append") appendBlocks(this.document, noteBlocks(edit.content));
+          else if (!replaceUniqueText(this.document, edit.before, edit.after)) return false;
+          this.lastEditor = actor.id;
+          this.editors.add(actor.id);
+          this.persistDocument();
+          this.setMeta(key, "1");
+          return true;
+        });
+        if (!applied) return new Response("The passage is missing or occurs more than once. Fetch the page and choose a unique passage within one block.", { status: 409 });
+      }
+      if (edit.kind === "append" && edit.initial) {
+        // 新規ページの D1 行と検索インデックスは呼び出し側が同時に作る。
+        const { text, charCount } = indexDoc(this.document);
+        return Response.json({ text, charCount });
+      }
+      await this.writeIndex();
+      return Response.json({ ok: true });
+    }
     if (path === "/state" && req.method === "GET") {
       return new Response(Y.encodeStateAsUpdate(this.document), { headers: { "content-type": "application/octet-stream" } });
     }

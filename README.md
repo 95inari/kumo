@@ -1,6 +1,6 @@
 # Kumo — Notion + Miro 風ワークスペース（Cloudflare 版）
 
-日本語 | [English](README.en.md)
+日本語 | [English](README.en.md) | [Kumo の使い方](docs/kumo-guide.md)
 
 ブロックエディタ（Notion 風）とホワイトボード（Miro 風）を、Cloudflare Workers だけで動かすチーム向けアプリです。自分の Cloudflare アカウントに立てて使います。少人数なら無料枠のままで動きます。
 
@@ -57,6 +57,37 @@
 - 初めての国からのログインと、未登録アカウントのログイン試行は、管理者の受信トレイに通知されます。
 - 自分が今使っている IP・端末・国はブロックできません（締め出し防止）。万一管理者が入れなくなったら `npx wrangler d1 execute DB --remote --command "DELETE FROM blocks"` ですべて解除できます。
 - **料金はかかりません**：IP・国・都市・回線は Cloudflare がリクエストに無料で付ける情報を使い、保存は D1（無料枠: 1日10万回の書き込み）だけ。記録するのはログイン・ログアウト・ブロックなどの出来事と、ログイン中の端末の最終アクセス（5分に1回まで）だけなので、チームで使う規模なら無料枠に十分収まります。足跡は90日で自動削除されます。
+
+## ChatGPT・Claude・Gemini と連携する
+
+Kumo の左上にある自分の名前 → **AI 連携** で MCP URL をコピーします。接続すると、たとえば Claude で「企画Aの下にこの会話の議事録を保存して、決まった作業を担当者と期限つきでタスクDBに登録して」と頼み、後から ChatGPT や Gemini で同じタスクを検索・更新できます。タスクDBも会話から新規作成できます。
+
+- **ChatGPT** は Web 版のプラグイン設定からカスタム MCP サーバーを追加し、MCP URL と OAuth を指定します。利用できる操作は契約とワークスペース設定によります。[OpenAI の接続手順](https://developers.openai.com/api/docs/guides/custom-mcp-server)
+- **Claude** は「カスタマイズ → コネクタ」からカスタムコネクタに MCP URL を追加します。[Claude の接続手順](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+- **Gemini アプリ** は対応地域・アカウントで、Web 版の「Connected Apps」から MCP URL を登録できます。日本からは Gemini API を使う方法があります。[Gemini アプリの利用条件](https://support.google.com/gemini/answer/17209137?hl=ja)
+
+OAuth の同意画面で Kumo のアカウント・接続先を確認します。議事録やタスクを保存するには **ページの作成・編集も許可する** にチェックします。接続後もユーザーのページ権限が操作ごとに適用されます。接続は **AI 連携 → 接続済みのアプリ** で取り消せます。
+
+### Gemini API
+
+「AI 連携」で個人用 API トークンを発行します。次は Google Gen AI SDK（Python）の例です。`KUMO_MCP_URL` と `KUMO_MCP_TOKEN` に上で取得した値、`GEMINI_API_KEY` に Google の API キー、`GEMINI_MODEL` にリモート MCP 対応モデルの ID を設定してください。[Google の API 仕様](https://ai.google.dev/gemini-api/docs/function-calling#mcp)
+
+```python
+import os
+from google import genai
+
+response = genai.Client(api_key=os.environ["GEMINI_API_KEY"]).interactions.create(
+    model=os.environ["GEMINI_MODEL"],
+    input="Kumoで「企画A」を検索し、議事録の決定事項をまとめて",
+    tools=[{
+        "type": "mcp_server", "name": "kumo", "url": os.environ["KUMO_MCP_URL"],
+        "headers": {"Authorization": "Bearer " + os.environ["KUMO_MCP_TOKEN"]},
+    }],
+)
+print(response)
+```
+
+既存の環境は通常の更新手順で D1 マイグレーション `0007_mcp_tokens.sql` と KV バインディング `OAUTH_KV` を反映します。OAuth では公開 HTTPS の `/mcp` を使います。個人用トークンの有効期間は30日です。
 
 ## Notion から取り込む
 
@@ -216,7 +247,7 @@ Durable Objects は接続中のあいだ稼働時間が課金対象になるた�
 - コメントは Yjs 文書内に保存されるため、閲覧のみの権限ではコメントできません
 - アップロードしたファイルは推測できない URL で配信します（URL を知っていれば閲覧可能）
 - データベース: リレーションは片方向のみ / カレンダーは月表示のみ / グループ分けはボード表示のみ（テーブルの集計行なし）/ フィルターは1段の AND・OR のみ
-- 同期ブロック、Notion AI、外部 API 連携は対象外
+- 同期ブロック、Notion AI は対象外
 
 ## 支援する
 

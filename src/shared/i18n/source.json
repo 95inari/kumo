@@ -61,6 +61,14 @@
   "7日間": [
     "src/client/pages/AdminSecurity.tsx:104"
   ],
+  "AI の接続設定にこの URL を入力し、Kumo にログインしてください。": [
+    "src/client/components/AiConnectionsDialog.tsx:49"
+  ],
+  "AI 連携": [
+    "src/client/components/AiConnectionsDialog.tsx:42",
+    "src/client/components/Sidebar.tsx:128",
+    "src/worker/mcp/auth.ts:66"
+  ],
   "Aルート": [
     "src/worker/routes/templates.ts:224",
     "src/worker/routes/templates.ts:395"
@@ -84,6 +92,9 @@
   ],
   "Enter で作成 ・ Esc でキャンセル": [
     "src/client/database/FlowView.tsx:801"
+  ],
+  "Gemini API などで使うトークンは、発行から30日間有効です。": [
+    "src/client/components/AiConnectionsDialog.tsx:54"
   ],
   "Google でログイン": [
     "src/client/pages/LoginPage.tsx:83"
@@ -192,7 +203,7 @@
     "src/client/pages/HomePage.tsx:52"
   ],
   "Notion から取り込む…": [
-    "src/client/components/Sidebar.tsx:99"
+    "src/client/components/Sidebar.tsx:102"
   ],
   "Notion で「Markdown と CSV」形式で書き出した ZIP をそのまま読み込めます": [
     "src/client/pages/HomePage.tsx:53"
@@ -569,14 +580,14 @@
     "src/client/pages/HomePage.tsx:25"
   ],
   "お気に入り": [
-    "src/client/components/Sidebar.tsx:152"
+    "src/client/components/Sidebar.tsx:157"
   ],
   "お気に入りから外す": [
-    "src/client/components/Sidebar.tsx:353",
+    "src/client/components/Sidebar.tsx:358",
     "src/client/pages/PageView.tsx:178"
   ],
   "お気に入りに追加": [
-    "src/client/components/Sidebar.tsx:353",
+    "src/client/components/Sidebar.tsx:358",
     "src/client/pages/PageView.tsx:178"
   ],
   "かつ": [
@@ -640,6 +651,9 @@
   "この2つのノードはすでに矢印でつながっています": [
     "src/client/board/ui/QuickConnect.tsx:133"
   ],
+  "このアカウントが閲覧できるページの検索と読み取りを許可します。": [
+    "src/worker/mcp/auth.ts:70"
+  ],
   "このアカウントはまだ招待されていません。管理者にメールアドレスの登録を依頼してください。": [
     "src/client/pages/LoginPage.tsx:9"
   ],
@@ -667,6 +681,9 @@
   ],
   "このデータベース自身へのリレーション（例:「次のシーン」）を追加すると、シーンどうしを矢印でつなげます。": [
     "src/client/database/FlowView.tsx:737"
+  ],
+  "このトークンは一度だけ表示されます。コピーして保管してください。": [
+    "src/client/components/AiConnectionsDialog.tsx:56"
   ],
   "このネットワークまたは端末からのアクセスは、管理者によって制限されています。心当たりがない場合は管理者に連絡してください。": [
     "src/client/App.tsx:24"
@@ -812,7 +829,7 @@
     "src/client/database/formula.ts:474"
   ],
   "その他::メニュー": [
-    "src/client/components/Sidebar.tsx:348"
+    "src/client/components/Sidebar.tsx:353"
   ],
   "その方向に追加（ラベル入力中の Tab も可）": [
     "src/client/board/ui/NodePalette.tsx:313"
@@ -1132,7 +1149,7 @@
     "src/shared/board.ts:67"
   ],
   "ゲーム開発プロジェクト…": [
-    "src/client/components/Sidebar.tsx:98"
+    "src/client/components/Sidebar.tsx:101"
   ],
   "ゲーム開発プロジェクトを作成": [
     "src/client/components/GameProjectDialog.tsx:48",
@@ -1152,6 +1169,7 @@
     "src/worker/routes/templates.ts:360"
   ],
   "コピー": [
+    "src/client/components/AiConnectionsDialog.tsx:24",
     "src/client/components/ShareDialog.tsx:212"
   ],
   "コメント": [
@@ -1172,13 +1190,13 @@
   ],
   "ゴミ箱": [
     "src/client/components/Dialogs.tsx:124",
-    "src/client/components/Sidebar.tsx:185"
+    "src/client/components/Sidebar.tsx:190"
   ],
   "ゴミ箱にあるページだけ完全に削除できます": [
     "src/worker/routes/pages.ts:386"
   ],
   "ゴミ箱に移動": [
-    "src/client/components/Sidebar.tsx:358",
+    "src/client/components/Sidebar.tsx:363",
     "src/client/pages/PageView.tsx:239"
   ],
   "ゴミ箱に移動しました": [
@@ -1192,7 +1210,7 @@
     "src/client/components/Dialogs.tsx:126"
   ],
   "サイドバーを閉じる": [
-    "src/client/components/Sidebar.tsx:136"
+    "src/client/components/Sidebar.tsx:140"
   ],
   "サイドバーを開く": [
     "src/client/pages/MyTasksPage.tsx:222",
@@ -1210,7 +1228,7 @@
     "src/client/board/ui/ConnectionBanner.tsx:45"
   ],
   "システムに合わせる": [
-    "src/client/components/Sidebar.tsx:122"
+    "src/client/components/Sidebar.tsx:125"
   ],
   "シナリオ": [
     "src/client/components/GameProjectDialog.tsx:18",
@@ -1393,7 +1411,7 @@
     "src/shared/board.ts:64"
   ],
   "ダーク": [
-    "src/client/components/Sidebar.tsx:121"
+    "src/client/components/Sidebar.tsx:124"
   ],
   "チェックあり": [
     "src/client/database/BoardView.tsx:98",
@@ -1431,7 +1449,7 @@
     "src/client/components/Dialogs.tsx:222"
   ],
   "テンプレートから作成…": [
-    "src/client/components/Sidebar.tsx:97"
+    "src/client/components/Sidebar.tsx:100"
   ],
   "テンプレートにする": [
     "src/client/pages/PageView.tsx:206"
@@ -1481,7 +1499,7 @@
     "src/shared/board.ts:70"
   ],
   "データベース": [
-    "src/client/components/Sidebar.tsx:95",
+    "src/client/components/Sidebar.tsx:98",
     "src/client/editor/DocEditor.tsx:329",
     "src/client/import/ImportDialog.tsx:215"
   ],
@@ -1533,6 +1551,9 @@
   "トップ": [
     "src/client/components/MoveDialog.tsx:35"
   ],
+  "トークンを発行": [
+    "src/client/components/AiConnectionsDialog.tsx:65"
+  ],
   "ト書き": [
     "src/client/editor/BlockMenu.tsx:56",
     "src/client/editor/scenario/slash.tsx:50",
@@ -1542,7 +1563,7 @@
     "src/client/editor/scenario/styles.ts:66"
   ],
   "ドキュメント": [
-    "src/client/components/Sidebar.tsx:93",
+    "src/client/components/Sidebar.tsx:96",
     "src/client/pages/HomePage.tsx:59",
     "src/worker/routes/templates.ts:416"
   ],
@@ -1887,12 +1908,12 @@
     "src/client/import/ImportDialog.tsx:269"
   ],
   "ページ::複数": [
-    "src/client/components/Sidebar.tsx:159",
+    "src/client/components/Sidebar.tsx:164",
     "src/client/editor/DocEditor.tsx:287",
     "src/client/editor/DocEditor.tsx:418"
   ],
   "ページがありません": [
-    "src/client/components/Sidebar.tsx:171",
+    "src/client/components/Sidebar.tsx:176",
     "src/client/database/GalleryView.tsx:84",
     "src/client/database/ListView.tsx:23"
   ],
@@ -1915,6 +1936,10 @@
   "ページの作成に失敗：{0}（{1}）": [
     "src/client/import/runner.ts:124"
   ],
+  "ページの作成・編集も許可する": [
+    "src/client/components/AiConnectionsDialog.tsx:64",
+    "src/worker/mcp/auth.ts:73"
+  ],
   "ページへのリンク": [
     "src/client/editor/DocEditor.tsx:370"
   ],
@@ -1930,7 +1955,7 @@
     "src/client/components/Dialogs.tsx:56"
   ],
   "ページを追加": [
-    "src/client/components/Sidebar.tsx:163"
+    "src/client/components/Sidebar.tsx:168"
   ],
   "ページを選択": [
     "src/client/database/Panels.tsx:156"
@@ -1939,7 +1964,7 @@
     "src/client/pages/PageView.tsx:173"
   ],
   "ホーム": [
-    "src/client/components/Sidebar.tsx:144",
+    "src/client/components/Sidebar.tsx:149",
     "src/client/pages/HomePage.tsx:20"
   ],
   "ホームに戻る": [
@@ -1977,14 +2002,14 @@
     "src/client/editor/DocEditor.tsx:370"
   ],
   "ボード（ホワイトボード）": [
-    "src/client/components/Sidebar.tsx:94",
+    "src/client/components/Sidebar.tsx:97",
     "src/client/editor/DocEditor.tsx:307"
   ],
   "ポーズ": [
     "src/client/board/templates/templates.ts:118"
   ],
   "マイタスク": [
-    "src/client/components/Sidebar.tsx:145",
+    "src/client/components/Sidebar.tsx:150",
     "src/client/pages/MyTasksPage.tsx:109",
     "src/client/pages/MyTasksPage.tsx:229"
   ],
@@ -2078,7 +2103,7 @@
     "src/client/database/Panels.tsx:146"
   ],
   "ライト": [
-    "src/client/components/Sidebar.tsx:120"
+    "src/client/components/Sidebar.tsx:123"
   ],
   "ライバル": [
     "src/worker/routes/templates.ts:206"
@@ -2130,7 +2155,7 @@
   "リンクをコピー": [
     "src/client/components/RowPeek.tsx:108",
     "src/client/components/RowPeek.tsx:109",
-    "src/client/components/Sidebar.tsx:354"
+    "src/client/components/Sidebar.tsx:359"
   ],
   "リンクをコピーしました": [
     "src/client/components/RowPeek.tsx:112",
@@ -2171,7 +2196,7 @@
     "src/worker/routes/templates.ts:431"
   ],
   "ログアウト": [
-    "src/client/components/Sidebar.tsx:127",
+    "src/client/components/Sidebar.tsx:131",
     "src/client/pages/AdminSecurity.tsx:25",
     "src/client/pages/AdminSecurity.tsx:149"
   ],
@@ -2317,10 +2342,10 @@
     "src/client/database/Panels.tsx:561"
   ],
   "中にページはありません": [
-    "src/client/components/Sidebar.tsx:377"
+    "src/client/components/Sidebar.tsx:382"
   ],
   "中にページを追加": [
-    "src/client/components/Sidebar.tsx:364"
+    "src/client/components/Sidebar.tsx:369"
   ],
   "中央値": [
     "src/client/database/meta.tsx:128"
@@ -2468,6 +2493,10 @@
   ],
   "保存中…": [
     "src/client/components/ShareDialog.tsx:177"
+  ],
+  "個人用 API トークン": [
+    "src/client/components/AiConnectionsDialog.tsx:53",
+    "src/client/components/AiConnectionsDialog.tsx:57"
   ],
   "値": [
     "src/client/database/Panels.tsx:31"
@@ -2729,7 +2758,7 @@
   ],
   "受信トレイ": [
     "src/client/components/Dialogs.tsx:287",
-    "src/client/components/Sidebar.tsx:146"
+    "src/client/components/Sidebar.tsx:151"
   ],
   "台本を書き出し（CSV）": [
     "src/client/pages/PageView.tsx:226"
@@ -2760,9 +2789,9 @@
     "src/client/editor/scenario/views.tsx:542"
   ],
   "名前": [
+    "src/client/components/AiConnectionsDialog.tsx:63",
     "src/client/database/TimelineView.tsx:920",
-    "src/client/import/notion.ts:187",
-    "src/client/import/runner.ts:136"
+    "src/client/import/notion.ts:187"
   ],
   "名前なし": [
     "src/worker/do/BoardRoom.ts:499"
@@ -2979,7 +3008,7 @@
   ],
   "復元前の自動保存": [
     "src/client/board/ui/BoardHistory.tsx:128",
-    "src/worker/do/DocRoom.ts:305"
+    "src/worker/do/DocRoom.ts:339"
   ],
   "復帰": [
     "src/client/board/templates/templates.ts:103"
@@ -3025,14 +3054,29 @@
     "src/client/database/BoardView.tsx:108",
     "src/client/database/timeline/groups.ts:74"
   ],
+  "担当者": [
+    "src/worker/lib/database.ts:65"
+  ],
   "拡大（+）": [
     "src/client/database/FlowView.tsx:667"
   ],
   "接地": [
     "src/client/board/templates/templates.ts:98"
   ],
+  "接続はまだありません。": [
+    "src/client/components/AiConnectionsDialog.tsx:70"
+  ],
+  "接続を取り消す": [
+    "src/client/components/AiConnectionsDialog.tsx:77"
+  ],
   "接続中…": [
     "src/client/pages/PageView.tsx:153"
+  ],
+  "接続先": [
+    "src/worker/mcp/auth.ts:68"
+  ],
+  "接続済みのアプリ": [
+    "src/client/components/AiConnectionsDialog.tsx:69"
   ],
   "推敲": [
     "src/worker/routes/templates.ts:213"
@@ -3131,7 +3175,7 @@
     "src/client/editor/blocks/EmbedBlock.tsx:154"
   ],
   "新しいページ": [
-    "src/client/components/Sidebar.tsx:181"
+    "src/client/components/Sidebar.tsx:186"
   ],
   "新規": [
     "src/client/database/BoardView.tsx:198",
@@ -3280,8 +3324,9 @@
     "src/client/database/meta.tsx:98"
   ],
   "期限": [
+    "src/client/components/AiConnectionsDialog.tsx:73",
     "src/client/pages/MyTasksPage.tsx:540",
-    "src/worker/routes/templates.ts:272"
+    "src/worker/lib/database.ts:65"
   ],
   "期限::ブロック": [
     "src/client/pages/AdminSecurity.tsx:474"
@@ -3409,7 +3454,7 @@
     "src/worker/routes/templates.ts:395"
   ],
   "検索": [
-    "src/client/components/Sidebar.tsx:143",
+    "src/client/components/Sidebar.tsx:148",
     "src/client/database/FormulaEditor.tsx:80",
     "src/client/database/Panels.tsx:91"
   ],
@@ -3629,7 +3674,7 @@
     "src/client/board/templates/templates.ts:83"
   ],
   "移動…": [
-    "src/client/components/Sidebar.tsx:356",
+    "src/client/components/Sidebar.tsx:361",
     "src/client/pages/PageView.tsx:204"
   ],
   "種別": [
@@ -3749,7 +3794,7 @@
     "src/client/pages/AdminPage.tsx:160"
   ],
   "管理（ユーザー・足跡）": [
-    "src/client/components/Sidebar.tsx:147"
+    "src/client/components/Sidebar.tsx:152"
   ],
   "範囲": [
     "src/client/database/meta.tsx:131"
@@ -3791,6 +3836,7 @@
     "src/client/components/Dialogs.tsx:285"
   ],
   "編集できる": [
+    "src/client/components/AiConnectionsDialog.tsx:73",
     "src/client/components/ShareDialog.tsx:10"
   ],
   "編集できる人が、プロパティの追加 →「リレーション」→ このデータベース を選ぶと作れます。": [
@@ -3915,7 +3961,7 @@
     "src/client/database/Panels.tsx:92"
   ],
   "複製": [
-    "src/client/components/Sidebar.tsx:355",
+    "src/client/components/Sidebar.tsx:360",
     "src/client/database/Card.tsx:114",
     "src/client/database/TableView.tsx:172"
   ],
@@ -3975,7 +4021,7 @@
   "言語": [
     "src/client/components/LanguagePicker.tsx:16",
     "src/client/components/LanguagePicker.tsx:35",
-    "src/client/components/Sidebar.tsx:124"
+    "src/client/components/Sidebar.tsx:127"
   ],
   "計算": [
     "src/client/database/PropertyMenu.tsx:283"
@@ -3989,6 +4035,9 @@
   "設定": [
     "src/client/board/templates/templates.ts:115",
     "src/client/board/templates/templates.ts:124"
+  ],
+  "許可する": [
+    "src/worker/mcp/auth.ts:74"
   ],
   "許可済みのメールアドレス": [
     "src/client/pages/LoginPage.tsx:92"
@@ -4135,7 +4184,7 @@
   "閉じる": [
     "src/client/board/ui/NodePalette.tsx:262",
     "src/client/board/ui/NodePalette.tsx:282",
-    "src/client/components/RowPeek.tsx:100"
+    "src/client/components/AiConnectionsDialog.tsx:58"
   ],
   "閉じる（Esc）": [
     "src/client/components/RowPeek.tsx:100"
@@ -4175,6 +4224,7 @@
     "src/client/components/Dialogs.tsx:285"
   ],
   "閲覧のみ": [
+    "src/client/components/AiConnectionsDialog.tsx:73",
     "src/client/components/ShareDialog.tsx:10"
   ],
   "閲覧のみの権限です": [

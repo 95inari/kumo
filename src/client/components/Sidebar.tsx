@@ -39,6 +39,7 @@ import { Avatar, MenuButton, type MenuItem } from "./ui";
 import { MoveDialog } from "./MoveDialog";
 import { LanguageDialog, currentLanguageName } from "./LanguagePicker";
 import { t } from "../lib/i18n";
+import { AiConnectionsDialog } from "./AiConnectionsDialog";
 
 const EXPANDED_KEY = "kumo-expanded";
 
@@ -70,6 +71,8 @@ export function Sidebar({
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState<Set<string>>(loadExpanded);
   const [languageOpen, setLanguageOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const config = useQuery({ queryKey: ["auth-config"], queryFn: Api.authConfig, staleTime: Infinity });
   const children = useMemo(() => buildChildren(pages), [pages]);
   const notifications = useQuery({ queryKey: ["notifications"], queryFn: Api.notifications, refetchInterval: 60_000 });
   const unread = (notifications.data ?? []).filter((n) => !n.readAt).length;
@@ -122,6 +125,7 @@ export function Sidebar({
             { label: t("システムに合わせる"), icon: <Monitor size={15} />, onClick: () => theme.setMode("system"), hint: theme.mode === "system" ? "✓" : undefined },
             { divider: true, label: "" },
             { label: t("言語"), icon: <Languages size={15} />, onClick: () => setLanguageOpen(true), hint: currentLanguageName },
+            ...(!config.data?.demo ? [{ label: t("AI 連携"), icon: <Link2 size={15} />, onClick: () => setAiOpen(true) }] : []),
             { divider: true, label: "" },
             {
               label: t("ログアウト"),
@@ -137,6 +141,7 @@ export function Sidebar({
           <ChevronsLeft size={18} />
         </button>
         <LanguageDialog open={languageOpen} onClose={() => setLanguageOpen(false)} />
+        {aiOpen && <AiConnectionsDialog onClose={() => setAiOpen(false)} />}
       </div>
 
       <div className="px-2 space-y-0.5 shrink-0">

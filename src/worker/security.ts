@@ -256,6 +256,7 @@ export async function pruneSecurity(env: Env) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM access_logs WHERE created_at < ?").bind(t - LOG_RETENTION_DAYS * 86400_000),
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(t),
+    env.DB.prepare("DELETE FROM mcp_tokens WHERE expires_at < ?").bind(t),
     env.DB.prepare("DELETE FROM blocks WHERE expires_at IS NOT NULL AND expires_at < ?").bind(t),
   ]);
 }

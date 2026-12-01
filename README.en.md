@@ -47,6 +47,35 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 
 The admin page lists sign-ins, sign-outs, attempts by unregistered accounts, failures, and blocked requests, with time, user, location (country and city), IP, network, and device. Admins can see active devices, sign them out, and block IPs (including ranges such as `203.0.113.0/24`), devices, or countries, with an optional expiry. Sign-ins from a new country and attempts by unregistered accounts are reported to admins' inboxes. This uses request metadata that Cloudflare provides for free and stores events in D1, so it adds no cost. The log is deleted after 90 days.
 
+## Connect ChatGPT, Claude or Gemini
+
+Open **your name → AI connections** and copy the MCP URL. You can ask one assistant to file meeting minutes under a project and create tasks with assignees and due dates, then use another to find or update the same records. The tools can also create a task database with table and board views.
+
+- **ChatGPT** accepts a custom MCP server in its web plugin settings. Enter the URL and choose OAuth. Availability depends on your account and workspace permissions. [OpenAI connection guide](https://developers.openai.com/api/docs/guides/custom-mcp-server)
+- **Claude** accepts the URL as a custom connector under Customize → Connectors. [Claude connection guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+- **Gemini** accepts the URL in the web app’s Connected Apps settings for eligible accounts and regions. The Gemini API also supports remote MCP. [Gemini app requirements](https://support.google.com/gemini/answer/17209137)
+
+Sign in to Kumo and review the OAuth consent screen. Select **Also allow creating and editing pages** to save notes and tasks. Every request uses your current Kumo page permissions. Revoke access at any time under **AI connections → Connected apps**.
+
+For the **Gemini API**, create a personal API token under AI connections. Set `KUMO_MCP_URL` and `KUMO_MCP_TOKEN` to the values from Kumo, `GEMINI_API_KEY` to your Google API key, and `GEMINI_MODEL` to a model that supports remote MCP. With the Google Gen AI Python SDK you can then search your workspace. [Gemini API documentation](https://ai.google.dev/gemini-api/docs/function-calling#mcp)
+
+```python
+import os
+from google import genai
+
+response = genai.Client(api_key=os.environ["GEMINI_API_KEY"]).interactions.create(
+    model=os.environ["GEMINI_MODEL"],
+    input="Find the Project A meeting minutes in Kumo and summarize the decisions.",
+    tools=[{
+        "type": "mcp_server", "name": "kumo", "url": os.environ["KUMO_MCP_URL"],
+        "headers": {"Authorization": "Bearer " + os.environ["KUMO_MCP_TOKEN"]},
+    }],
+)
+print(response)
+```
+
+For an existing installation, the normal update applies the D1 migration `0007_mcp_tokens.sql` and the `OAUTH_KV` binding. Use the public HTTPS `/mcp` URL for hosted clients. Personal tokens expire after 30 days.
+
 ## Import from Notion
 
 1. In Notion, export a page (or the whole workspace from Settings → General → Export all workspace content).
@@ -167,7 +196,7 @@ Small teams can run Kumo within the Workers Free plan (D1, R2, and SQLite-backed
 - Comments are stored in the Yjs document, so view-only users can't comment
 - Uploaded files are served from unguessable URLs (anyone with the URL can view them)
 - Databases: one-way relations only / month view only for calendars / grouping only in the board view (no summary row in tables) / single-level AND/OR filters
-- Synced blocks, Notion AI, and external API integrations are out of scope
+- Synced blocks and Notion AI are out of scope
 
 ## Support
 

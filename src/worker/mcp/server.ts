@@ -1,0 +1,213 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { z } from "zod";
+import { atLeast, type Access, type User } from "../../shared/types";
+import { getAccessMap, getPageAccess } from "../access";
+import { resolveAllowedRole, toUser, type UserRow } from "../auth";
+import { H_USER, type Env } from "../env";
+import { notify } from "../hub";
+import { translator, userLocale } from "../i18n";
+import { databaseSchema } from "../lib/database";
+import type { NoteEdit } from "../lib/doc-builder";
+import { ftsSetTitle } from "../lib/fts";
+import { docStub, getPageRow, insertPage, type PageRow } from "../lib/pages";
+import { headerJson, parseJson, sha256 } from "../lib/util";
+import { loadProperties } from "../routes/databases";
+import { searchPages } from "../routes/pages";
+import { describeColumns, fieldsSchema, readFields, recordValues } from "./records";
+
+const id = z.string().min(1).max(128);
+const requestId = z.uuid().describe("A new UUID for this operation. Reuse the same UUID when retrying it.");
+const title = z.string().trim().min(1).max(500);
+const content = z.string().trim().min(1).max(48_000)
+  .refine((s) => s.split("\n").length <= 1000, "Use at most 1000 lines per call.")
+  .describe("Text with optional # headings, - bullets and - [ ] checkboxes, one block per line.");
+const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+const write = { readOnlyHint: false, destructiveHint: false, openWorldHint: false, idempotentHint: true };
+const result = (value: Record<string, unknown>) => ({
+  content: [{ type: "text" as const, text: JSON.stringify(value) }], structuredContent: value,
+});
+
+async function permittedPage(env: Env, user: User, pageId: string, min: Access) {
+  const [row, permission] = await Promise.all([getPageRow(env, pageId), getPageAccess(env, user, pageId)]);
+  if (!row || row.archived_at !== null || !atLeast(permission.access, "view")) throw new Error("Page not found or unavailable.");
+  if (!atLeast(permission.access, min)) throw new Error("This page is read-only for your account.");
+  return row;
+}
+
+function pageChanged(env: Env, pageId: string, databaseId: string | null) {
+  return Promise.all([
+    notify(env, { type: "pages", ids: [pageId] }),
+    ...(databaseId ? [notify(env, { type: "database" as const, databaseId })] : []),
+  ]);
+}
+
+async function editNote(env: Env, user: User, pageId: string, edit: NoteEdit) {
+  const room = await docStub(env, pageId);
+  const response = await room.fetch("https://do/mcp/edit", {
+    method: "POST", headers: { [H_USER]: headerJson(user) },
+    body: JSON.stringify(edit),
+  });
+  if (response.status === 409) throw new Error(await response.text());
+  if (!response.ok) throw new Error("Could not save the document. Retry with the same requestId.");
+  return response;
+}
+
+function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean) {
+  const server = new McpServer({ name: "Kumo", version: "1.0.0" }, {
+    instructions: "Use search or list_pages to locate a destination and fetch to read its current content or columns. Use the same requestId if retrying a create or append. Return the Kumo page URL after saving.",
+  });
+  const link = (page: Pick<PageRow, "id" | "title" | "type">) => ({
+    id: page.id, title: page.title, type: page.type, url: `${origin}/p/${encodeURIComponent(page.id)}`,
+  });
+
+  server.registerTool("search", {
+    description: "Search Kumo page titles and indexed text, including notes, board text and database rows.",
+    inputSchema: { query: z.string().trim().min(1).max(300) }, annotations: readOnly,
+  }, async ({ query }) => result({ results: (await searchPages(env, user, query)).map((p) => ({ ...link(p), snippet: p.snippet })) }));
+
+  server.registerTool("list_pages", {
+    description: "List top-level pages, a page's children, or a database's rows. Pass nextCursor to continue.",
+    inputSchema: { parentId: id.optional(), cursor: id.optional() }, annotations: readOnly,
+  }, async ({ parentId, cursor }) => {
+    if (parentId) await permittedPage(env, user, parentId, "view");
+    const access = await getAccessMap(env, user);
+    const hidden = [...access].filter(([, permission]) => permission === "none").map(([id]) => id);
+    const { results } = await env.DB.prepare(
+      `SELECT id, title, type FROM pages WHERE parent_id IS ? AND archived_at IS NULL AND id > ?
+       AND id NOT IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT 41`,
+    ).bind(parentId ?? null, cursor ?? "", JSON.stringify(hidden)).all<Pick<PageRow, "id" | "title" | "type">>();
+    return result({ results: results.slice(0, 40).map(link), nextCursor: results.length > 40 ? results[39].id : null });
+  });
+
+  server.registerTool("fetch", {
+    description: "Read a Kumo document, board's indexed text, database schema, or row and its field values. Use list_pages to read database rows. Pass nextOffset to continue reading long text.",
+    inputSchema: { id, offset: z.number().int().nonnegative().optional() }, annotations: readOnly,
+  }, async ({ id, offset = 0 }) => {
+    const row = await permittedPage(env, user, id, "view");
+    if (row.type === "database") {
+      const columns = describeColumns(await loadProperties(env, id));
+      return result({ ...link(row), text: row.title, columns });
+    }
+    let body: { text: string; nextOffset: number | null };
+    if (row.type === "doc") {
+      const response = await (await docStub(env, id)).fetch(`https://do/mcp/text?offset=${offset}`);
+      if (!response.ok) throw new Error("Could not read this document.");
+      body = await response.json<typeof body>();
+    } else {
+      const text = await env.DB.prepare("SELECT body FROM page_fts WHERE rowid = (SELECT rid FROM page_fts_rows WHERE page_id = ?)").bind(id).first<string>("body") ?? "";
+      const end = offset + 16_000;
+      body = { text: text.slice(offset, end), nextOffset: end < text.length ? end : null };
+    }
+    const db = row.database_id;
+    if (!db) return result({ ...link(row), ...body });
+    const permission = await getPageAccess(env, user, db);
+    if (!permission.exists || permission.archived || !atLeast(permission.access, "view")) return result({ ...link(row), ...body });
+    const fields = await readFields(env, await loadProperties(env, db), parseJson(row.properties, {}));
+    return result({ ...link(row), ...body, databaseId: db, fields });
+  });
+
+  if (!canWrite) return server;
+
+  server.registerTool("create_page", {
+    description: "Save a note or meeting minutes, create a task database, or add a task/record by setting parentId to a database. Fetch its columns before assigning fields. A child inherits its parent's permissions. Omitting parentId creates a workspace-wide root page.",
+    inputSchema: { requestId, title, parentId: id.optional(), kind: z.enum(["document", "task_database"]).optional(),
+      content: content.optional(), fields: fieldsSchema.optional() }, annotations: write,
+  }, async (input) => {
+    const pageId = await sha256(`mcp:create:${user.id}:${input.requestId}`);
+    const parent = input.parentId ? await permittedPage(env, user, input.parentId, "edit") : null;
+    const db = parent?.type === "database" ? parent.id : null;
+    const type = input.kind === "task_database" ? "database" : "doc";
+    if (type === "database" && (db || input.content)) throw new Error("Create task databases under a page or workspace root, with no document body.");
+    if (input.fields?.length && !db) throw new Error("Fields require a database as the parent.");
+    const existing = async () => {
+      const row = await permittedPage(env, user, pageId, "view");
+      if (row.type !== type || row.parent_id !== (parent?.id ?? null)) throw new Error("This requestId has already been used for another page.");
+      return result(link(row));
+    };
+    if (await getPageRow(env, pageId)) return existing();
+    const values = db ? await recordValues(env, user, db, input.fields ?? []) : {};
+    const properties = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null));
+    // Seed the room before publishing the page and its full-text index in one D1 transaction.
+    const bodyIndex = input.content ? await (await editNote(env, user, pageId, {
+      kind: "append", content: input.content, requestId: "initial", initial: true,
+    })).json<{ text: string; charCount: number }>() : undefined;
+    const schema = type === "database" ? databaseSchema(env, pageId, translator(userLocale(env, user.locale)), true) : [];
+    try {
+      await insertPage(env, user, { id: pageId, title: input.title, type, parentId: parent?.id ?? null, databaseId: db, properties, bodyIndex }, schema);
+    } catch (error) {
+      if (await getPageRow(env, pageId)) return existing(); // concurrent retry
+      throw error;
+    }
+    await pageChanged(env, pageId, db);
+    return result(link({ id: pageId, type, title: input.title }));
+  });
+
+  server.registerTool("append_to_page", {
+    description: "Append editable text blocks to an existing note or database row, preserving other editors' changes.",
+    inputSchema: { id, content, requestId }, annotations: write,
+  }, async ({ id, content, requestId }) => {
+    const row = await permittedPage(env, user, id, "edit");
+    if (row.type !== "doc") throw new Error("Only documents and database rows accept text blocks.");
+    await editNote(env, user, id, { kind: "append", content, requestId });
+    await pageChanged(env, id, row.database_id);
+    return result(link(row));
+  });
+
+  server.registerTool("replace_text", {
+    description: "Edit one unique passage within a document or task's text. Fetch the current text first. If it changed or is ambiguous, no text is replaced.",
+    inputSchema: { id, requestId, before: z.string().min(1).max(4000).regex(/^[^\uFFFC]+$/u), after: z.string().max(4000) },
+    annotations: { ...write, destructiveHint: true },
+  }, async ({ id, requestId, before, after }) => {
+    const row = await permittedPage(env, user, id, "edit");
+    if (row.type !== "doc") throw new Error("Only documents and database rows contain editable text blocks.");
+    await editNote(env, user, id, { kind: "replace", before, after, requestId });
+    await pageChanged(env, id, row.database_id);
+    return result(link(row));
+  });
+
+  server.registerTool("update_page", {
+    description: "Rename a page or update selected fields of an existing task/database row. Omitted fields keep their current values.",
+    inputSchema: { id, title: title.optional(), fields: fieldsSchema.optional() }, annotations: { ...write, destructiveHint: true },
+  }, async ({ id, title, fields }) => {
+    const row = await permittedPage(env, user, id, "edit");
+    if (!title && !fields?.length) throw new Error("Provide a title or fields to update.");
+    if (fields?.length && !row.database_id) throw new Error("Only a database row has fields.");
+    let values = {};
+    if (fields?.length && row.database_id) {
+      await permittedPage(env, user, row.database_id, "view");
+      values = await recordValues(env, user, row.database_id, fields);
+    }
+    const statements = [env.DB.prepare(
+      "UPDATE pages SET title = coalesce(?, title), properties = json_patch(properties, ?), updated_at = ?, updated_by = ? WHERE id = ? AND archived_at IS NULL",
+    ).bind(title ?? null, JSON.stringify(values), Date.now(), user.id, id)];
+    if (title) statements.push(ftsSetTitle(env, id, title));
+    await env.DB.batch(statements);
+    await pageChanged(env, id, row.database_id);
+    return result(link({ ...row, title: title ?? row.title }));
+  });
+  return server;
+}
+
+export interface McpGrant { userId: string; canWrite: boolean; generation?: number }
+
+export async function handleMcp(req: Request, env: Env, grant: McpGrant) {
+  // Recheck membership and role on each call, including tokens granted before a role change.
+  const row = await env.DB.prepare("SELECT * FROM users WHERE id = ? AND disabled = 0").bind(grant.userId).first<UserRow & { mcp_grant_generation: number }>();
+  const role = row && await resolveAllowedRole(env, row.email);
+  if (!row || !role) return Response.json({ error: "access_denied" }, { status: 403 });
+  if (grant.generation !== undefined && grant.generation !== row.mcp_grant_generation) {
+    const metadata = new URL("/.well-known/oauth-protected-resource/mcp", env.APP_URL || req.url);
+    return new Response(null, { status: 401, headers: { "WWW-Authenticate": `Bearer error="invalid_token", resource_metadata="${metadata}"` } });
+  }
+  if (req.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+  const origin = new URL(env.APP_URL || req.url).origin;
+  const server = workspaceServer(env, toUser({ ...row, role }), origin, grant.canWrite);
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+  await server.connect(transport);
+  try {
+    return await transport.handleRequest(req);
+  } finally {
+    await server.close();
+  }
+}

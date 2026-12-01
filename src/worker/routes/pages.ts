@@ -528,15 +528,13 @@ pageRoutes.post("/pages/:id/share", async (c) => {
 });
 
 // ---------- 検索 ----------
-pageRoutes.get("/search", async (c) => {
-  const user = c.get("user");
-  const q = (c.req.query("q") ?? "").trim();
-  if (!q) return c.json([]);
+export async function searchPages(env: Env, user: User, q: string): Promise<SearchResult[]> {
+  if (!q) return [];
   type Hit = { page_id: string; snip: string };
   let hits: Hit[];
   if ([...q].length >= 3) {
     const fts = `"${q.replace(/"/g, '""')}"`;
-    const { results } = await c.env.DB.prepare(
+    const { results } = await env.DB.prepare(
       `SELECT page_id, snippet(page_fts, 2, '«', '»', '…', 16) AS snip FROM page_fts WHERE page_fts MATCH ? ORDER BY rank LIMIT 80`,
     )
       .bind(fts)
@@ -544,20 +542,20 @@ pageRoutes.get("/search", async (c) => {
     hits = results;
   } else {
     const like = `%${q.replace(/[%_]/g, (m) => "\\" + m)}%`;
-    const { results } = await c.env.DB.prepare(
+    const { results } = await env.DB.prepare(
       `SELECT page_id, substr(body, max(1, instr(body, ?) - 20), 80) AS snip FROM page_fts WHERE title LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' LIMIT 80`,
     )
       .bind(q, like, like)
       .all<Hit>();
     hits = results;
   }
-  if (!hits.length) return c.json([]);
+  if (!hits.length) return [];
   const ids = hits.map((h) => h.page_id);
-  const { results: rows } = await c.env.DB.prepare(`SELECT * FROM pages WHERE +archived_at IS NULL AND id IN (${ids.map(() => "?").join(",")})`)
+  const { results: rows } = await env.DB.prepare(`SELECT * FROM pages WHERE +archived_at IS NULL AND id IN (${ids.map(() => "?").join(",")})`)
     .bind(...ids)
     .all<PageRow>();
   const byId = new Map(rows.map((r) => [r.id, r]));
-  const access = await getAccessMap(c.env, user);
+  const access = await getAccessMap(env, user);
   const out: SearchResult[] = [];
   for (const h of hits) {
     const r = byId.get(h.page_id);
@@ -566,8 +564,10 @@ pageRoutes.get("/search", async (c) => {
   }
   // タイトル一致を先頭に
   out.sort((a, b) => Number(b.title.includes(q)) - Number(a.title.includes(q)));
-  return c.json(out.slice(0, 40));
-});
+  return out.slice(0, 40);
+}
+
+pageRoutes.get("/search", async (c) => c.json(await searchPages(c.env, c.get("user"), (c.req.query("q") ?? "").trim())));
 
 // ---------- 通知 ----------
 pageRoutes.get("/notifications", async (c) => {

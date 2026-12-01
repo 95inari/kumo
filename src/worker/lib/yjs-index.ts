@@ -11,7 +11,7 @@ export interface DocIndex {
 }
 
 /** BlockNote の Yjs ドキュメントから検索用テキスト・ページリンク・メンションを抽出 */
-export function indexDoc(doc: Y.Doc): DocIndex {
+export function indexDoc(doc: Y.Doc, mode: "search" | "read" = "search"): DocIndex {
   const frag = doc.getXmlFragment(DOC_FRAGMENT);
   const lines: string[] = [];
   const pageLinks = new Set<string>();
@@ -21,9 +21,10 @@ export function indexDoc(doc: Y.Doc): DocIndex {
 
   const visit = (node: Y.XmlElement | Y.XmlText | Y.XmlHook) => {
     if (node instanceof Y.XmlText) {
-      for (const op of node.toDelta() as { insert: unknown }[]) {
+      for (const op of node.toDelta() as { insert: unknown; attributes?: { link?: { href?: string } } }[]) {
         if (typeof op.insert === "string") {
-          current += op.insert;
+          const href = mode === "read" && op.attributes?.link?.href;
+          current += href ? `[${op.insert}](${href})` : op.insert;
           charCount += op.insert.replace(/\s/g, "").length;
         }
         else if (op.insert instanceof Y.XmlElement) visit(op.insert);
@@ -32,6 +33,17 @@ export function indexDoc(doc: Y.Doc): DocIndex {
     }
     if (node instanceof Y.XmlElement) {
       const name = node.nodeName;
+      if (mode === "read") {
+        if (name === "blockGroup" && current.trim()) {
+          lines.push(current.trim());
+          current = "";
+        }
+        if (name === "heading") current += "#".repeat(Math.min(6, Math.max(1, Number(node.getAttribute("level")) || 1))) + " ";
+        if (name === "bulletListItem") current += "- ";
+        if (name === "numberedListItem") current += "1. ";
+        if (name === "checkListItem") current += String(node.getAttribute("checked")) === "true" ? "- [x] " : "- [ ] ";
+        if (name === "quote") current += "> ";
+      }
       if (name === "pageMention" || name === "pageLink" || name === "boardEmbed" || name === "databaseEmbed" || name === "choice") {
         const id = node.getAttribute("pageId");
         if (typeof id === "string" && id) pageLinks.add(id);
@@ -61,7 +73,8 @@ export function indexDoc(doc: Y.Doc): DocIndex {
   };
   for (const child of frag.toArray()) visit(child as Y.XmlElement | Y.XmlText);
   if (current.trim()) lines.push(current.trim());
-  return { text: lines.join("\n").slice(0, 200_000), charCount, pageLinks: [...pageLinks], userMentions: [...userMentions] };
+  const text = lines.join("\n");
+  return { text: mode === "read" ? text : text.slice(0, 200_000), charCount, pageLinks: [...pageLinks], userMentions: [...userMentions] };
 }
 
 /** スナップショットの本文で現在の本文を置き換える（コメントは残す）。クライアントには通常の更新として届く */

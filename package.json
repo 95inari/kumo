@@ -1,7 +1,7 @@
 {
   "name": "kumo",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -15,6 +15,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "deploy": "vite build && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "test:multi": "node scripts/multi-user-test.mjs",
+    "test:mcp": "node scripts/mcp-test.mjs",
     "i18n:extract": "node scripts/i18n.mjs extract",
     "i18n:check": "node scripts/i18n.mjs check"
   },
@@ -22,9 +23,11 @@
     "@blocknote/core": "^0.57.0",
     "@blocknote/mantine": "^0.57.0",
     "@blocknote/react": "^0.57.0",
+    "@cloudflare/workers-oauth-provider": "^1.4.0",
     "@excalidraw/excalidraw": "^0.18.1",
     "@mantine/core": "^9.7.4",
     "@mantine/hooks": "^9.7.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@tanstack/react-query": "^5.105.3",
     "clsx": "^2.1.1",
     "fflate": "^0.8.3",
@@ -38,7 +41,8 @@
     "y-partyserver": "^2.2.0",
     "y-prosemirror": "^1.3.7",
     "y-protocols": "^1.0.7",
-    "yjs": "^13.6.33"
+    "yjs": "^13.6.33",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.67.0",
@@ -54,6 +58,9 @@
   },
   "cloudflare": {
     "bindings": {
+      "OAUTH_KV": {
+        "description": "AI 連携の OAuth クライアント・同意・トークンの保存先"
+      },
       "DB": {
         "description": "ページ・ユーザー・データベースを保存する D1。名前はそのままで OK"
       },
