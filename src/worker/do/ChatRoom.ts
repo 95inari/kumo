@@ -394,6 +394,30 @@ export class ChatRoom extends Server<Env> {
       flush();
       return Response.json({ units: units.filter((u) => u.messages.length), last: tops.at(-1)?.seq ?? after });
     }
+    if (url.pathname === "/seed" && req.method === "POST") {
+      // デモの見本: メッセージをまとめて入れる（parent は同じ配列の中の親の位置）。Worker の中からだけ呼ぶ
+      const { messages } = await req.json<{ messages: { userId: string; body: string; parent?: number; at: number }[] }>();
+      const seqs: number[] = [];
+      for (const m of messages) {
+        const parent = m.parent !== undefined ? seqs[m.parent] : null;
+        const row = this.rows("INSERT INTO messages (id, parent_seq, user_id, body, files, created_at) VALUES (?, ?, ?, ?, '[]', ?) RETURNING *", newId(), parent ?? null, m.userId, m.body, m.at)[0];
+        seqs.push(row.seq);
+        if (parent != null) {
+          const p = this.one(parent)!;
+          const users = [m.userId, ...(JSON.parse(p.reply_users) as string[]).filter((u) => u !== m.userId)].slice(0, 3);
+          this.store.exec("UPDATE messages SET reply_count = reply_count + 1, last_reply_at = ?, reply_users = ? WHERE seq = ?", m.at, JSON.stringify(users), parent);
+        }
+        const fts = await this.env.DB.prepare("INSERT INTO chat_fts (page_id, seq, body) VALUES (?, ?, ?)").bind(this.name, row.seq, m.body).run();
+        this.store.exec("UPDATE messages SET fts_rid = ? WHERE seq = ?", fts.meta.last_row_id, row.seq);
+      }
+      const top = this.rows("SELECT seq, created_at FROM messages WHERE parent_seq IS NULL ORDER BY seq DESC LIMIT 1")[0];
+      if (top) {
+        await this.env.DB.prepare("INSERT INTO chat_heads (page_id, last_seq, last_at) VALUES (?, ?, ?) ON CONFLICT(page_id) DO UPDATE SET last_seq = excluded.last_seq, last_at = excluded.last_at")
+          .bind(this.name, top.seq, top.created_at)
+          .run();
+      }
+      return Response.json({ seqs });
+    }
     if (url.pathname === "/purge" && req.method === "POST") {
       for (const conn of this.getConnections()) conn.close(4004, "deleted");
       await this.ctx.storage.deleteAll();

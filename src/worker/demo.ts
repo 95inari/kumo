@@ -7,6 +7,7 @@
  * データは本番とは別の Worker・D1・R2 に置く（wrangler の設定を分けて、別の名前でデプロイする）。
  */
 import { Hono, type MiddlewareHandler } from "hono";
+import { getServerByName } from "partyserver";
 import type { AppEnv, Env } from "./env";
 import { createSession, upsertUser } from "./auth";
 import { clientInfo } from "./security";
@@ -67,6 +68,7 @@ export async function resetDemo(env: Env): Promise<void> {
     try {
       if (p.type === "doc") await (await docStub(env, p.id)).fetch("https://do/purge", { method: "POST" });
       if (p.type === "board") await (await boardStub(env, p.id)).fetch("https://do/purge", { method: "POST" });
+      if (p.type === "chat") await (await getServerByName(env.ChatRoom, p.id)).fetch("https://do/purge", { method: "POST" });
     } catch (e) {
       console.warn("demo reset: purge failed", p.id, e);
     }
@@ -81,6 +83,16 @@ export async function resetDemo(env: Env): Promise<void> {
     env.DB.prepare("DELETE FROM db_properties"),
     env.DB.prepare("DELETE FROM db_views"),
     env.DB.prepare("DELETE FROM notifications"),
+    // チャンネル・取り込み・ナレッジのまとめ
+    env.DB.prepare("DELETE FROM chat_heads"),
+    env.DB.prepare("DELETE FROM chat_reads"),
+    env.DB.prepare("DELETE FROM chat_fts"),
+    env.DB.prepare("DELETE FROM captures"),
+    env.DB.prepare("DELETE FROM capture_presets"),
+    env.DB.prepare("DELETE FROM knowledge_sources"),
+    env.DB.prepare("DELETE FROM knowledge_inbox"),
+    env.DB.prepare("DELETE FROM knowledge_runs"),
+    env.DB.prepare("DELETE FROM app_settings WHERE key LIKE 'knowledge:%'"),
     env.DB.prepare("DELETE FROM pages"),
     env.DB.prepare(`DELETE FROM sessions WHERE user_id IN (${guests})`),
     env.DB.prepare(`DELETE FROM users WHERE email LIKE '%@${GUEST_DOMAIN}'`),
@@ -103,6 +115,25 @@ export async function seedDemo(env: Env): Promise<void> {
   });
   await seedContent(env, owner, welcomeId, welcomeBlocks(t));
   await createGameProject(env, t, owner, { title: t("星降る街のパズル") });
+  await seedChannel(env, t, owner);
+}
+
+/** 見本のチャンネル: スレッドで期限の話をしているので、メッセージの一部を選んでタスクに入れてみられる */
+async function seedChannel(env: Env, t: Translate, owner: Awaited<ReturnType<typeof upsertUser>>): Promise<void> {
+  const aoi = await upsertUser(env, { email: "aoi@kumo.invalid", name: "Aoi" }, "member");
+  const ren = await upsertUser(env, { email: "ren@kumo.invalid", name: "Ren" }, "member");
+  const channelId = await insertPage(env, owner, { type: "chat", parentId: null, title: t("全体"), sortKey: await sortKeyFor(env, null) });
+  const at = now() - 3 * 3600_000;
+  await (await getServerByName(env.ChatRoom, channelId)).fetch("https://do/seed", {
+    method: "POST",
+    body: JSON.stringify({
+      messages: [
+        { userId: aoi.id, body: t("タイトル画面のスタートボタンが、スマホだと押しにくいという声が来ています。"), at },
+        { userId: ren.id, body: t("再現しました。ボタンの当たり判定が小さいので、12/20 までに直します。"), parent: 0, at: at + 20 * 60_000 },
+        { userId: aoi.id, body: t("ありがとう！直したら、テスト用のビルドを共有してください。"), parent: 0, at: at + 35 * 60_000 },
+      ],
+    }),
+  });
 }
 
 function welcomeBlocks(t: Translate) {
@@ -112,6 +143,7 @@ function welcomeBlocks(t: Translate) {
     { type: "bulletListItem" as const, text: t("空の行で「/」を押して、見出し・ToDo・表などのブロックを入れる") },
     { type: "bulletListItem" as const, text: t("「アイデアボード」を開き、右のパレットの「テンプレート」から図を入れる") },
     { type: "bulletListItem" as const, text: t("「タスク」のボード表示で、カードをドラッグしてステータスを変える") },
+    { type: "bulletListItem" as const, text: t("「#全体」チャンネルのスレッドで文章を選び、「データベースに入れる」でタスクの名前や期限に入れる") },
     { type: "bulletListItem" as const, text: t("タイムライン表示で、バーをドラッグして日程を変える") },
     { type: "bulletListItem" as const, text: t("左上のアカウントメニューの「言語」で、画面の言語を切り替える") },
     { type: "bulletListItem" as const, text: t("別のブラウザでも開いて、同時編集とほかの人のカーソルを見る") },

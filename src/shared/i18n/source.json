@@ -222,10 +222,10 @@
     "src/client/pages/AdminIntegrations.tsx:159"
   ],
   "Kumo のデモです。だれでもゲストとして編集でき、データは1時間ごとに最初の状態に戻ります。個人情報は入力しないでください。": [
-    "src/worker/demo.ts:110"
+    "src/worker/demo.ts:141"
   ],
   "Kumo のデモへようこそ": [
-    "src/worker/demo.ts:99"
+    "src/worker/demo.ts:111"
   ],
   "Kumo のナレッジのまとめを、毎日 {0} 時に繰り返すタスクとして登録してください。\n毎回、Kumo の knowledge_backlog を呼び、返ってくる手順（guidance）に従って、まとめ待ちの会話をナレッジベースの記事にしてください。batch を書き終えるたびに finish_knowledge_batch を呼んでください。\nまとめ待ちが無いときは何もしなくてかまいません。終わったら、作った記事と追記した記事を Kumo のリンク付きで短く報告してください。": [
     "src/client/lib/knowledgePrompt.ts:8"
@@ -237,7 +237,7 @@
     "src/worker/slack/routes.ts:104"
   ],
   "Kumo は MIT ライセンスのオープンソースです。Cloudflare のアカウントがあれば、自分の環境に無料で立てられます。": [
-    "src/worker/demo.ts:119"
+    "src/worker/demo.ts:151"
   ],
   "Kumo をカスタムコネクタとして追加してください。MCP URL は {0}、接続方式は Streamable HTTP、認証は OAuth（動的クライアント登録）です。追加したら、Kumo にログインするボタンを表示してください。": [
     "src/client/components/AiConnectionsDialog.tsx:59"
@@ -629,6 +629,9 @@
     "src/client/import/ImportDialog.tsx:210",
     "src/client/import/runner.ts:124"
   ],
+  "「#全体」チャンネルのスレッドで文章を選び、「データベースに入れる」でタスクの名前や期限に入れる": [
+    "src/worker/demo.ts:146"
+  ],
   "「Notion から取り込み（{0}）」というページの中にまとめる": [
     "src/client/import/ImportDialog.tsx:230"
   ],
@@ -676,10 +679,10 @@
     "src/client/database/flow/FlowSettings.tsx:76"
   ],
   "「アイデアボード」を開き、右のパレットの「テンプレート」から図を入れる": [
-    "src/worker/demo.ts:113"
+    "src/worker/demo.ts:144"
   ],
   "「タスク」のボード表示で、カードをドラッグしてステータスを変える": [
-    "src/worker/demo.ts:114"
+    "src/worker/demo.ts:145"
   ],
   "「前提タスク」プロパティを作成": [
     "src/client/database/timeline/Settings.tsx:110"
@@ -701,6 +704,9 @@
   ],
   "あなたに割り当てられたタスクはありません": [
     "src/client/pages/MyTasksPage.tsx:342"
+  ],
+  "ありがとう！直したら、テスト用のビルドを共有してください。": [
+    "src/worker/demo.ts:133"
   ],
   "いいえ": [
     "src/client/board/templates/templates.ts:223",
@@ -1318,13 +1324,13 @@
     "src/worker/do/BoardRoom.ts:41"
   ],
   "ゲスト {0}": [
-    "src/worker/demo.ts:50"
+    "src/worker/demo.ts:51"
   ],
   "ゲストとして試す": [
     "src/client/pages/LoginPage.tsx:69"
   ],
   "ゲストの作成が多すぎます。しばらくしてからお試しください。": [
-    "src/worker/demo.ts:48"
+    "src/worker/demo.ts:49"
   ],
   "ゲームの機能やシステムのまとまり": [
     "src/shared/board.ts:63"
@@ -1569,6 +1575,9 @@
   "タイトル画面でボタンを連打すると二重遷移する": [
     "src/worker/routes/templates.ts:385"
   ],
+  "タイトル画面のスタートボタンが、スマホだと押しにくいという声が来ています。": [
+    "src/worker/demo.ts:131"
+  ],
   "タイムゾーン": [
     "src/client/pages/AdminIntegrations.tsx:245"
   ],
@@ -1589,7 +1598,7 @@
     "src/client/database/TimelineView.tsx:879"
   ],
   "タイムライン表示で、バーをドラッグして日程を変える": [
-    "src/worker/demo.ts:115"
+    "src/worker/demo.ts:147"
   ],
   "タグ": [
     "src/worker/lib/database.ts:41",
@@ -1743,7 +1752,7 @@
     "src/client/database/meta.tsx:146"
   ],
   "デモでは使えない機能です。自分の環境に立てると使えます。": [
-    "src/worker/demo.ts:32"
+    "src/worker/demo.ts:33"
   ],
   "データ": [
     "src/shared/board.ts:70"
@@ -2962,6 +2971,9 @@
   "入力・操作": [
     "src/shared/board.ts:69"
   ],
+  "全体": [
+    "src/worker/demo.ts:125"
+  ],
   "全体を表示": [
     "src/client/database/FlowView.tsx:672"
   ],
@@ -3014,6 +3026,9 @@
   ],
   "再接続": [
     "src/client/board/ui/ConnectionBanner.tsx:23"
+  ],
+  "再現しました。ボタンの当たり判定が小さいので、12/20 までに直します。": [
+    "src/worker/demo.ts:132"
   ],
   "再現手順": [
     "src/worker/routes/templates.ts:279"
@@ -3118,7 +3133,7 @@
     "src/worker/routes/templates.ts:408"
   ],
   "別のブラウザでも開いて、同時編集とほかの人のカーソルを見る": [
-    "src/worker/demo.ts:117"
+    "src/worker/demo.ts:149"
   ],
   "制作中": [
     "src/worker/routes/templates.ts:214"
@@ -3412,7 +3427,7 @@
     "src/client/database/TimelineView.tsx:847"
   ],
   "左上のアカウントメニューの「言語」で、画面の言語を切り替える": [
-    "src/worker/demo.ts:116"
+    "src/worker/demo.ts:148"
   ],
   "左側に表示するプロパティ": [
     "src/client/database/timeline/Settings.tsx:116"
@@ -3754,7 +3769,7 @@
     "src/worker/routes/tasks.ts:277"
   ],
   "星降る街のパズル": [
-    "src/worker/demo.ts:105"
+    "src/worker/demo.ts:117"
   ],
   "昨日": [
     "src/client/database/compute.ts:71",
@@ -4286,7 +4301,7 @@
     "src/client/database/meta.tsx:122"
   ],
   "空の行で「/」を押して、見出し・ToDo・表などのブロックを入れる": [
-    "src/worker/demo.ts:112"
+    "src/worker/demo.ts:143"
   ],
   "立ち絵": [
     "src/worker/routes/templates.ts:294"
@@ -4444,7 +4459,7 @@
   ],
   "自分の環境に立てる": [
     "src/client/components/Layout.tsx:22",
-    "src/worker/demo.ts:118"
+    "src/worker/demo.ts:150"
   ],
   "自分自身の管理者権限は外せません": [
     "src/worker/routes/admin.ts:63"
@@ -4637,7 +4652,7 @@
     "src/client/pages/LoginPage.tsx:92"
   ],
   "試してみること": [
-    "src/worker/demo.ts:111"
+    "src/worker/demo.ts:142"
   ],
   "話者": [
     "src/client/editor/scenario/views.tsx:118",
