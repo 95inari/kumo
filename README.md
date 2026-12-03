@@ -17,6 +17,8 @@
 | ![ボード](docs/images/screenshot-board.png) | ![データベース](docs/images/screenshot-database.png) |
 | **チャット（チャンネル・スレッド・DM）** | **データベースに入れる（メッセージから選んだ文章を）** |
 | ![チャット（チャンネルと DM の一覧、スレッド、入力中の表示）](docs/images/screenshot-chat.png) | ![返信の「12/20」を、タスクの「期間」に入れる](docs/images/screenshot-capture.png) |
+| **通知（パソコン・スマホ）** | **アプリとして使う（PWA）** |
+| ![通知の設定（このブラウザで受け取る・内容を出す・通知音・通知しない時間帯）](docs/images/screenshot-notify.png) | ![アプリとして使う（iPhone・iPad のホーム画面への追加のしかた）](docs/images/screenshot-install.png) |
 
 ## できること
 

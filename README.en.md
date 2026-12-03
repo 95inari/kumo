@@ -19,6 +19,8 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 | ![Timeline](docs/images/en/timeline.png) | ![Language picker](docs/images/en/languages.png) |
 | **Chat (channels, threads, DMs)** | **Add to database (straight from a message)** |
 | ![Chat with the channel and DM list, a thread, and a typing indicator](docs/images/en/chat.png) | ![Putting "12/20" from a reply into a task's Period](docs/images/en/capture.png) |
+| **Notifications (desktop and phone)** | **Use as an app (PWA)** |
+| ![Notification settings: this browser, message contents, sound, and quiet hours](docs/images/en/notify.png) | ![Use as an app: adding Kumo to an iPhone or iPad home screen](docs/images/en/install.png) |
 
 ## Features
 
