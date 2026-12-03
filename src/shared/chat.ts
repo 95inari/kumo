@@ -36,6 +36,9 @@ export interface ChatMessage {
   /** 返信した人（最近の 3 人まで） */
   replyUsers: string[];
   reactions: ChatReaction[];
+  /** ピン留めした時刻と人 */
+  pinnedAt: number | null;
+  pinnedBy: string | null;
 }
 
 export const CHAT_PAGE = 50;
@@ -51,7 +54,14 @@ export type ChatClientMessage =
   | { t: "react"; seq: number; emoji: string }
   /** before: これより古いもの / parent: スレッドの返信 / around: その番号の前後 */
   | { t: "history"; before?: number; parent?: number; around?: number }
-  | { t: "read"; seq: number }
+  /** parent を付けるとスレッドを読んだ（スレッドの一覧の未読を消す） */
+  | { t: "read"; seq: number; parent?: number }
+  /** 入力中（数秒おきに送る） */
+  | { t: "typing"; parent?: number | null }
+  /** ピン留めする・外す */
+  | { t: "pin"; seq: number }
+  /** ピン留めの一覧 */
+  | { t: "pins" }
   /** 権限が変わったので確かめ直してほしい */
   | { t: "recheck" };
 
@@ -60,7 +70,105 @@ export type ChatServerMessage =
   | { t: "msg"; message: ChatMessage }
   | { t: "history"; parent: number | null; messages: ChatMessage[]; hasMore: boolean; around?: number }
   | { t: "access"; access: Access; archived: boolean }
+  | { t: "typing"; userId: string; parent: number | null }
+  | { t: "pins"; messages: ChatMessage[] }
   | { t: "error"; message: string; id?: string };
+
+// ===== チャット画面の API（/api/chat） =====
+
+/** サイドバーに出す会話（参加しているチャンネルと DM） */
+export interface ChatConversation {
+  id: string;
+  /** チャンネル名（DM は参加者の名前を並べたもの。表示は members から作る） */
+  name: string;
+  dm: boolean;
+  /** 非公開チャンネル（招待された人だけ） */
+  private: boolean;
+  /** 全員が参加するチャンネル（抜けられない） */
+  everyone: boolean;
+  topic: string;
+  /** DM の参加者（自分を含む） */
+  members: string[];
+  createdBy: string | null;
+  muted: boolean;
+  starred: boolean;
+  unread: boolean;
+  /** 未読のメッセージの数（だいたい） */
+  unreadCount: number;
+  /** 未読のメンションの数 */
+  mentions: number;
+  lastAt: number;
+}
+
+export interface ChatOverview {
+  conversations: ChatConversation[];
+  /** 未読の返信があるスレッドの数 */
+  threadsUnread: number;
+  /** 未読のメンション・返信の数 */
+  activityUnread: number;
+}
+
+/** チャンネルを探す（/api/chat/browse） */
+export interface ChatBrowseItem {
+  id: string;
+  name: string;
+  private: boolean;
+  everyone: boolean;
+  topic: string;
+  memberCount: number;
+  joined: boolean;
+  createdAt: number;
+  createdBy: string | null;
+}
+
+/** 参加しているスレッド（/api/chat/threads） */
+export interface ChatThreadItem {
+  pageId: string;
+  name: string;
+  dm: boolean;
+  root: number;
+  rootUserId: string | null;
+  rootText: string;
+  lastText: string;
+  lastUserId: string | null;
+  lastReplyAt: number;
+  unread: boolean;
+}
+
+/** メンション・返信（/api/chat/activity） */
+export interface ChatActivityItem {
+  id: string;
+  kind: "mention" | "reply";
+  pageId: string;
+  name: string;
+  dm: boolean;
+  anchor: string | null;
+  actorId: string | null;
+  body: string;
+  readAt: number | null;
+  createdAt: number;
+}
+
+/** 保存したメッセージ（/api/chat/saved） */
+export interface ChatSavedItem {
+  pageId: string;
+  name: string;
+  dm: boolean;
+  seq: number;
+  parent: number | null;
+  text: string;
+  authorId: string | null;
+  messageAt: number;
+  savedAt: number;
+}
+
+/** チャンネル名: 前後の空白と先頭の # を除き、空白は - に、英字は小文字に（80 文字まで） */
+export function channelName(raw: string): string {
+  return raw.trim().replace(/^#+/, "").trim().replace(/\s+/g, "-").toLowerCase().slice(0, 80);
+}
+
+/** メッセージへの目印（?m=）: スレッドの返信は 親/返信 */
+export const messageAnchor = (m: { seq: number; parent: number | null }) => (m.parent ? `${m.parent}/${m.seq}` : String(m.seq));
 
 const MENTION = /<@([A-Za-z0-9_-]{1,64})>/g;
 

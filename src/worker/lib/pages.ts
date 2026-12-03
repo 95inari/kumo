@@ -28,6 +28,8 @@ export interface PageRow {
   archived_at: number | null;
   archived_by: string | null;
   char_count?: number;
+  /** 1 = ダイレクトメッセージ */
+  dm?: number;
 }
 
 export const toSummary = (r: PageRow, access: Access): PageSummary => ({
@@ -55,6 +57,7 @@ export const toPage = (r: PageRow, access: Access): Page => ({
   updatedBy: r.updated_by,
   createdAt: r.created_at,
   archivedAt: r.archived_at,
+  ...(r.dm ? { dm: true } : {}),
 });
 
 export async function getPageRow(env: Env, id: string): Promise<PageRow | null> {
@@ -111,6 +114,8 @@ export async function insertPage(
     sortKey?: string;
     isTemplate?: boolean;
     fullWidth?: boolean;
+    /** ダイレクトメッセージ（参加者だけが見られる） */
+    dm?: boolean;
   },
   extraStatements: D1PreparedStatement[] = [],
 ): Promise<string> {
@@ -118,8 +123,8 @@ export async function insertPage(
   const t = now();
   const sortKey = p.sortKey ?? (await sortKeyFor(env, p.parentId, { databaseId: p.databaseId }));
   const insert = env.DB.prepare(
-    `INSERT INTO pages (id, parent_id, database_id, type, title, icon, cover, sort_key, properties, is_template, full_width, created_by, updated_by, created_at, updated_at, char_count)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO pages (id, parent_id, database_id, type, title, icon, cover, sort_key, properties, is_template, full_width, created_by, updated_by, created_at, updated_at, char_count, dm)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -138,6 +143,7 @@ export async function insertPage(
       t,
       t,
       p.bodyIndex?.charCount ?? 0,
+      p.dm ? 1 : 0,
     );
   await env.DB.batch([insert, ...ftsUpsert(env, id, p.title ?? "", p.bodyIndex?.text ?? ""), ...extraStatements]);
   return id;

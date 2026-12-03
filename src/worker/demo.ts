@@ -86,6 +86,9 @@ export async function resetDemo(env: Env): Promise<void> {
     // チャンネル・取り込み・ナレッジのまとめ
     env.DB.prepare("DELETE FROM chat_heads"),
     env.DB.prepare("DELETE FROM chat_reads"),
+    env.DB.prepare("DELETE FROM chat_members"),
+    env.DB.prepare("DELETE FROM chat_threads"),
+    env.DB.prepare("DELETE FROM chat_saved"),
     env.DB.prepare("DELETE FROM chat_fts"),
     env.DB.prepare("DELETE FROM captures"),
     env.DB.prepare("DELETE FROM capture_presets"),
@@ -134,6 +137,8 @@ async function seedChannel(env: Env, t: Translate, owner: Awaited<ReturnType<typ
       ],
     }),
   });
+  // 全員が参加するチャンネルにする（ゲストのチャット画面にも最初から出る）
+  await env.DB.prepare("UPDATE chat_heads SET everyone = 1, topic = ? WHERE page_id = ?").bind(t("お知らせと雑談"), channelId).run();
 }
 
 function welcomeBlocks(t: Translate) {

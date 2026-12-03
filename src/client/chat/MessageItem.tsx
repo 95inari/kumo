@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import clsx from "clsx";
-import { DatabaseZap, FileIcon, Link2, MessageSquareReply, Pencil, SmilePlus, Trash2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, DatabaseZap, FileIcon, Link2, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Trash2 } from "lucide-react";
 import { QUICK_REACTIONS, type ChatMessage } from "../../shared/chat";
 import type { CaptureInfo } from "../../shared/capture";
 import type { User } from "../../shared/types";
 import { formatDateTime, t } from "../lib/i18n";
-import { Avatar, EmojiPicker, Popover, Tag, toast } from "../components/ui";
+import { Avatar, EmojiPicker, Menu, Popover, Tag, toast, type MenuItem } from "../components/ui";
 import { openPeek } from "../database/peek";
 import { MessageBody, decodeMentions } from "./body";
 import { Composer } from "./Composer";
@@ -20,6 +20,13 @@ export interface MessageActions {
   openThread?: (seq: number) => void;
   capture: (m: ChatMessage, text?: string) => void;
   link: (m: ChatMessage) => string;
+  pin: (seq: number) => void;
+  save: (m: ChatMessage) => void;
+  isSaved: (seq: number) => boolean;
+  startEdit: (seq: number) => void;
+  stopEdit: () => void;
+  channelName: (id: string) => string | undefined;
+  channels: { id: string; name: string }[];
 }
 
 /** メッセージ 1 件（grouped: 直前と同じ人の続きなら名前とアイコンを省く） */
@@ -33,6 +40,7 @@ export function MessageItem({
   highlight,
   captures,
   actions,
+  editing,
   inThread,
 }: {
   m: ChatMessage;
@@ -44,14 +52,19 @@ export function MessageItem({
   highlight?: boolean;
   captures?: CaptureInfo[];
   actions: MessageActions;
+  editing?: boolean;
   inThread?: boolean;
 }) {
   const navigate = useNavigate();
-  const [editing, setEditing] = useState(false);
   const [reactAnchor, setReactAnchor] = useState<HTMLElement | null>(null);
   const [moreEmoji, setMoreEmoji] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const user = userById(m.userId);
   const mine = m.userId === me;
+  const saved = actions.isSaved(m.seq);
+  const pinned = !!m.pinnedAt;
+  // ピン留め・保存の印があるときは、名前とアイコンも出す
+  const showHead = !grouped || pinned || saved;
 
   if (m.deleted && !m.replyCount) {
     return (
@@ -61,16 +74,63 @@ export function MessageItem({
     );
   }
 
+  const copyLink = () => void navigator.clipboard.writeText(actions.link(m)).then(() => toast(t("リンクをコピーしました")));
+  const menuItems: MenuItem[] = [
+    ...(canWrite ? [{ label: pinned ? t("ピン留めを外す") : t("チャンネルにピン留め"), icon: pinned ? <PinOff size={15} /> : <Pin size={15} />, onClick: () => actions.pin(m.seq) }] : []),
+    { label: saved ? t("保存を外す") : t("あとで読むに保存"), icon: saved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />, onClick: () => actions.save(m) },
+    { label: t("リンクをコピー"), icon: <Link2 size={15} />, onClick: copyLink },
+    { label: t("データベースに入れる"), icon: <DatabaseZap size={15} />, onClick: () => actions.capture(m) },
+    ...(mine && canWrite ? [{ divider: true, label: "" }, { label: t("メッセージを編集"), icon: <Pencil size={15} />, onClick: () => actions.startEdit(m.seq), hint: "↑" }] : []),
+    ...((mine && canWrite) || canModerate
+      ? [
+          ...(mine && canWrite ? [] : [{ divider: true, label: "" }]),
+          {
+            label: t("メッセージを削除"),
+            icon: <Trash2 size={15} />,
+            danger: true,
+            onClick: () => {
+              if (confirm(t("このメッセージを削除しますか？"))) actions.remove(m.seq);
+            },
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div
       data-chat-seq={m.seq}
-      className={clsx("group relative flex gap-3 px-5 py-0.5 hover:bg-[var(--bg-hover)]", !grouped && "mt-2 pt-1.5", highlight && "bg-amber-100/60 dark:bg-amber-500/15")}
+      className={clsx(
+        "group relative flex gap-3 px-5 py-0.5",
+        !editing && "hover:bg-[var(--bg-hover)]",
+        showHead && "mt-2 pt-1.5",
+        highlight && "bg-amber-100/60 dark:bg-amber-500/15",
+        !highlight && pinned && "bg-amber-50/70 dark:bg-amber-500/[0.07]",
+        !highlight && !pinned && saved && "bg-[color-mix(in_srgb,var(--accent)_6%,transparent)]",
+        editing && "bg-amber-50/60 dark:bg-amber-500/10",
+      )}
     >
-      <div className="w-9 shrink-0">{!grouped ? <Avatar user={user} size={36} /> : <span className="invisible group-hover:visible text-[10px] text-faint leading-6">{timeOf(m.createdAt)}</span>}</div>
+      <div className="w-9 shrink-0">
+        {(pinned || saved) && <div className="h-[18px]" />}
+        {showHead ? <Avatar user={user} size={36} /> : <span className="invisible group-hover:visible text-[10px] text-faint leading-6">{timeOf(m.createdAt)}</span>}
+      </div>
       <div className="min-w-0 flex-1">
-        {!grouped && (
+        {(pinned || saved) && (
+          <div className="flex items-center gap-3 text-[11.5px] text-soft h-[18px] -ml-0.5">
+            {pinned && (
+              <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                <Pin size={12} /> {t("{0} がピン留め", userById(m.pinnedBy ?? "")?.name ?? "")}
+              </span>
+            )}
+            {saved && (
+              <span className="flex items-center gap-1 text-[var(--accent)]">
+                <Bookmark size={12} /> {t("あとで読む")}
+              </span>
+            )}
+          </div>
+        )}
+        {showHead && (
           <div className="flex items-baseline gap-2">
-            <span className="font-semibold text-[14px]">{user?.name ?? t("不明なユーザー")}</span>
+            <span className="font-bold text-[14.5px]">{user?.name ?? t("不明なユーザー")}</span>
             <span className="text-[11px] text-faint" title={formatDateTime(m.createdAt)}>
               {timeOf(m.createdAt)}
             </span>
@@ -78,12 +138,12 @@ export function MessageItem({
         )}
         {editing ? (
           <div className="my-1">
-            <EditBox m={m} userById={userById} onDone={() => setEditing(false)} onSave={(body) => actions.edit(m.seq, body)} />
+            <EditBox m={m} userById={userById} actions={actions} />
           </div>
         ) : m.deleted ? (
           <div className="text-[13px] text-faint italic">{t("このメッセージは削除されました")}</div>
         ) : (
-          <div data-chat-body={m.seq} className="text-[14px] leading-relaxed whitespace-pre-wrap break-words select-text">
+          <div data-chat-body={m.seq} className="text-[14.5px] leading-[1.55] whitespace-pre-wrap break-words select-text">
             <MessageBody body={m.body} userById={userById} me={me} />
             {m.editedAt && <span className="text-[11px] text-faint ml-1">{t("（編集済み）")}</span>}
           </div>
@@ -105,19 +165,27 @@ export function MessageItem({
           </div>
         )}
         {m.reactions.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-1">
+          <div className="flex flex-wrap items-center gap-1 mt-1">
             {m.reactions.map((r) => (
               <button
                 key={r.emoji}
                 disabled={!canWrite}
-                title={r.users.map((u) => userById(u)?.name ?? u).join(", ")}
-                className={clsx("inline-flex items-center gap-1 rounded-full border px-2 text-[12px] leading-[22px]", r.users.includes(me) ? "border-[var(--accent)] bg-[var(--accent)]/10" : "border-c hover-bg")}
+                title={t("{0} がリアクション", r.users.map((u) => userById(u)?.name ?? u).join(", "))}
+                className={clsx(
+                  "inline-flex items-center gap-1 rounded-full border px-2 text-[12px] leading-[22px]",
+                  r.users.includes(me) ? "border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]" : "border-c bg-soft hover:border-[color-mix(in_srgb,var(--fg)_30%,transparent)]",
+                )}
                 onClick={() => actions.react(m.seq, r.emoji)}
               >
                 <span>{r.emoji}</span>
-                <span className="tabular-nums text-soft">{r.users.length}</span>
+                <span className={clsx("tabular-nums", r.users.includes(me) ? "text-[var(--accent)] font-medium" : "text-soft")}>{r.users.length}</span>
               </button>
             ))}
+            {canWrite && (
+              <button className="inline-flex items-center rounded-full border border-c bg-soft px-1.5 leading-[22px] text-faint opacity-0 group-hover:opacity-100 hover:text-[var(--fg)]" title={t("リアクションを追加")} onClick={(e) => setReactAnchor(e.currentTarget)}>
+                <SmilePlus size={14} />
+              </button>
+            )}
           </div>
         )}
         {!!captures?.length && (
@@ -137,65 +205,60 @@ export function MessageItem({
           </div>
         )}
         {!inThread && m.replyCount > 0 && actions.openThread && (
-          <button className="mt-1 flex items-center gap-2 rounded-md px-1.5 py-0.5 -ml-1.5 hover:bg-[var(--bg)] text-[12.5px]" onClick={() => actions.openThread?.(m.seq)}>
+          <button
+            className="group/thread mt-1 flex items-center gap-2 rounded-md border border-transparent px-1.5 py-0.5 -ml-1.5 hover:border-c hover:bg-[var(--bg)] text-[12.5px] max-w-full"
+            onClick={() => actions.openThread?.(m.seq)}
+          >
             <span className="flex -space-x-1">
               {m.replyUsers.map((u) => (
-                <Avatar key={u} user={userById(u)} size={18} ring />
+                <Avatar key={u} user={userById(u)} size={20} />
               ))}
             </span>
-            <span className="text-[var(--accent)] font-medium">{t("{0} 件の返信", m.replyCount)}</span>
-            {m.lastReplyAt && <span className="text-faint">{formatDateTime(m.lastReplyAt)}</span>}
+            <span className="text-[var(--accent)] font-semibold">{t("{0} 件の返信", m.replyCount)}</span>
+            {m.lastReplyAt && <span className="text-faint group-hover/thread:hidden">{t("最終返信 {0}", formatDateTime(m.lastReplyAt))}</span>}
+            <span className="text-faint hidden group-hover/thread:inline">{t("スレッドを表示")}</span>
           </button>
         )}
       </div>
 
       {/* マウスを乗せたときの操作 */}
       {!editing && !m.deleted && (
-        <div className="absolute right-4 -top-3 hidden group-hover:flex items-center rounded-md border border-c bg-[var(--bg)] shadow-sm">
+        <div
+          className={clsx(
+            "absolute right-4 -top-4 items-center rounded-lg border border-c bg-[var(--bg)] shadow-sm p-0.5 z-10",
+            menuAnchor || reactAnchor ? "flex" : "hidden group-hover:flex",
+          )}
+        >
           {canWrite &&
             QUICK_REACTIONS.slice(0, 3).map((e) => (
-              <button key={e} className="px-1.5 py-1 hover-bg text-[14px]" onClick={() => actions.react(m.seq, e)}>
+              <button key={e} className="w-7 h-7 rounded hover-bg text-[15px]" title={t("{0} でリアクション", e)} onClick={() => actions.react(m.seq, e)}>
                 {e}
               </button>
             ))}
           {canWrite && (
-            <button className="p-1.5 hover-bg text-soft" title={t("リアクション")} onClick={(e) => setReactAnchor(e.currentTarget)}>
-              <SmilePlus size={15} />
-            </button>
+            <ToolButton title={t("リアクションを追加")} onClick={(e) => setReactAnchor(e.currentTarget)}>
+              <SmilePlus size={16} />
+            </ToolButton>
           )}
           {!inThread && actions.openThread && canWrite && (
-            <button className="p-1.5 hover-bg text-soft" title={t("スレッドで返信")} onClick={() => actions.openThread?.(m.seq)}>
-              <MessageSquareReply size={15} />
-            </button>
+            <ToolButton title={t("スレッドで返信")} onClick={() => actions.openThread?.(m.seq)}>
+              <MessageSquareReply size={16} />
+            </ToolButton>
           )}
-          <button className="p-1.5 hover-bg text-soft" title={t("データベースに入れる")} onClick={() => actions.capture(m)}>
-            <DatabaseZap size={15} />
-          </button>
-          <button
-            className="p-1.5 hover-bg text-soft"
-            title={t("リンクをコピー")}
-            onClick={() => void navigator.clipboard.writeText(actions.link(m)).then(() => toast(t("リンクをコピーしました")))}
-          >
-            <Link2 size={15} />
-          </button>
-          {mine && canWrite && (
-            <button className="p-1.5 hover-bg text-soft" title={t("編集")} onClick={() => setEditing(true)}>
-              <Pencil size={15} />
-            </button>
-          )}
-          {((mine && canWrite) || canModerate) && (
-            <button
-              className="p-1.5 hover-bg text-red-500"
-              title={t("削除")}
-              onClick={() => {
-                if (confirm(t("このメッセージを削除しますか？"))) actions.remove(m.seq);
-              }}
-            >
-              <Trash2 size={15} />
-            </button>
-          )}
+          <ToolButton title={saved ? t("保存を外す") : t("あとで読むに保存")} onClick={() => actions.save(m)} active={saved}>
+            {saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+          </ToolButton>
+          <ToolButton title={t("データベースに入れる")} onClick={() => actions.capture(m)}>
+            <DatabaseZap size={16} />
+          </ToolButton>
+          <ToolButton title={t("その他")} onClick={(e) => setMenuAnchor(e.currentTarget)}>
+            <MoreHorizontal size={16} />
+          </ToolButton>
         </div>
       )}
+      <Popover anchor={menuAnchor} open={!!menuAnchor} onClose={() => setMenuAnchor(null)} placement="bottom-end">
+        <Menu items={menuItems} onClose={() => setMenuAnchor(null)} />
+      </Popover>
       <Popover
         anchor={reactAnchor}
         open={!!reactAnchor}
@@ -237,21 +300,35 @@ export function MessageItem({
   );
 }
 
-function EditBox({ m, userById, onDone, onSave }: { m: ChatMessage; userById: (id: string) => User | undefined; onDone: () => void; onSave: (body: string) => void }) {
-  const [picked] = useState(() => new Map<string, string>());
-  const [initial] = useState(() => decodeMentions(m.body, userById, picked));
+function ToolButton({ title, onClick, active, children }: { title: string; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; active?: boolean; children: React.ReactNode }) {
   return (
-    <Composer
-      compact
-      autoFocus
-      placeholder=""
-      initial={initial}
-      picked={picked}
-      onCancel={onDone}
-      onSend={(body) => {
-        if (body !== m.body) onSave(body);
-        onDone();
-      }}
-    />
+    <button className={clsx("w-7 h-7 rounded flex items-center justify-center hover-bg", active ? "text-[var(--accent)]" : "text-soft")} title={title} aria-label={title} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+function EditBox({ m, userById, actions }: { m: ChatMessage; userById: (id: string) => User | undefined; actions: MessageActions }) {
+  const [picked] = useState(() => new Map<string, string>());
+  const [channels] = useState(() => new Map<string, string>());
+  const [initial] = useState(() => decodeMentions(m.body, userById, picked, actions.channelName, channels));
+  return (
+    <>
+      <Composer
+        compact
+        autoFocus
+        placeholder=""
+        initial={initial}
+        picked={picked}
+        pickedChannels={channels}
+        channels={actions.channels}
+        onCancel={actions.stopEdit}
+        onSend={(body) => {
+          if (body !== m.body) actions.edit(m.seq, body);
+          actions.stopEdit();
+        }}
+      />
+      <div className="text-[11px] text-faint mt-1">{t("Esc でキャンセル・Enter で保存")}</div>
+    </>
   );
 }

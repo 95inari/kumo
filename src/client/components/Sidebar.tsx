@@ -30,8 +30,8 @@ import {
   Gamepad2,
   Download,
   Languages,
-  Hash,
   BookOpen,
+  MessagesSquare,
 } from "lucide-react";
 import type { PageSummary, PageType } from "../../shared/types";
 import { Api } from "../lib/api";
@@ -42,7 +42,7 @@ import { MoveDialog } from "./MoveDialog";
 import { LanguageDialog, currentLanguageName } from "./LanguagePicker";
 import { t } from "../lib/i18n";
 import { AiConnectionsDialog } from "./AiConnectionsDialog";
-import { useChatUnread } from "../chat/unread";
+import { useChatBadge } from "../chat/api";
 
 const EXPANDED_KEY = "kumo-expanded";
 
@@ -76,7 +76,9 @@ export function Sidebar({
   const [languageOpen, setLanguageOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const config = useQuery({ queryKey: ["auth-config"], queryFn: Api.authConfig, staleTime: Infinity });
-  const children = useMemo(() => buildChildren(pages), [pages]);
+  // チャンネルはチャットの画面にまとめる（ページの一覧には出さない）
+  const children = useMemo(() => buildChildren(pages.filter((p) => p.type !== "chat")), [pages]);
+  const chatBadge = useChatBadge();
   const notifications = useQuery({ queryKey: ["notifications"], queryFn: Api.notifications, refetchInterval: 60_000 });
   const unread = (notifications.data ?? []).filter((n) => !n.readAt).length;
 
@@ -99,7 +101,6 @@ export function Sidebar({
     { label: t("ドキュメント"), icon: <FileText size={15} />, onClick: () => createPage({ type: "doc", parentId }).then(() => parentId && toggle(parentId, true)) },
     { label: t("ボード（ホワイトボード）"), icon: <LayoutDashboard size={15} />, onClick: () => createPage({ type: "board", parentId }).then(() => parentId && toggle(parentId, true)) },
     { label: t("データベース"), icon: <Database size={15} />, onClick: () => createPage({ type: "database", parentId }).then(() => parentId && toggle(parentId, true)) },
-    { label: t("チャンネル（チャット）"), icon: <Hash size={15} />, onClick: () => createPage({ type: "chat", parentId, title: t("新しいチャンネル") }).then(() => parentId && toggle(parentId, true)) },
     {
       label: t("ナレッジベース"),
       icon: <BookOpen size={15} />,
@@ -161,6 +162,15 @@ export function Sidebar({
         <NavButton icon={<Search size={16} />} label={t("検索")} hint="⌘K" onClick={onSearch} />
         <NavButton icon={<Home size={16} />} label={t("ホーム")} onClick={() => navigate("/")} />
         <NavButton icon={<ListChecks size={16} />} label={t("マイタスク")} onClick={() => navigate("/my-tasks")} />
+        <NavButton
+          icon={<MessagesSquare size={16} />}
+          label={t("チャット")}
+          onClick={() => {
+            navigate("/chat");
+            if (window.innerWidth <= 768) setSidebarOpen(false);
+          }}
+          badge={chatBadge || undefined}
+        />
         <NavButton icon={<Bell size={16} />} label={t("受信トレイ")} onClick={onInbox} badge={unread || undefined} />
         {me.role === "admin" && <NavButton icon={<Shield size={16} />} label={t("管理（ユーザー・足跡）")} onClick={() => navigate("/admin")} />}
       </div>
@@ -281,7 +291,6 @@ function TreeItem({
   const isFav = favorites.includes(page.id);
   const others = (viewers[page.id] ?? []).filter((u) => u !== me.id);
   const canEdit = page.access === "edit" || page.access === "full";
-  const unread = useChatUnread().get(page.id);
 
   return (
     <div>
@@ -348,15 +357,12 @@ function TreeItem({
         {page.type !== "database" && isOpen && <span className="text-[14px] leading-none -ml-0.5 mr-0.5">{page.icon ?? defaultIcon(page.type)}</span>}
         <Link
           to={`/p/${page.id}`}
-          className={clsx("flex-1 truncate text-inherit no-underline", unread?.unread && !active && "font-semibold text-[var(--fg)]")}
+          className="flex-1 truncate text-inherit no-underline"
           onClick={() => window.innerWidth <= 768 && setSidebarOpen(false)}
           draggable={false}
         >
           {pageTitle(page)}
         </Link>
-        {!!unread?.mentions && !active && (
-          <span className="shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[11px] font-semibold leading-[18px] text-center group-hover:hidden">{unread.mentions}</span>
-        )}
         {others.length > 0 && (
           <span className="flex -space-x-1 group-hover:hidden">
             {others.slice(0, 3).map((u) => (

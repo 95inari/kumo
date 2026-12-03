@@ -9,6 +9,7 @@ interface ChainRow {
   default_access: string;
   created_by: string | null;
   archived_at: number | null;
+  dm?: number;
 }
 
 function decide(user: User, restrictedRow: ChainRow | undefined, perms: Map<string, Access>): Access {
@@ -23,16 +24,23 @@ function decide(user: User, restrictedRow: ChainRow | undefined, perms: Map<stri
 /** 1ページの実効権限（祖先で最も近い restricted ページの設定を継承） */
 export async function getPageAccess(env: Env, user: User, pageId: string): Promise<{ access: Access; exists: boolean; archived: boolean }> {
   const { results } = await env.DB.prepare(
-    `WITH RECURSIVE chain(id, parent_id, restricted, default_access, created_by, archived_at, depth) AS (
-       SELECT id, parent_id, restricted, default_access, created_by, archived_at, 0 FROM pages WHERE id = ?
+    `WITH RECURSIVE chain(id, parent_id, restricted, default_access, created_by, archived_at, dm, depth) AS (
+       SELECT id, parent_id, restricted, default_access, created_by, archived_at, dm, 0 FROM pages WHERE id = ?
        UNION ALL
-       SELECT p.id, p.parent_id, p.restricted, p.default_access, p.created_by, p.archived_at, c.depth + 1
+       SELECT p.id, p.parent_id, p.restricted, p.default_access, p.created_by, p.archived_at, p.dm, c.depth + 1
        FROM pages p JOIN chain c ON p.id = c.parent_id WHERE c.depth < 64
      ) SELECT * FROM chain ORDER BY depth`,
   )
     .bind(pageId)
     .all<ChainRow>();
   if (!results.length) return { access: "none", exists: false, archived: false };
+  // ダイレクトメッセージは参加者だけ（管理者でも見られない）
+  if (results[0].dm) {
+    const member = await env.DB.prepare("SELECT 1 FROM chat_members WHERE page_id = ? AND user_id = ?").bind(pageId, user.id).first();
+    // 参加していない人には、DM があること自体も見せない（ID は顔ぶれから決まるため）
+    if (!member) return { access: "none", exists: false, archived: false };
+    return { access: "edit", exists: true, archived: results[0].archived_at != null };
+  }
   const restrictedRow = results.find((r) => r.restricted);
   const perms = new Map<string, Access>();
   if (restrictedRow) {
@@ -59,6 +67,18 @@ class AccessMap extends Map<string, Access> {
  * 読み取り行数を抑えるため、管理者は計算せずフルアクセス、それ以外は「権限を絞ったページとその中のページ」だけを読む。
  */
 export async function getAccessMap(env: Env, user: User): Promise<Map<string, Access>> {
+  const map = await pageAccessMap(env, user);
+  // ダイレクトメッセージは参加者だけ（管理者でも見られない）
+  const { results: dms } = await env.DB.prepare(
+    "SELECT p.id, m.user_id IS NOT NULL AS member FROM pages p LEFT JOIN chat_members m ON m.page_id = p.id AND m.user_id = ? WHERE p.dm = 1",
+  )
+    .bind(user.id)
+    .all<{ id: string; member: number }>();
+  for (const d of dms) map.set(d.id, d.member ? "edit" : "none");
+  return map;
+}
+
+async function pageAccessMap(env: Env, user: User): Promise<Map<string, Access>> {
   if (user.role === "admin") return new AccessMap("full");
   const [{ results: rows }, { results: permRows }] = await Promise.all([
     env.DB.prepare(

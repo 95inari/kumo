@@ -29,6 +29,10 @@ export function useChat(pageId: string, me: string) {
   const [lastRead, setLastRead] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [around, setAround] = useState<{ seq: number; at: number } | null>(null);
+  /** 入力中の人（ユーザー ID → スレッドの親・最後に届いた時刻） */
+  const [typing, setTyping] = useState<Record<string, { parent: number | null; at: number }>>({});
+  /** ピン留めの一覧（開いたときに読み込む） */
+  const [pins, setPins] = useState<ChatMessage[] | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const pendingRef = useRef<PendingMessage[]>([]);
   pendingRef.current = pending;
@@ -43,6 +47,18 @@ export function useChat(pageId: string, me: string) {
     if (mine.size) setPending((ps) => ps.filter((p) => !mine.has(p.id)));
   }, [me]);
 
+  // 入力中の表示は、届かなくなって 6 秒で消す
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTyping((ty) => {
+        const now = Date.now();
+        const keys = Object.keys(ty).filter((u) => now - ty[u].at < 6000);
+        return keys.length === Object.keys(ty).length ? ty : Object.fromEntries(keys.map((u) => [u, ty[u]]));
+      });
+    }, 2000);
+    return () => clearInterval(timer);
+  }, []);
+
   const raw = useCallback((msg: ChatClientMessage) => {
     const ws = wsRef.current;
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
@@ -55,6 +71,8 @@ export function useChat(pageId: string, me: string) {
     setStore({ all: new Map(), hasMore: false, threads: new Set() });
     setPending([]);
     setLastRead(null);
+    setTyping({});
+    setPins(null);
     const connect = () => {
       const proto = location.protocol === "https:" ? "wss" : "ws";
       const ws = new WebSocket(`${proto}://${location.host}/parties/chat-room/${encodeURIComponent(pageId)}`);
@@ -86,8 +104,28 @@ export function useChat(pageId: string, me: string) {
               return { ...s, all, hasMore };
             });
             break;
-          case "msg":
-            merge([m.message]);
+          case "msg": {
+            const msg = m.message;
+            merge([msg]);
+            // 書き込んだ人の「入力中」は消す
+            setTyping((ty) => {
+              if (!ty[msg.userId]) return ty;
+              const next = { ...ty };
+              delete next[msg.userId];
+              return next;
+            });
+            setPins((ps) => {
+              if (!ps) return ps;
+              const rest = ps.filter((p) => p.seq !== msg.seq);
+              return msg.pinnedAt && !msg.deleted ? [msg, ...rest].sort((a, b) => (b.pinnedAt ?? 0) - (a.pinnedAt ?? 0)) : rest;
+            });
+            break;
+          }
+          case "typing":
+            if (m.userId !== me) setTyping((ty) => ({ ...ty, [m.userId]: { parent: m.parent, at: Date.now() } }));
+            break;
+          case "pins":
+            setPins(m.messages);
             break;
           case "history":
             if (m.parent !== null) {
@@ -121,11 +159,12 @@ export function useChat(pageId: string, me: string) {
       clearTimeout(timer);
       wsRef.current?.close();
     };
-  }, [pageId, merge]);
+  }, [pageId, merge, me]);
 
   const top = useMemo(() => [...store.all.values()].filter((m) => m.parent === null).sort((a, b) => a.seq - b.seq), [store.all]);
 
   return {
+    pageId,
     status,
     access,
     lastRead,
@@ -153,7 +192,13 @@ export function useChat(pageId: string, me: string) {
     loadThread: (parent: number) => raw({ t: "history", parent }),
     jumpTo: (seq: number) => raw({ t: "history", around: seq }),
     markRead: (seq: number) => raw({ t: "read", seq }),
+    markThreadRead: (parent: number) => raw({ t: "read", seq: 0, parent }),
     recheck: () => raw({ t: "recheck" }),
+    typing,
+    sendTyping: (parent: number | null) => raw({ t: "typing", parent }),
+    pins,
+    loadPins: () => raw({ t: "pins" }),
+    pin: (seq: number) => raw({ t: "pin", seq }),
   };
 }
 

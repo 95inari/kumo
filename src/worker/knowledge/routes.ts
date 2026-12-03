@@ -100,7 +100,8 @@ knowledgeAdminRoutes.post("/sources", async (c) => {
   let ref = b.ref ?? "";
   if (b.kind === "chat") {
     const ch = await pageFor(c.env, user, ref, "view");
-    if ("error" in ch || ch.row.type !== "chat") return c.json({ error: t("チャンネルが見つかりません") }, 400);
+    // ダイレクトメッセージはまとめない（相手の人もいるため）
+    if ("error" in ch || ch.row.type !== "chat" || ch.row.dm) return c.json({ error: t("チャンネルが見つかりません") }, 400);
   } else if (b.kind === "slack") {
     if (!/^[CG][A-Z0-9]{6,}$/.test(ref)) return c.json({ error: t("Slack のチャンネル ID（C から始まる）を入れてください") }, 400);
   } else {

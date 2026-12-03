@@ -115,12 +115,20 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
           case "notifications":
             if (e.userId === me.id) {
               void qc.invalidateQueries({ queryKey: ["notifications"] });
-              void qc.invalidateQueries({ queryKey: ["chat-unread"] });
+              void qc.invalidateQueries({ queryKey: ["chat-overview"] });
+              void qc.invalidateQueries({ queryKey: ["chat-activity"] });
             }
             break;
           case "chat":
-            // チャンネルに新しいメッセージ（自分が送った分は既読なので数えない）
-            if (e.userId !== me.id) void qc.invalidateQueries({ queryKey: ["chat-unread"] });
+            // 会話に新しいメッセージ（サイドバーの未読・スレッドの一覧を読み直す）
+            void qc.invalidateQueries({ queryKey: ["chat-overview"] });
+            if (e.parent) void qc.invalidateQueries({ queryKey: ["chat-threads"] });
+            break;
+          case "chat-sync":
+            // ほかの端末で読んだ・招待された など
+            void qc.invalidateQueries({ queryKey: ["chat-overview"] });
+            void qc.invalidateQueries({ queryKey: ["chat-threads"] });
+            void qc.invalidateQueries({ queryKey: ["chat-activity"] });
             break;
           case "users":
             void qc.invalidateQueries({ queryKey: ["users"] });

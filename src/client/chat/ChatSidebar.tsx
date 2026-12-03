@@ -1,0 +1,279 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import clsx from "clsx";
+import { AtSign, Bookmark, ChevronDown, ChevronRight, Hash, Lock, Menu as MenuIcon, MessagesSquare, Plus, Search, SquarePen, Star } from "lucide-react";
+import type { ChatConversation } from "../../shared/chat";
+import { useApp } from "../lib/app";
+import { t } from "../lib/i18n";
+import { Avatar, MenuButton, Spinner } from "../components/ui";
+import { byName, conversationName, useChatOverview } from "./api";
+import { BrowseChannelsDialog, CreateChannelDialog, NewDmDialog } from "./dialogs";
+import { PresenceAvatar } from "./presence";
+
+const FOLD_KEY = "kumo.chat.folded";
+
+function loadFolded(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(FOLD_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+/** チャット画面の左の一覧: スレッド・アクティビティ・保存済み、チャンネル、ダイレクトメッセージ */
+export function ChatSidebar({ current }: { current: string | null }) {
+  const { me, userById, sidebarOpen, setSidebarOpen } = useApp();
+  const overview = useChatOverview();
+  const navigate = useNavigate();
+  const [dialog, setDialog] = useState<null | "create" | "browse" | "dm">(null);
+  const [folded, setFolded] = useState<Set<string>>(loadFolded);
+  const [filter, setFilter] = useState("");
+  const convs = overview.data?.conversations ?? [];
+  const named = convs.map((c) => ({ ...c, name: conversationName(c, me, userById) }));
+  const q = filter.trim().toLowerCase();
+  const shown = q ? named.filter((c) => c.name.toLowerCase().includes(q)) : named;
+  const starred = shown.filter((c) => c.starred).sort(byName);
+  const channels = shown.filter((c) => !c.dm && !c.starred).sort(byName);
+  const dms = shown.filter((c) => c.dm && !c.starred).sort((a, b) => b.lastAt - a.lastAt);
+
+  const fold = (id: string) =>
+    setFolded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem(FOLD_KEY, JSON.stringify([...next]));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+
+  const channelMenu = [
+    { label: t("チャンネルを作成"), icon: <Plus size={15} />, onClick: () => setDialog("create") },
+    { label: t("チャンネルを探す"), icon: <Search size={15} />, onClick: () => setDialog("browse") },
+  ];
+
+  return (
+    <div className="h-full w-full flex flex-col bg-[color-mix(in_srgb,var(--accent)_3%,var(--bg))]">
+      <div className="h-[52px] shrink-0 flex items-center gap-1 px-2 border-b border-c">
+        {!sidebarOpen && (
+          <button className="btn btn-ghost p-1.5" onClick={() => setSidebarOpen(true)} title={t("サイドバーを開く")} aria-label={t("サイドバーを開く")}>
+            <MenuIcon size={18} />
+          </button>
+        )}
+        <span className="flex-1 flex items-center gap-2 px-1.5 font-bold text-[16px]">
+          <MessagesSquare size={18} className="text-[var(--accent)]" />
+          {t("チャット")}
+        </span>
+        <button className="btn btn-ghost p-1.5" title={t("新しいメッセージ")} aria-label={t("新しいメッセージ")} onClick={() => setDialog("dm")}>
+          <SquarePen size={17} />
+        </button>
+      </div>
+      <div className="px-2 pt-2 shrink-0">
+        <div className="relative">
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
+          <input className="input h-8 pl-7 text-[13px]" value={filter} placeholder={t("会話を絞り込む")} onChange={(e) => setFilter(e.target.value)} aria-label={t("会話を絞り込む")} />
+        </div>
+      </div>
+      <nav className="flex-1 overflow-y-auto scrollbar-thin px-2 py-2 text-[14px]">
+        <SectionLink to="/chat/threads" icon={<MessagesSquare size={16} />} label={t("スレッド")} active={current === "threads"} count={overview.data?.threadsUnread ?? 0} />
+        <SectionLink to="/chat/activity" icon={<AtSign size={16} />} label={t("アクティビティ")} active={current === "activity"} count={overview.data?.activityUnread ?? 0} badge />
+        <SectionLink to="/chat/saved" icon={<Bookmark size={16} />} label={t("あとで読む")} active={current === "saved"} count={0} />
+
+        {overview.isLoading && (
+          <div className="py-6 flex justify-center">
+            <Spinner />
+          </div>
+        )}
+        {starred.length > 0 && (
+          <Group id="starred" title={t("スター付き")} icon={<Star size={11} />} folded={folded} onFold={fold} items={starred} current={current} />
+        )}
+        {overview.data && (
+          <>
+            <Group
+              id="channels"
+              title={t("チャンネル")}
+              folded={folded}
+              onFold={fold}
+              items={channels}
+              current={current}
+              action={
+                <MenuButton
+                  button={({ onClick }) => (
+                    <button className="p-0.5 rounded hover-bg text-faint opacity-0 group-hover:opacity-100" onClick={onClick} title={t("チャンネルを追加")} aria-label={t("チャンネルを追加")}>
+                      <Plus size={14} />
+                    </button>
+                  )}
+                  items={channelMenu}
+                />
+              }
+              footer={
+                <MenuButton
+                  button={({ onClick }) => (
+                    <button className="w-full flex items-center gap-2 h-[30px] px-2 rounded-md hover-bg text-soft" onClick={onClick}>
+                      <span className="w-5 h-5 rounded bg-soft border border-c flex items-center justify-center">
+                        <Plus size={12} />
+                      </span>
+                      {t("チャンネルを追加")}
+                    </button>
+                  )}
+                  items={channelMenu}
+                />
+              }
+            />
+            <Group
+              id="dms"
+              title={t("ダイレクトメッセージ")}
+              folded={folded}
+              onFold={fold}
+              items={dms}
+              current={current}
+              action={
+                <button className="p-0.5 rounded hover-bg text-faint opacity-0 group-hover:opacity-100" onClick={() => setDialog("dm")} title={t("新しいメッセージ")} aria-label={t("新しいメッセージ")}>
+                  <Plus size={14} />
+                </button>
+              }
+              footer={
+                <button className="w-full flex items-center gap-2 h-[30px] px-2 rounded-md hover-bg text-soft" onClick={() => setDialog("dm")}>
+                  <span className="w-5 h-5 rounded bg-soft border border-c flex items-center justify-center">
+                    <Plus size={12} />
+                  </span>
+                  {t("メッセージを送る相手を選ぶ")}
+                </button>
+              }
+            />
+          </>
+        )}
+      </nav>
+      {dialog === "create" && <CreateChannelDialog onClose={() => setDialog(null)} />}
+      {dialog === "browse" && <BrowseChannelsDialog onClose={() => setDialog(null)} onCreate={() => setDialog("create")} />}
+      {dialog === "dm" && <NewDmDialog onClose={() => setDialog(null)} />}
+      {/* 一覧の項目のキーボード操作: ⌥↑↓ で前後の会話へ */}
+      <KeyNav ids={[...starred, ...channels, ...dms].map((c) => c.id)} current={current} onGo={(id) => navigate(`/chat/${id}`)} />
+    </div>
+  );
+}
+
+function SectionLink({ to, icon, label, active, count, badge }: { to: string; icon: React.ReactNode; label: string; active: boolean; count: number; badge?: boolean }) {
+  return (
+    <Link
+      to={to}
+      className={clsx(
+        "flex items-center gap-2 h-[30px] px-2 rounded-md",
+        active ? "bg-[var(--accent)] text-white" : count > 0 ? "font-semibold hover-bg" : "text-soft hover-bg",
+      )}
+    >
+      <span className="w-5 flex justify-center">{icon}</span>
+      <span className="flex-1 truncate">{label}</span>
+      {count > 0 && (badge ? <CountBadge n={count} /> : <span className={clsx("h-2 w-2 rounded-full", active ? "bg-white" : "bg-[var(--accent)]")} />)}
+    </Link>
+  );
+}
+
+function Group({
+  id,
+  title,
+  icon,
+  folded,
+  onFold,
+  items,
+  current,
+  action,
+  footer,
+}: {
+  id: string;
+  title: string;
+  icon?: React.ReactNode;
+  folded: Set<string>;
+  onFold: (id: string) => void;
+  items: ChatConversation[];
+  current: string | null;
+  action?: React.ReactNode;
+  footer?: React.ReactNode;
+}) {
+  const isFolded = folded.has(id);
+  // たたんでいても、未読と開いている会話は出す
+  const visible = isFolded ? items.filter((c) => c.id === current || (c.unread && !c.muted) || c.mentions > 0) : items;
+  return (
+    <div className="mt-4">
+      <div className="group flex items-center gap-1 px-1 h-7 text-[13px] text-soft">
+        <button className="flex items-center gap-1 flex-1 min-w-0 rounded px-1 py-0.5 hover-bg text-left font-medium" onClick={() => onFold(id)} aria-expanded={!isFolded}>
+          {isFolded ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+          {icon}
+          <span className="truncate">{title}</span>
+        </button>
+        {action}
+      </div>
+      <div className="space-y-px">
+        {visible.map((c) => (
+          <ConversationRow key={c.id} c={c} active={c.id === current} />
+        ))}
+        {!isFolded && footer}
+      </div>
+    </div>
+  );
+}
+
+function ConversationRow({ c, active }: { c: ChatConversation; active: boolean }) {
+  const { me, userById, online } = useApp();
+  const bold = (c.unread && !c.muted) || c.mentions > 0;
+  const count = c.dm ? (c.muted ? 0 : c.unreadCount) : c.mentions;
+  const others = c.members.filter((u) => u !== me.id);
+  return (
+    <Link
+      to={`/chat/${c.id}`}
+      className={clsx(
+        "flex items-center gap-2 h-[30px] px-2 rounded-md",
+        active ? "bg-[var(--accent)] text-white" : bold ? "font-semibold hover-bg" : "text-soft hover-bg",
+        c.muted && !active && "opacity-55",
+      )}
+    >
+      <span className="w-5 flex justify-center shrink-0">
+        {c.dm ? (
+          others.length > 1 ? (
+            <span className={clsx("h-5 w-5 rounded text-[11px] font-semibold flex items-center justify-center", active ? "bg-white/25" : "bg-soft border border-c")}>{others.length}</span>
+          ) : others.length === 1 ? (
+            <PresenceAvatar user={userById(others[0])} online={online.has(others[0])} size={18} />
+          ) : (
+            <Avatar user={me} size={18} />
+          )
+        ) : c.private ? (
+          <Lock size={14} />
+        ) : (
+          <Hash size={15} />
+        )}
+      </span>
+      <span className="flex-1 truncate">{c.name}</span>
+      {count > 0 && <CountBadge n={count} active={active} />}
+    </Link>
+  );
+}
+
+function CountBadge({ n, active }: { n: number; active?: boolean }) {
+  return (
+    <span className={clsx("min-w-[18px] text-center text-[11px] font-semibold rounded-full px-1.5 leading-[18px]", active ? "bg-white text-[var(--accent)]" : "bg-red-500 text-white")}>
+      {n > 99 ? "99+" : n}
+    </span>
+  );
+}
+
+/** ⌥↑・⌥↓ で前後の会話へ（Slack と同じ操作） */
+function KeyNav({ ids, current, onGo }: { ids: string[]; current: string | null; onGo: (id: string) => void }) {
+  useKeyNav(ids, current, onGo);
+  return null;
+}
+
+function useKeyNav(ids: string[], current: string | null, onGo: (id: string) => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || !ids.length) return;
+      e.preventDefault();
+      const i = current ? ids.indexOf(current) : -1;
+      const next = e.key === "ArrowDown" ? ids[(i + 1) % ids.length] : ids[(i - 1 + ids.length) % ids.length];
+      if (next) onGo(next);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [ids, current, onGo]);
+}

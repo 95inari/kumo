@@ -59,6 +59,17 @@ export class WorkspaceHub extends Server<Env> {
       this.broadcast(await req.text());
       return Response.json({ ok: true });
     }
+    if (url.pathname === "/send" && req.method === "POST") {
+      // 決めたユーザーの接続にだけ送る
+      const { to, event } = await req.json<{ to: string[]; event: unknown }>();
+      const users = new Set(to);
+      const data = JSON.stringify(event);
+      for (const c of this.getConnections()) {
+        const s = c.state as HubConnState | null;
+        if (s && users.has(s.userId)) c.send(data);
+      }
+      return Response.json({ ok: true });
+    }
     return new Response("not found", { status: 404 });
   }
 }

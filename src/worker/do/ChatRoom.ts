@@ -14,14 +14,14 @@ import {
 import type { User } from "../../shared/types";
 import { getPageAccess } from "../access";
 import { toUser, type UserRow } from "../auth";
-import { notify } from "../hub";
+import { notify, notifyUsers } from "../hub";
 import { canWrite, connStateFrom, recheckConnection, type ConnState } from "../lib/room";
 import { newId } from "../lib/util";
 
 /**
  * チャンネル（Slack 風のチャット）1 つ分の部屋。ページ ID ごとに 1 つ。
  * メッセージ・スレッド・リアクションはこの Durable Object の SQLite に保存し、つないでいる画面に配る。
- * D1 には未読（chat_heads / chat_reads）・横断検索（chat_fts）・通知だけを書く。
+ * D1 には未読（chat_heads / chat_reads）・参加者（chat_members）・スレッドの一覧（chat_threads）・横断検索（chat_fts）・通知だけを書く。
  * やりとりの形は src/shared/chat.ts。
  */
 const REVALIDATE_MS = 60 * 1000;
@@ -40,6 +40,8 @@ interface Row {
   last_reply_at: number | null;
   reply_users: string;
   fts_rid: number | null;
+  pinned_at: number | null;
+  pinned_by: string | null;
 }
 
 export class ChatRoom extends Server<Env> {
@@ -65,8 +67,16 @@ export class ChatRoom extends Server<Env> {
       reply_count INTEGER NOT NULL DEFAULT 0,
       last_reply_at INTEGER,
       reply_users TEXT NOT NULL DEFAULT '[]',
-      fts_rid INTEGER
+      fts_rid INTEGER,
+      pinned_at INTEGER,
+      pinned_by TEXT
     )`);
+    // ピン留めは後から足した列（前からある部屋には足す）
+    const cols = this.store.exec("PRAGMA table_info(messages)").toArray() as { name: string }[];
+    if (!cols.some((c) => c.name === "pinned_at")) {
+      this.store.exec("ALTER TABLE messages ADD COLUMN pinned_at INTEGER");
+      this.store.exec("ALTER TABLE messages ADD COLUMN pinned_by TEXT");
+    }
     this.store.exec("CREATE INDEX IF NOT EXISTS messages_parent ON messages(parent_seq, seq)");
     this.store.exec("CREATE UNIQUE INDEX IF NOT EXISTS messages_client ON messages(user_id, id)");
     this.store.exec("CREATE TABLE IF NOT EXISTS reactions (seq INTEGER NOT NULL, emoji TEXT NOT NULL, user_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (seq, emoji, user_id))");
@@ -103,11 +113,18 @@ export class ChatRoom extends Server<Env> {
       lastReplyAt: r.last_reply_at,
       replyUsers: JSON.parse(r.reply_users) as string[],
       reactions: [...(bySeq.get(r.seq) ?? new Map<string, string[]>()).entries()].map(([emoji, users]) => ({ emoji, users })),
+      pinnedAt: r.deleted_at ? null : (r.pinned_at ?? null),
+      pinnedBy: r.deleted_at ? null : (r.pinned_by ?? null),
     }));
   }
 
   private one(seq: number): Row | undefined {
     return this.rows("SELECT * FROM messages WHERE seq = ?", seq)[0];
+  }
+
+  /** seq までの、チャンネル直下のメッセージの数（未読の件数に使う） */
+  private topCount(upTo = Number.MAX_SAFE_INTEGER): number {
+    return (this.store.exec("SELECT count(*) AS n FROM messages WHERE parent_seq IS NULL AND seq <= ?", upTo).one() as { n: number }).n;
   }
 
   private send(conn: Connection, msg: ChatServerMessage) {
@@ -205,7 +222,7 @@ export class ChatRoom extends Server<Env> {
         const row = this.one(Number(msg.seq));
         if (!row || row.deleted_at) return;
         if (!(row.user_id === user.id && canWrite(s)) && s.access !== "full") return fail("forbidden");
-        this.store.exec("UPDATE messages SET deleted_at = ?, body = '', files = '[]' WHERE seq = ?", Date.now(), row.seq);
+        this.store.exec("UPDATE messages SET deleted_at = ?, body = '', files = '[]', pinned_at = NULL, pinned_by = NULL WHERE seq = ?", Date.now(), row.seq);
         this.store.exec("DELETE FROM reactions WHERE seq = ?", row.seq);
         const updated = this.one(row.seq)!;
         this.broadcastMessage(updated);
@@ -243,9 +260,32 @@ export class ChatRoom extends Server<Env> {
         return this.send(conn, { t: "history", parent: null, messages, hasMore });
       }
       case "read": {
+        if (msg.parent != null) {
+          const root = Math.floor(Number(msg.parent) || 0);
+          if (root > 0) this.ctx.waitUntil(this.markThreadRead(user.id, root).catch((e) => console.error("chat thread read failed", e)));
+          return;
+        }
         const seq = Math.max(0, Math.floor(Number(msg.seq) || 0));
         this.ctx.waitUntil(this.markRead(user.id, seq).catch((e) => console.error("chat read failed", e)));
         return;
+      }
+      case "typing": {
+        if (!canWrite(s)) return;
+        const parent = msg.parent != null ? Math.floor(Number(msg.parent) || 0) || null : null;
+        this.broadcast(JSON.stringify({ t: "typing", userId: user.id, parent } satisfies ChatServerMessage), [conn.id]);
+        return;
+      }
+      case "pin": {
+        const row = this.one(Number(msg.seq));
+        if (!row || row.deleted_at || !canWrite(s)) return fail("forbidden");
+        if (row.pinned_at) this.store.exec("UPDATE messages SET pinned_at = NULL, pinned_by = NULL WHERE seq = ?", row.seq);
+        else this.store.exec("UPDATE messages SET pinned_at = ?, pinned_by = ? WHERE seq = ?", Date.now(), user.id, row.seq);
+        this.broadcastMessage(this.one(row.seq));
+        return;
+      }
+      case "pins": {
+        const rows = this.rows("SELECT * FROM messages WHERE pinned_at IS NOT NULL AND deleted_at IS NULL ORDER BY pinned_at DESC LIMIT 100");
+        return this.send(conn, { t: "pins", messages: this.toMessages(rows) });
       }
       case "recheck": {
         void this.recheck(conn, new Map(), true).catch((e) => console.error("Failed to recheck access", e));
@@ -264,23 +304,29 @@ export class ChatRoom extends Server<Env> {
   private async afterSend(sender: User, row: Row, parent: Row | undefined) {
     const env = this.env;
     const pageId = this.name;
+    const info = await env.DB.prepare("SELECT p.dm, coalesce(h.everyone, 0) AS everyone FROM pages p LEFT JOIN chat_heads h ON h.page_id = p.id WHERE p.id = ?")
+      .bind(pageId)
+      .first<{ dm: number; everyone: number }>();
     const mentioned = mentionIds(row.body).filter((u) => u !== sender.id).slice(0, 20);
-    const names = await this.names(mentionIds(row.body));
-    const text = plainBody(row.body, (id) => names.get(id));
-    const stmts: D1PreparedStatement[] = [];
+    const names = await this.names([...new Set([...mentionIds(row.body), ...(parent ? mentionIds(parent.body) : [])])]);
+    const text = plainBody(row.body, (id) => names.get(id)) || fileNames(row);
+    const stmts: D1PreparedStatement[] = [
+      // 書いた人はチャンネルに参加する
+      env.DB.prepare("INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at) VALUES (?, ?, ?)").bind(pageId, sender.id, row.created_at),
+    ];
     if (!parent) {
+      const count = this.topCount();
       stmts.push(
-        env.DB.prepare("INSERT INTO chat_heads (page_id, last_seq, last_at) VALUES (?, ?, ?) ON CONFLICT(page_id) DO UPDATE SET last_seq = max(last_seq, excluded.last_seq), last_at = excluded.last_at")
-          .bind(pageId, row.seq, row.created_at),
-        env.DB.prepare("INSERT INTO chat_reads (user_id, page_id, last_seq) VALUES (?, ?, ?) ON CONFLICT(user_id, page_id) DO UPDATE SET last_seq = max(last_seq, excluded.last_seq)")
-          .bind(sender.id, pageId, row.seq),
+        env.DB.prepare(
+          `INSERT INTO chat_heads (page_id, last_seq, last_at, top_count) VALUES (?, ?, ?, ?)
+           ON CONFLICT(page_id) DO UPDATE SET last_seq = max(last_seq, excluded.last_seq), last_at = excluded.last_at, top_count = max(top_count, excluded.top_count)`,
+        ).bind(pageId, row.seq, row.created_at, count),
+        readStatement(env, sender.id, pageId, row.seq, count),
       );
     }
     // 通知: メンションされた人と、スレッドに参加している人（チャンネルを見られる人だけ）
     const anchor = parent ? `${parent.seq}/${row.seq}` : String(row.seq);
-    const replyTo = parent
-      ? [parent.user_id, ...this.rows("SELECT DISTINCT user_id FROM messages WHERE parent_seq = ?", parent.seq).map((r) => r.user_id)]
-      : [];
+    const replyTo = parent ? [parent.user_id, ...this.rows("SELECT DISTINCT user_id FROM messages WHERE parent_seq = ?", parent.seq).map((r) => r.user_id)] : [];
     const targets = new Map<string, "mention" | "reply">();
     for (const u of mentioned) targets.set(u, "mention");
     for (const u of replyTo) if (u !== sender.id && !targets.has(u)) targets.set(u, "reply");
@@ -297,12 +343,35 @@ export class ChatRoom extends Server<Env> {
         );
       }
     }
+    // スレッドの一覧: 親を書いた人・返信した人・この返信でメンションされた人
+    const participants = parent ? [...new Set([sender.id, ...replyTo, ...notified.filter((u) => targets.get(u) === "mention")])] : [];
+    if (parent) {
+      const rootText = (plainBody(parent.body, (id) => names.get(id)) || fileNames(parent)).slice(0, 300);
+      for (const u of participants) {
+        stmts.push(
+          env.DB.prepare(
+            `INSERT INTO chat_threads (user_id, page_id, root_seq, root_user_id, root_text, last_text, last_user_id, last_reply_at, read_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(user_id, page_id, root_seq) DO UPDATE SET root_user_id = excluded.root_user_id, root_text = excluded.root_text, last_text = excluded.last_text,
+               last_user_id = excluded.last_user_id, last_reply_at = excluded.last_reply_at, read_at = max(read_at, excluded.read_at)`,
+          ).bind(u, pageId, parent.seq, parent.user_id, rootText, text.slice(0, 300), sender.id, row.created_at, u === sender.id ? row.created_at : 0),
+        );
+      }
+    }
     // 検索の索引（rowid を覚えておき、編集・削除のときはそれで直す）
     const inserted = await env.DB.prepare("INSERT INTO chat_fts (page_id, seq, body) VALUES (?, ?, ?)").bind(pageId, row.seq, text).run();
     this.store.exec("UPDATE messages SET fts_rid = ? WHERE seq = ?", inserted.meta.last_row_id, row.seq);
-    if (stmts.length) await env.DB.batch(stmts);
-    if (!parent) await notify(env, { type: "chat", pageId, seq: row.seq, userId: sender.id });
-    for (const u of notified) await notify(env, { type: "notifications", userId: u });
+    await env.DB.batch(stmts);
+    // 画面への知らせ: 全員のチャンネルは全員に、それ以外は参加者だけに（DM や非公開チャンネルのことを、ほかの人に知らせない）
+    const event = { type: "chat" as const, pageId, seq: row.seq, userId: sender.id, parent: parent?.seq ?? null };
+    if (parent) {
+      await notifyUsers(env, participants, event);
+    } else if (info?.everyone && !info.dm) {
+      await notify(env, event);
+    } else {
+      const { results } = await env.DB.prepare("SELECT user_id FROM chat_members WHERE page_id = ?").bind(pageId).all<{ user_id: string }>();
+      await notifyUsers(env, [...new Set([sender.id, ...results.map((r) => r.user_id), ...notified])], event);
+    }
+    for (const u of notified) await notifyUsers(env, [u], { type: "notifications", userId: u });
   }
 
   private async reindex(row: Row) {
@@ -315,15 +384,31 @@ export class ChatRoom extends Server<Env> {
     await this.env.DB.prepare("UPDATE chat_fts SET body = ? WHERE rowid = ?").bind(plainBody(row.body, (id) => names.get(id)), row.fts_rid).run();
   }
 
-  /** 読んだところを進め、このチャンネルのメンション・返信の通知を既読にする */
+  /** 読んだところを進め、そこまでのチャンネル直下のメンションの通知を既読にする（スレッドの中のものは、スレッドを読んだとき） */
   private async markRead(userId: string, seq: number) {
     const env = this.env;
     const [, marked] = await env.DB.batch([
-      env.DB.prepare("INSERT INTO chat_reads (user_id, page_id, last_seq) VALUES (?, ?, ?) ON CONFLICT(user_id, page_id) DO UPDATE SET last_seq = max(last_seq, excluded.last_seq)")
-        .bind(userId, this.name, seq),
-      env.DB.prepare("UPDATE notifications SET read_at = ? WHERE user_id = ? AND page_id = ? AND read_at IS NULL AND kind IN ('mention', 'reply')").bind(Date.now(), userId, this.name),
+      readStatement(env, userId, this.name, seq, this.topCount(seq)),
+      env.DB.prepare(
+        `UPDATE notifications SET read_at = ? WHERE user_id = ? AND page_id = ? AND read_at IS NULL AND kind IN ('mention', 'reply')
+         AND (anchor IS NULL OR (instr(anchor, '/') = 0 AND CAST(anchor AS INTEGER) <= ?))`,
+      ).bind(Date.now(), userId, this.name, seq),
     ]);
-    if (marked.meta.changes) await notify(env, { type: "notifications", userId });
+    if (marked.meta.changes) await notifyUsers(env, [userId], { type: "notifications", userId });
+    await notifyUsers(env, [userId], { type: "chat-sync", pageId: this.name });
+  }
+
+  /** スレッドを読んだ: スレッドの一覧の未読と、その中のメンション・返信の通知を既読にする */
+  private async markThreadRead(userId: string, root: number) {
+    const env = this.env;
+    const at = Date.now();
+    const [thread, marked] = await env.DB.batch([
+      env.DB.prepare("UPDATE chat_threads SET read_at = ? WHERE user_id = ? AND page_id = ? AND root_seq = ? AND read_at < last_reply_at").bind(at, userId, this.name, root),
+      env.DB.prepare("UPDATE notifications SET read_at = ? WHERE user_id = ? AND page_id = ? AND read_at IS NULL AND kind IN ('mention', 'reply') AND anchor LIKE ?")
+        .bind(at, userId, this.name, `${root}/%`),
+    ]);
+    if (marked.meta.changes) await notifyUsers(env, [userId], { type: "notifications", userId });
+    if (thread.meta.changes || marked.meta.changes) await notifyUsers(env, [userId], { type: "chat-sync", pageId: this.name });
   }
 
   // ---- 権限の確かめ直し（DocRoom と同じ。lib/room.ts） ----
@@ -412,11 +497,20 @@ export class ChatRoom extends Server<Env> {
       }
       const top = this.rows("SELECT seq, created_at FROM messages WHERE parent_seq IS NULL ORDER BY seq DESC LIMIT 1")[0];
       if (top) {
-        await this.env.DB.prepare("INSERT INTO chat_heads (page_id, last_seq, last_at) VALUES (?, ?, ?) ON CONFLICT(page_id) DO UPDATE SET last_seq = excluded.last_seq, last_at = excluded.last_at")
-          .bind(this.name, top.seq, top.created_at)
+        await this.env.DB.prepare(
+          "INSERT INTO chat_heads (page_id, last_seq, last_at, top_count) VALUES (?, ?, ?, ?) ON CONFLICT(page_id) DO UPDATE SET last_seq = excluded.last_seq, last_at = excluded.last_at, top_count = excluded.top_count",
+        )
+          .bind(this.name, top.seq, top.created_at, this.topCount())
           .run();
       }
       return Response.json({ seqs });
+    }
+    if (url.pathname === "/message" && req.method === "GET") {
+      // 保存（あとで読む）用: メッセージ 1 件を読みやすい文字で
+      const row = this.one(Number(url.searchParams.get("seq")));
+      if (!row || row.deleted_at) return Response.json({ error: "not found" }, { status: 404 });
+      const names = await this.names(mentionIds(row.body));
+      return Response.json({ seq: row.seq, parent: row.parent_seq, userId: row.user_id, at: row.created_at, text: plainBody(row.body, (id) => names.get(id)) || fileNames(row) });
     }
     if (url.pathname === "/purge" && req.method === "POST") {
       for (const conn of this.getConnections()) conn.close(4004, "deleted");
@@ -436,6 +530,19 @@ export class ChatRoom extends Server<Env> {
     }
     return Response.json({ error: "not found" }, { status: 404 });
   }
+}
+
+/** 読んだところ（チャンネル直下のメッセージの数も。未読の件数に使う） */
+function readStatement(env: Env, userId: string, pageId: string, seq: number, count: number): D1PreparedStatement {
+  return env.DB.prepare(
+    `INSERT INTO chat_reads (user_id, page_id, last_seq, read_count) VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id, page_id) DO UPDATE SET read_count = CASE WHEN excluded.last_seq >= last_seq THEN excluded.read_count ELSE read_count END, last_seq = max(last_seq, excluded.last_seq)`,
+  ).bind(userId, pageId, seq, count);
+}
+
+/** 本文のないメッセージ（ファイルだけ）の、一覧・検索用の文字 */
+function fileNames(row: Row): string {
+  return (JSON.parse(row.files) as ChatFile[]).map((f) => f.name).join(", ");
 }
 
 /** 添付ファイル: Kumo にアップロードしたものだけ */

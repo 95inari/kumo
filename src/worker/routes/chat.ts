@@ -1,30 +1,559 @@
 /**
- * チャンネルの API（/api/chat）。メッセージのやりとりは WebSocket（/parties/chat-room/:id → ChatRoom）。
+ * チャット（Slack 風）の API（/api/chat）。メッセージのやりとりは WebSocket（/parties/chat-room/:id → ChatRoom）。
+ *
+ *   GET    /overview                        サイドバー: 参加しているチャンネル・DM と、未読
+ *   GET    /browse                          チャンネルを探す
+ *   POST   /channels                        チャンネルを作る
+ *   PATCH  /channels/:id                    名前・トピック・非公開・全員参加
+ *   POST   /channels/:id/join | /leave      参加する・抜ける
+ *   PATCH  /channels/:id/me                 通知を止める・スター
+ *   GET    /channels/:id/members            参加者
+ *   POST   /channels/:id/members            招待する
+ *   DELETE /channels/:id/members/:userId    外す
+ *   POST   /dms                             DM を開く（同じ顔ぶれなら同じ DM）
+ *   GET    /threads                         参加しているスレッド
+ *   GET    /activity                        メンション・返信
+ *   POST   /activity/:id/read               1 件を既読に
+ *   GET    /saved, POST /saved, DELETE /saved/:pageId/:seq   保存したメッセージ
+ *
+ * チャンネルはページ（type = 'chat'）。非公開チャンネルは「権限を絞ったページ」で、参加者に編集の権限を付ける。
+ * DM（pages.dm = 1）は参加者だけが見られる（管理者でも見られない。access.ts）。
  */
 import { Hono } from "hono";
-import type { AppEnv } from "../env";
-import { getAccessMap } from "../access";
+import { getServerByName } from "partyserver";
+import { z } from "zod";
+import type { AppEnv, Env } from "../env";
+import type { Access, User } from "../../shared/types";
+import {
+  channelName,
+  type ChatActivityItem,
+  type ChatBrowseItem,
+  type ChatConversation,
+  type ChatOverview,
+  type ChatSavedItem,
+  type ChatThreadItem,
+} from "../../shared/chat";
+import { canAtLeast, getAccessMap, getPageAccess } from "../access";
+import { toUser, type UserRow } from "../auth";
+import { notify, notifyUsers } from "../hub";
+import { getPageRow, insertPage, type PageRow } from "../lib/pages";
+import { ftsSetTitle } from "../lib/fts";
+import { newId, now, sha256 } from "../lib/util";
 
 export const chatRoutes = new Hono<AppEnv>();
 
-/** サイドバー用: チャンネルごとの未読と、未読のメンション・返信の数 */
-chatRoutes.get("/unread", async (c) => {
+const id = z.string().min(1).max(128);
+const invalid = { error: "invalid_request" } as const;
+
+type Fail = { error: string; status: 400 | 403 | 404 };
+
+/** チャンネル（DM も）と、自分の権限。min に足りなければエラー */
+async function channelFor(env: Env, user: User, pageId: string, min: Access): Promise<{ row: PageRow; access: Access } | Fail> {
+  const row = await getPageRow(env, pageId);
+  if (!row || row.type !== "chat" || row.archived_at) return { error: "not_found", status: 404 };
+  const { access } = await getPageAccess(env, user, pageId);
+  if (access === "none") return { error: "not_found", status: 404 };
+  if (!canAtLeast(access, min)) return { error: "forbidden", status: 403 };
+  return { row, access };
+}
+
+/** 使えるユーザー（無効にされた人を除く） */
+async function activeUsers(env: Env, ids: string[]): Promise<{ id: string; email: string; name: string }[]> {
+  if (!ids.length) return [];
+  const { results } = await env.DB.prepare("SELECT id, email, name FROM users WHERE disabled = 0 AND id IN (SELECT value FROM json_each(?))")
+    .bind(JSON.stringify(ids))
+    .all<{ id: string; email: string; name: string }>();
+  return results;
+}
+
+async function nameTaken(env: Env, name: string, except = ""): Promise<boolean> {
+  return !!(await env.DB.prepare("SELECT 1 FROM pages WHERE type = 'chat' AND dm = 0 AND archived_at IS NULL AND lower(title) = lower(?) AND id != ?").bind(name, except).first());
+}
+
+/** チャンネルの持ち主（作った人か管理者）。非公開・全員参加の切り替えと、人を外すことができる */
+const isOwner = (user: User, row: PageRow) => user.role === "admin" || row.created_by === user.id;
+
+/** 自分のチャットの一覧を読み直してもらう */
+const sync = (env: Env, userIds: string[], pageId: string) => notifyUsers(env, userIds, { type: "chat-sync", pageId });
+
+// ---------- サイドバー ----------
+chatRoutes.get("/overview", async (c) => {
   const user = c.get("user");
-  const [heads, mentions] = await c.env.DB.batch([
-    c.env.DB.prepare(
-      `SELECT h.page_id, h.last_seq, coalesce(r.last_seq, 0) AS read_seq FROM chat_heads h
-       JOIN pages p ON p.id = h.page_id AND p.archived_at IS NULL
-       LEFT JOIN chat_reads r ON r.page_id = h.page_id AND r.user_id = ?`,
+  const env = c.env;
+  type ConvRow = {
+    id: string;
+    title: string;
+    dm: number;
+    restricted: number;
+    created_by: string | null;
+    muted: number;
+    starred: number;
+    last_seq: number;
+    last_at: number;
+    top_count: number;
+    topic: string;
+    everyone: number;
+    read_seq: number;
+    read_count: number;
+  };
+  const [convs, notes, threads] = await env.DB.batch([
+    env.DB.prepare(
+      `WITH mine(page_id, muted, starred) AS (
+         SELECT page_id, muted, starred FROM chat_members WHERE user_id = ?
+         UNION ALL
+         SELECT page_id, 0, 0 FROM chat_heads WHERE everyone = 1 AND page_id NOT IN (SELECT page_id FROM chat_members WHERE user_id = ?)
+       )
+       SELECT p.id, p.title, p.dm, p.restricted, p.created_by, mine.muted, mine.starred,
+         coalesce(h.last_seq, 0) AS last_seq, coalesce(h.last_at, p.created_at) AS last_at, coalesce(h.top_count, 0) AS top_count,
+         coalesce(h.topic, '') AS topic, coalesce(h.everyone, 0) AS everyone,
+         coalesce(r.last_seq, 0) AS read_seq, coalesce(r.read_count, 0) AS read_count
+       FROM mine JOIN pages p ON p.id = mine.page_id AND p.type = 'chat' AND p.archived_at IS NULL
+       LEFT JOIN chat_heads h ON h.page_id = p.id
+       LEFT JOIN chat_reads r ON r.page_id = p.id AND r.user_id = ?`,
+    ).bind(user.id, user.id, user.id),
+    env.DB.prepare(
+      `SELECT n.page_id, n.kind, count(*) AS n FROM notifications n JOIN pages p ON p.id = n.page_id AND p.type = 'chat' AND p.archived_at IS NULL
+       WHERE n.user_id = ? AND n.read_at IS NULL AND n.kind IN ('mention', 'reply') GROUP BY n.page_id, n.kind`,
     ).bind(user.id),
+    env.DB.prepare("SELECT page_id FROM chat_threads WHERE user_id = ? AND last_reply_at > read_at").bind(user.id),
+  ]);
+  const access = await getAccessMap(env, user);
+  const can = (pageId: string) => (access.get(pageId) ?? "none") !== "none";
+  const rows = (convs.results as ConvRow[]).filter((r) => can(r.id));
+  // DM の参加者
+  const dmIds = rows.filter((r) => r.dm).map((r) => r.id);
+  const members = new Map<string, string[]>();
+  if (dmIds.length) {
+    const { results } = await env.DB.prepare("SELECT page_id, user_id FROM chat_members WHERE page_id IN (SELECT value FROM json_each(?)) ORDER BY joined_at")
+      .bind(JSON.stringify(dmIds))
+      .all<{ page_id: string; user_id: string }>();
+    for (const m of results) members.set(m.page_id, [...(members.get(m.page_id) ?? []), m.user_id]);
+  }
+  const mentions = new Map<string, number>();
+  let activityUnread = 0;
+  for (const n of notes.results as { page_id: string; kind: string; n: number }[]) {
+    if (!can(n.page_id)) continue;
+    activityUnread += n.n;
+    if (n.kind === "mention") mentions.set(n.page_id, (mentions.get(n.page_id) ?? 0) + n.n);
+  }
+  const conversations: ChatConversation[] = [];
+  for (const r of rows) {
+    // まだ何も書かれていない DM は、開いた人のサイドバーにだけ出す
+    if (r.dm && r.last_seq === 0 && r.created_by !== user.id && !r.starred) continue;
+    const unread = r.last_seq > r.read_seq;
+    conversations.push({
+      id: r.id,
+      name: r.title,
+      dm: !!r.dm,
+      private: !r.dm && !!r.restricted,
+      everyone: !r.dm && !!r.everyone,
+      topic: r.topic,
+      members: members.get(r.id) ?? [],
+      createdBy: r.created_by,
+      muted: !!r.muted,
+      starred: !!r.starred,
+      unread,
+      // 件数を数え始める前（0012 より前）に読んだチャンネルは、未読を 1 件として扱う
+      unreadCount: !unread ? 0 : r.read_seq > 0 && r.read_count === 0 ? 1 : Math.max(1, r.top_count - r.read_count),
+      mentions: mentions.get(r.id) ?? 0,
+      lastAt: r.last_at,
+    });
+  }
+  const threadsUnread = (threads.results as { page_id: string }[]).filter((t) => can(t.page_id)).length;
+  return c.json({ conversations, threadsUnread, activityUnread } satisfies ChatOverview);
+});
+
+// ---------- チャンネルを探す ----------
+chatRoutes.get("/browse", async (c) => {
+  const user = c.get("user");
+  const [list, users] = await c.env.DB.batch([
     c.env.DB.prepare(
-      `SELECT n.page_id, count(*) AS n FROM notifications n JOIN pages p ON p.id = n.page_id AND p.type = 'chat'
-       WHERE n.user_id = ? AND n.read_at IS NULL AND n.kind IN ('mention', 'reply') GROUP BY n.page_id`,
+      `SELECT p.id, p.title, p.restricted, p.created_at, p.created_by, coalesce(h.topic, '') AS topic, coalesce(h.everyone, 0) AS everyone,
+         (SELECT count(*) FROM chat_members m WHERE m.page_id = p.id) AS member_count,
+         EXISTS (SELECT 1 FROM chat_members m WHERE m.page_id = p.id AND m.user_id = ?) AS joined
+       FROM pages p LEFT JOIN chat_heads h ON h.page_id = p.id
+       WHERE p.type = 'chat' AND p.dm = 0 AND p.archived_at IS NULL ORDER BY p.title LIMIT 500`,
     ).bind(user.id),
+    c.env.DB.prepare("SELECT count(*) AS n FROM users WHERE disabled = 0"),
   ]);
   const access = await getAccessMap(c.env, user);
-  const counts = new Map((mentions.results as { page_id: string; n: number }[]).map((r) => [r.page_id, r.n]));
-  const out = (heads.results as { page_id: string; last_seq: number; read_seq: number }[])
-    .filter((r) => (access.get(r.page_id) ?? "none") !== "none")
-    .map((r) => ({ pageId: r.page_id, unread: r.last_seq > r.read_seq, mentions: counts.get(r.page_id) ?? 0 }));
+  const everyoneCount = (users.results[0] as { n: number }).n;
+  type Row = { id: string; title: string; restricted: number; created_at: number; created_by: string | null; topic: string; everyone: number; member_count: number; joined: number };
+  const out: ChatBrowseItem[] = (list.results as Row[])
+    // 非公開チャンネルは参加している人にだけ見せる
+    .filter((r) => (access.get(r.id) ?? "none") !== "none" && (!r.restricted || r.joined))
+    .map((r) => ({
+      id: r.id,
+      name: r.title,
+      private: !!r.restricted,
+      everyone: !!r.everyone,
+      topic: r.topic,
+      memberCount: r.everyone ? everyoneCount : r.member_count,
+      joined: !!r.joined || !!r.everyone,
+      createdAt: r.created_at,
+      createdBy: r.created_by,
+    }));
   return c.json(out);
+});
+
+// ---------- チャンネルを作る・変える ----------
+const createBody = z.object({
+  name: z.string().max(200),
+  private: z.boolean().optional(),
+  topic: z.string().max(250).optional(),
+  members: z.array(id).max(200).optional(),
+});
+
+chatRoutes.post("/channels", async (c) => {
+  const user = c.get("user");
+  const t = c.get("t");
+  const parsed = createBody.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json(invalid, 400);
+  const b = parsed.data;
+  const name = channelName(b.name);
+  if (!name) return c.json({ error: t("チャンネル名を入れてください") }, 400);
+  if (await nameTaken(c.env, name)) return c.json({ error: t("同じ名前のチャンネルがあります") }, 409);
+  const at = now();
+  const pageId = newId();
+  const members = await activeUsers(c.env, [...new Set([user.id, ...(b.members ?? [])])]);
+  const db = c.env.DB;
+  const extra: D1PreparedStatement[] = [
+    db.prepare("INSERT INTO chat_heads (page_id, last_seq, last_at, topic) VALUES (?, 0, ?, ?)").bind(pageId, at, (b.topic ?? "").trim()),
+    ...members.map((m) => db.prepare("INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at) VALUES (?, ?, ?)").bind(pageId, m.id, at)),
+  ];
+  if (b.private) {
+    // 非公開: ページの権限を絞り、招待した人に編集の権限を付ける（作った人は作った人としてフルアクセス）
+    extra.push(db.prepare("UPDATE pages SET restricted = 1, default_access = 'none' WHERE id = ?").bind(pageId));
+    for (const m of members) if (m.id !== user.id) extra.push(db.prepare("INSERT OR REPLACE INTO page_permissions (page_id, email, access) VALUES (?, ?, 'edit')").bind(pageId, m.email));
+  }
+  await insertPage(c.env, user, { id: pageId, type: "chat", parentId: null, title: name }, extra);
+  await notify(c.env, { type: "pages" });
+  await sync(c.env, members.map((m) => m.id), pageId);
+  return c.json({ id: pageId, name }, 201);
+});
+
+const patchBody = z.object({
+  name: z.string().max(200).optional(),
+  topic: z.string().max(250).optional(),
+  private: z.boolean().optional(),
+  everyone: z.boolean().optional(),
+});
+
+chatRoutes.patch("/channels/:id", async (c) => {
+  const user = c.get("user");
+  const t = c.get("t");
+  const pageId = c.req.param("id");
+  const parsed = patchBody.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json(invalid, 400);
+  const b = parsed.data;
+  const ch = await channelFor(c.env, user, pageId, "edit");
+  if ("error" in ch) return c.json({ error: ch.error }, ch.status);
+  if (ch.row.dm) return c.json({ error: t("ダイレクトメッセージは変更できません") }, 400);
+  // 非公開・全員参加の切り替えは、作った人と管理者だけ（公開のページはだれでもフルアクセスのため）
+  if ((b.private !== undefined || b.everyone !== undefined) && !isOwner(user, ch.row)) return c.json({ error: "forbidden" }, 403);
+  const db = c.env.DB;
+  const at = now();
+  const stmts: D1PreparedStatement[] = [];
+  const head = await db.prepare("SELECT everyone FROM chat_heads WHERE page_id = ?").bind(pageId).first<{ everyone: number }>();
+  const willPrivate = b.private ?? !!ch.row.restricted;
+  const willEveryone = b.everyone ?? !!head?.everyone;
+  if (willPrivate && willEveryone) return c.json({ error: t("非公開のチャンネルは、全員が参加するチャンネルにできません") }, 400);
+  if (b.name !== undefined) {
+    const name = channelName(b.name);
+    if (!name) return c.json({ error: t("チャンネル名を入れてください") }, 400);
+    if (await nameTaken(c.env, name, pageId)) return c.json({ error: t("同じ名前のチャンネルがあります") }, 409);
+    stmts.push(db.prepare("UPDATE pages SET title = ?, updated_at = ?, updated_by = ? WHERE id = ?").bind(name, at, user.id, pageId), ftsSetTitle(c.env, pageId, name));
+  }
+  if (b.topic !== undefined || b.everyone !== undefined) {
+    stmts.push(
+      db.prepare(
+        `INSERT INTO chat_heads (page_id, last_seq, last_at, topic, everyone) VALUES (?, 0, ?, ?, ?)
+         ON CONFLICT(page_id) DO UPDATE SET topic = coalesce(?, topic), everyone = coalesce(?, everyone)`,
+      ).bind(pageId, at, (b.topic ?? "").trim(), b.everyone ? 1 : 0, b.topic === undefined ? null : b.topic.trim(), b.everyone === undefined ? null : b.everyone ? 1 : 0),
+    );
+  }
+  if (b.private !== undefined && b.private !== !!ch.row.restricted) {
+    if (b.private) {
+      // 参加している人だけが見られるようにする
+      const { results } = await db.prepare("SELECT u.email, u.id FROM chat_members m JOIN users u ON u.id = m.user_id WHERE m.page_id = ? AND u.disabled = 0").bind(pageId).all<{ email: string; id: string }>();
+      stmts.push(db.prepare("UPDATE pages SET restricted = 1, default_access = 'none', updated_at = ? WHERE id = ?").bind(at, pageId));
+      for (const m of results) if (m.id !== ch.row.created_by) stmts.push(db.prepare("INSERT OR IGNORE INTO page_permissions (page_id, email, access) VALUES (?, ?, 'edit')").bind(pageId, m.email));
+    } else {
+      stmts.push(
+        db.prepare("UPDATE pages SET restricted = 0, default_access = 'edit', updated_at = ? WHERE id = ?").bind(at, pageId),
+        db.prepare("DELETE FROM page_permissions WHERE page_id = ?").bind(pageId),
+      );
+    }
+  }
+  if (stmts.length) await db.batch(stmts);
+  await notify(c.env, { type: "pages", ids: [pageId] });
+  const { results } = await db.prepare("SELECT user_id FROM chat_members WHERE page_id = ?").bind(pageId).all<{ user_id: string }>();
+  if (willEveryone || b.everyone === false) await notify(c.env, { type: "chat-sync", pageId });
+  else await sync(c.env, results.map((r) => r.user_id), pageId);
+  return c.json({ ok: true });
+});
+
+// ---------- 参加・抜ける・通知を止める ----------
+chatRoutes.post("/channels/:id/join", async (c) => {
+  const user = c.get("user");
+  const pageId = c.req.param("id");
+  const ch = await channelFor(c.env, user, pageId, "view");
+  if ("error" in ch) return c.json({ error: ch.error }, ch.status);
+  if (ch.row.dm) return c.json(invalid, 400);
+  await c.env.DB.prepare("INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at) VALUES (?, ?, ?)").bind(pageId, user.id, now()).run();
+  await sync(c.env, [user.id], pageId);
+  return c.json({ ok: true });
+});
+
+chatRoutes.post("/channels/:id/leave", async (c) => {
+  const user = c.get("user");
+  const t = c.get("t");
+  const pageId = c.req.param("id");
+  const ch = await channelFor(c.env, user, pageId, "view");
+  if ("error" in ch) return c.json({ error: ch.error }, ch.status);
+  if (ch.row.dm) return c.json(invalid, 400);
+  const everyone = await c.env.DB.prepare("SELECT everyone FROM chat_heads WHERE page_id = ?").bind(pageId).first<number>("everyone");
+  if (everyone) return c.json({ error: t("全員が参加するチャンネルからは抜けられません") }, 400);
+  await removeMember(c.env, ch.row, user.id, user.email);
+  return c.json({ ok: true });
+});
+
+/** 参加者から外す（非公開チャンネルなら見られなくなる。作った人は作った人として見られるまま） */
+async function removeMember(env: Env, row: PageRow, userId: string, email: string) {
+  const stmts = [env.DB.prepare("DELETE FROM chat_members WHERE page_id = ? AND user_id = ?").bind(row.id, userId)];
+  if (row.restricted && row.created_by !== userId) stmts.push(env.DB.prepare("DELETE FROM page_permissions WHERE page_id = ? AND email = ?").bind(row.id, email));
+  await env.DB.batch(stmts);
+  if (row.restricted) await notify(env, { type: "pages", ids: [row.id] });
+  await sync(env, [userId], row.id);
+}
+
+chatRoutes.patch("/channels/:id/me", async (c) => {
+  const user = c.get("user");
+  const pageId = c.req.param("id");
+  const parsed = z.object({ muted: z.boolean().optional(), starred: z.boolean().optional() }).safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json(invalid, 400);
+  const ch = await channelFor(c.env, user, pageId, "view");
+  if ("error" in ch) return c.json({ error: ch.error }, ch.status);
+  const { muted, starred } = parsed.data;
+  await c.env.DB.batch([
+    c.env.DB.prepare("INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at) VALUES (?, ?, ?)").bind(pageId, user.id, now()),
+    c.env.DB.prepare("UPDATE chat_members SET muted = coalesce(?, muted), starred = coalesce(?, starred) WHERE page_id = ? AND user_id = ?").bind(
+      muted === undefined ? null : muted ? 1 : 0,
+      starred === undefined ? null : starred ? 1 : 0,
+      pageId,
+      user.id,
+    ),
+  ]);
+  await sync(c.env, [user.id], pageId);
+  return c.json({ ok: true });
+});
+
+// ---------- 参加者 ----------
+chatRoutes.get("/channels/:id/members", async (c) => {
+  const user = c.get("user");
+  const pageId = c.req.param("id");
+  const ch = await channelFor(c.env, user, pageId, "view");
+  if ("error" in ch) return c.json({ error: ch.error }, ch.status);
+  const everyone = !ch.row.dm && !!(await c.env.DB.prepare("SELECT everyone FROM chat_heads WHERE page_id = ?").bind(pageId).first<number>("everyone"));
+  const { results } = everyone
+    ? await c.env.DB.prepare("SELECT id AS user_id FROM users WHERE disabled = 0 ORDER BY name").all<{ user_id: string }>()
+    : await c.env.DB.prepare("SELECT m.user_id FROM chat_members m JOIN users u ON u.id = m.user_id AND u.disabled = 0 WHERE m.page_id = ? ORDER BY m.joined_at")
+        .bind(pageId)
+        .all<{ user_id: string }>();
+  return c.json({ members: results.map((r) => r.user_id), everyone });
+});
+
+chatRoutes.post("/channels/:id/members", async (c) => {
+  const user = c.get("user");
+  const pageId = c.req.param("id");
+  const parsed = z.object({ userIds: z.array(id).min(1).max(200) }).safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json(invalid, 400);
+  const ch = await channelFor(c.env, user, pageId, "edit");
+  if ("error" in ch) return c.json({ error: ch.error }, ch.status);
+  // DM の顔ぶれは変えない（人を足すときは別の DM を開く）
+  if (ch.row.dm) return c.json(invalid, 400);
+  const db = c.env.DB;
+  const targets = await activeUsers(c.env, [...new Set(parsed.data.userIds)]);
+  if (ch.row.restricted) {
+    // 非公開チャンネル: 招待した人に編集の権限を付ける（もっと強い権限があればそのまま）
+    await db.batch(targets.map((u) => db.prepare("INSERT OR IGNORE INTO page_permissions (page_id, email, access) VALUES (?, ?, 'edit')").bind(pageId, u.email)));
+  }
+  // 見られない人（権限を絞った親ページの中のチャンネルなど）は参加させない
+  const added: string[] = [];
+  const skipped: string[] = [];
+  const { results: rows } = await db.prepare("SELECT * FROM users WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(targets.map((u) => u.id))).all<UserRow>();
+  for (const row of rows) {
+    const { access } = await getPageAccess(c.env, toUser(row), pageId);
+    (access === "none" ? skipped : added).push(row.id);
+  }
+  const at = now();
+  if (added.length) await db.batch(added.map((u) => db.prepare("INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at) VALUES (?, ?, ?)").bind(pageId, u, at)));
+  if (ch.row.restricted) await notify(c.env, { type: "pages", ids: [pageId] });
+  await sync(c.env, added, pageId);
+  return c.json({ added, skipped });
+});
+
+chatRoutes.delete("/channels/:id/members/:userId", async (c) => {
+  const user = c.get("user");
+  const pageId = c.req.param("id");
+  const target = c.req.param("userId");
+  const ch = await channelFor(c.env, user, pageId, "view");
+  if ("error" in ch) return c.json({ error: ch.error }, ch.status);
+  if (ch.row.dm) return c.json(invalid, 400);
+  if (target !== user.id && !isOwner(user, ch.row)) return c.json({ error: "forbidden" }, 403);
+  const email = await c.env.DB.prepare("SELECT email FROM users WHERE id = ?").bind(target).first<string>("email");
+  if (!email) return c.json({ error: "not_found" }, 404);
+  await removeMember(c.env, ch.row, target, email);
+  return c.json({ ok: true });
+});
+
+// ---------- DM ----------
+chatRoutes.post("/dms", async (c) => {
+  const user = c.get("user");
+  const t = c.get("t");
+  const parsed = z.object({ userIds: z.array(id).max(8) }).safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json(invalid, 400);
+  const ids = [...new Set([user.id, ...parsed.data.userIds])].sort();
+  const users = await activeUsers(c.env, ids);
+  if (users.length !== ids.length) return c.json({ error: t("ユーザーが見つかりません") }, 400);
+  // 同じ顔ぶれなら同じ DM（ID を顔ぶれから決める）
+  const pageId = "dm-" + (await sha256(`dm:${ids.join(",")}`)).slice(0, 26);
+  const existing = await getPageRow(c.env, pageId);
+  if (existing) {
+    if (existing.archived_at) await c.env.DB.prepare("UPDATE pages SET archived_at = NULL, archived_by = NULL WHERE id = ?").bind(pageId).run();
+    return c.json({ id: pageId });
+  }
+  const at = now();
+  const byId = new Map(users.map((u) => [u.id, u.name]));
+  const db = c.env.DB;
+  try {
+    await insertPage(c.env, user, { id: pageId, type: "chat", parentId: null, title: ids.map((u) => byId.get(u)).join(", "), dm: true }, [
+      ...ids.map((u) => db.prepare("INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at) VALUES (?, ?, ?)").bind(pageId, u, at)),
+      db.prepare("INSERT OR IGNORE INTO chat_heads (page_id, last_seq, last_at) VALUES (?, 0, ?)").bind(pageId, at),
+    ]);
+  } catch (e) {
+    // 同時に開かれたときは、先にできた方を使う
+    if (!(await getPageRow(c.env, pageId))) throw e;
+  }
+  return c.json({ id: pageId }, 201);
+});
+
+// ---------- スレッド・アクティビティ・保存 ----------
+chatRoutes.get("/threads", async (c) => {
+  const user = c.get("user");
+  type Row = { page_id: string; root_seq: number; root_user_id: string | null; root_text: string; last_text: string; last_user_id: string | null; last_reply_at: number; read_at: number; title: string; dm: number };
+  const { results } = await c.env.DB.prepare(
+    `SELECT t.*, p.title, p.dm FROM chat_threads t JOIN pages p ON p.id = t.page_id AND p.archived_at IS NULL
+     WHERE t.user_id = ? ORDER BY t.last_reply_at DESC LIMIT 50`,
+  )
+    .bind(user.id)
+    .all<Row>();
+  const access = await getAccessMap(c.env, user);
+  const out: ChatThreadItem[] = results
+    .filter((r) => (access.get(r.page_id) ?? "none") !== "none")
+    .map((r) => ({
+      pageId: r.page_id,
+      name: r.title,
+      dm: !!r.dm,
+      root: r.root_seq,
+      rootUserId: r.root_user_id,
+      rootText: r.root_text,
+      lastText: r.last_text,
+      lastUserId: r.last_user_id,
+      lastReplyAt: r.last_reply_at,
+      unread: r.last_reply_at > r.read_at,
+    }));
+  return c.json(out);
+});
+
+chatRoutes.get("/activity", async (c) => {
+  const user = c.get("user");
+  type Row = { id: string; kind: "mention" | "reply"; page_id: string; anchor: string | null; actor_id: string | null; body: string; read_at: number | null; created_at: number; title: string; dm: number };
+  const { results } = await c.env.DB.prepare(
+    `SELECT n.id, n.kind, n.page_id, n.anchor, n.actor_id, n.body, n.read_at, n.created_at, p.title, p.dm
+     FROM notifications n JOIN pages p ON p.id = n.page_id AND p.type = 'chat' AND p.archived_at IS NULL
+     WHERE n.user_id = ? AND n.kind IN ('mention', 'reply') ORDER BY n.created_at DESC LIMIT 60`,
+  )
+    .bind(user.id)
+    .all<Row>();
+  const access = await getAccessMap(c.env, user);
+  const out: ChatActivityItem[] = results
+    .filter((r) => (access.get(r.page_id) ?? "none") !== "none")
+    .map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      pageId: r.page_id,
+      name: r.title,
+      dm: !!r.dm,
+      anchor: r.anchor,
+      actorId: r.actor_id,
+      body: r.body,
+      readAt: r.read_at,
+      createdAt: r.created_at,
+    }));
+  return c.json(out);
+});
+
+chatRoutes.post("/activity/:id/read", async (c) => {
+  const user = c.get("user");
+  const r = await c.env.DB.prepare("UPDATE notifications SET read_at = ? WHERE id = ? AND user_id = ? AND read_at IS NULL RETURNING page_id")
+    .bind(now(), c.req.param("id"), user.id)
+    .first<{ page_id: string }>();
+  if (r) {
+    await notifyUsers(c.env, [user.id], { type: "notifications", userId: user.id });
+    await sync(c.env, [user.id], r.page_id);
+  }
+  return c.json({ ok: true });
+});
+
+chatRoutes.get("/saved", async (c) => {
+  const user = c.get("user");
+  type Row = { page_id: string; seq: number; parent_seq: number | null; text: string; author_id: string | null; message_at: number; created_at: number; title: string; dm: number };
+  const { results } = await c.env.DB.prepare(
+    `SELECT s.*, p.title, p.dm FROM chat_saved s JOIN pages p ON p.id = s.page_id AND p.archived_at IS NULL
+     WHERE s.user_id = ? ORDER BY s.created_at DESC LIMIT 200`,
+  )
+    .bind(user.id)
+    .all<Row>();
+  const access = await getAccessMap(c.env, user);
+  const out: ChatSavedItem[] = results
+    .filter((r) => (access.get(r.page_id) ?? "none") !== "none")
+    .map((r) => ({
+      pageId: r.page_id,
+      name: r.title,
+      dm: !!r.dm,
+      seq: r.seq,
+      parent: r.parent_seq,
+      text: r.text,
+      authorId: r.author_id,
+      messageAt: r.message_at,
+      savedAt: r.created_at,
+    }));
+  return c.json(out);
+});
+
+chatRoutes.post("/saved", async (c) => {
+  const user = c.get("user");
+  const parsed = z.object({ pageId: id, seq: z.number().int().positive() }).safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json(invalid, 400);
+  const { pageId, seq } = parsed.data;
+  const ch = await channelFor(c.env, user, pageId, "view");
+  if ("error" in ch) return c.json({ error: ch.error }, ch.status);
+  const res = await (await getServerByName(c.env.ChatRoom, pageId)).fetch(`https://do/message?seq=${seq}`);
+  if (!res.ok) return c.json({ error: "not_found" }, 404);
+  const m = await res.json<{ seq: number; parent: number | null; userId: string; at: number; text: string }>();
+  await c.env.DB.prepare(
+    `INSERT INTO chat_saved (user_id, page_id, seq, parent_seq, text, author_id, message_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(user_id, page_id, seq) DO UPDATE SET text = excluded.text`,
+  )
+    .bind(user.id, pageId, seq, m.parent, m.text.slice(0, 1000), m.userId, m.at, now())
+    .run();
+  return c.json({ ok: true }, 201);
+});
+
+chatRoutes.delete("/saved/:pageId/:seq", async (c) => {
+  await c.env.DB.prepare("DELETE FROM chat_saved WHERE user_id = ? AND page_id = ? AND seq = ?")
+    .bind(c.get("user").id, c.req.param("pageId"), Number(c.req.param("seq")))
+    .run();
+  return c.json({ ok: true });
 });

@@ -35,7 +35,8 @@ const PAGE_TYPES: PageType[] = ["doc", "board", "database", "chat"];
 async function requirePage(env: Env, user: User, id: string, min: Access) {
   const row = await getPageRow(env, id);
   if (!row) return { error: "not_found" as const };
-  const { access } = await getPageAccess(env, user, id);
+  const { access, exists } = await getPageAccess(env, user, id);
+  if (!exists) return { error: "not_found" as const };
   if (!atLeast(access, min)) return { error: "forbidden" as const, access };
   return { row, access };
 }
@@ -65,7 +66,8 @@ pageRoutes.get("/users", async (c) => {
 pageRoutes.get("/pages", async (c) => {
   const user = c.get("user");
   const [{ results }, access, favs] = await Promise.all([
-    c.env.DB.prepare("SELECT * FROM pages WHERE archived_at IS NULL AND database_id IS NULL ORDER BY sort_key").all<PageRow>(),
+    // ダイレクトメッセージはページの一覧には出さない（チャットの画面だけ）
+    c.env.DB.prepare("SELECT * FROM pages WHERE archived_at IS NULL AND database_id IS NULL AND dm = 0 ORDER BY sort_key").all<PageRow>(),
     getAccessMap(c.env, user),
     c.env.DB.prepare("SELECT page_id FROM favorites WHERE user_id = ? ORDER BY sort_key").bind(user.id).all<{ page_id: string }>(),
   ]);
@@ -77,7 +79,7 @@ pageRoutes.get("/pages", async (c) => {
 pageRoutes.get("/recents", async (c) => {
   const user = c.get("user");
   const { results } = await c.env.DB.prepare(
-    `SELECT p.* FROM recents r JOIN pages p ON p.id = r.page_id WHERE r.user_id = ? AND p.archived_at IS NULL ORDER BY r.visited_at DESC LIMIT 20`,
+    `SELECT p.* FROM recents r JOIN pages p ON p.id = r.page_id WHERE r.user_id = ? AND p.archived_at IS NULL AND p.dm = 0 ORDER BY r.visited_at DESC LIMIT 20`,
   )
     .bind(user.id)
     .all<PageRow>();
@@ -168,6 +170,8 @@ pageRoutes.post("/pages", async (c) => {
     });
     if (type === "database") await initDatabase(c.env, id, c.get("t"));
   }
+  // チャンネルは作った人を参加者にする（チャットの画面の一覧に出す）
+  if (type === "chat") await c.env.DB.prepare("INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at) VALUES (?, ?, ?)").bind(id, user.id, now()).run();
   await notify(c.env, databaseId ? { type: "database", databaseId } : { type: "pages", ids: [id] });
   const row = (await getPageRow(c.env, id))!;
   const { access } = await getPageAccess(c.env, user, id);
@@ -417,6 +421,9 @@ pageRoutes.delete("/pages/:id/permanent", async (c) => {
       c.env.DB.prepare("DELETE FROM db_views WHERE database_id = ?").bind(pid),
       c.env.DB.prepare("DELETE FROM chat_heads WHERE page_id = ?").bind(pid),
       c.env.DB.prepare("DELETE FROM chat_reads WHERE page_id = ?").bind(pid),
+      c.env.DB.prepare("DELETE FROM chat_members WHERE page_id = ?").bind(pid),
+      c.env.DB.prepare("DELETE FROM chat_threads WHERE page_id = ?").bind(pid),
+      c.env.DB.prepare("DELETE FROM chat_saved WHERE page_id = ?").bind(pid),
     );
     // チャンネルのメッセージの索引（page_id は索引の対象外なので、チャンネルのときだけ消す）
     if (batch.find((b) => b.id === pid)?.type === "chat") stmts.push(c.env.DB.prepare("DELETE FROM chat_fts WHERE page_id = ?").bind(pid));
@@ -534,7 +541,9 @@ pageRoutes.post("/pages/:id/share", async (c) => {
 });
 
 // ---------- 検索 ----------
-export async function searchPages(env: Env, user: User, q: string): Promise<SearchResult[]> {
+/** dms: ダイレクトメッセージも探す（AI 連携からは探さない） */
+export async function searchPages(env: Env, user: User, q: string, opts: { dms?: boolean } = {}): Promise<SearchResult[]> {
+  const dms = opts.dms ?? true;
   if (!q) return [];
   type Hit = { page_id: string; snip: string };
   let hits: Hit[];
@@ -571,16 +580,16 @@ export async function searchPages(env: Env, user: User, q: string): Promise<Sear
   const out: SearchResult[] = [];
   for (const h of hits) {
     const r = byId.get(h.page_id);
-    if (!r || (access.get(r.id) ?? "none") === "none") continue;
-    out.push({ id: r.id, title: r.title, icon: r.icon, type: r.type, snippet: h.snip ?? "" });
+    if (!r || (access.get(r.id) ?? "none") === "none" || (r.dm && !dms)) continue;
+    out.push({ id: r.id, title: r.title, icon: r.icon, type: r.type, snippet: h.snip ?? "", ...(r.dm ? { dm: true } : {}) });
   }
   // タイトル一致を先頭に
   out.sort((a, b) => Number(b.title.includes(q)) - Number(a.title.includes(q)));
   // チャンネルのメッセージ（ページの後ろに並べる）
   for (const h of chatHits) {
     const r = byId.get(h.page_id);
-    if (!r || (access.get(r.id) ?? "none") === "none") continue;
-    out.push({ id: r.id, title: r.title, icon: r.icon, type: r.type, snippet: h.snip ?? "", anchor: String(h.seq) });
+    if (!r || (access.get(r.id) ?? "none") === "none" || (r.dm && !dms)) continue;
+    out.push({ id: r.id, title: r.title, icon: r.icon, type: r.type, snippet: h.snip ?? "", anchor: String(h.seq), ...(r.dm ? { dm: true } : {}) });
   }
   return out.slice(0, 40);
 }

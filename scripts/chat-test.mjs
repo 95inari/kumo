@@ -49,7 +49,7 @@ async function connect(pageId, cookie) {
     }
     throw new Error(`timed out waiting for ${label}`);
   };
-  return { ws, next, send: (m) => ws.send(JSON.stringify(m)), close: () => ws.close() };
+  return { ws, inbox, next, send: (m) => ws.send(JSON.stringify(m)), close: () => ws.close() };
 }
 
 const admin = await login("admin@example.com", "管理 者");
@@ -65,6 +65,13 @@ const viewer = await login(viewerEmail, `閲覧 ${run}`);
 
 const channel = (await call("/api/pages", { method: "POST", cookie: A, json: { type: "chat", title: `開発-${run}` } })).data;
 assert.equal(channel.type, "chat");
+
+// 作った人は参加者。相手はあとから参加する（参加すると一覧に出る）
+const conv = async (cookie, id) => (await call("/api/chat/overview", { cookie })).data.conversations.find((c) => c.id === id);
+assert((await conv(A, channel.id)), "the creator is a member");
+assert.equal(await conv(M, channel.id), undefined);
+await call(`/api/chat/channels/${channel.id}/join`, { method: "POST", cookie: M });
+assert((await conv(M, channel.id)), "joined");
 
 // 1. つなぐと最初の状態が届く
 const a = await connect(channel.id, A);
@@ -93,14 +100,13 @@ assert.equal(mention.anchor, String(first.seq));
 assert.match(mention.body, new RegExp(`@佐藤 ${run}`));
 
 // 3. 未読（相手には未読・メンション 1、送った本人は既読）
-const unreadM = (await call("/api/chat/unread", { cookie: M })).data.find((u) => u.pageId === channel.id);
-assert.deepEqual({ unread: unreadM.unread, mentions: unreadM.mentions }, { unread: true, mentions: 1 });
-const unreadA = (await call("/api/chat/unread", { cookie: A })).data.find((u) => u.pageId === channel.id);
-assert.equal(unreadA.unread, false);
+const unreadM = await conv(M, channel.id);
+assert.deepEqual({ unread: unreadM.unread, mentions: unreadM.mentions, count: unreadM.unreadCount }, { unread: true, mentions: 1, count: 1 });
+assert.equal((await conv(A, channel.id)).unread, false);
 m.send({ t: "read", seq: first.seq });
 await sleep(400);
-const afterRead = (await call("/api/chat/unread", { cookie: M })).data.find((u) => u.pageId === channel.id);
-assert.deepEqual({ unread: afterRead.unread, mentions: afterRead.mentions }, { unread: false, mentions: 0 });
+const afterRead = await conv(M, channel.id);
+assert.deepEqual({ unread: afterRead.unread, mentions: afterRead.mentions, count: afterRead.unreadCount }, { unread: false, mentions: 0, count: 0 });
 
 // 4. スレッドの返信（親の返信数が増え、親の投稿者に通知）
 m.send({ t: "send", id: "r1", body: "確認します", parent: first.seq });
@@ -114,6 +120,16 @@ assert.equal(replyNote?.anchor, `${first.seq}/${reply.seq}`);
 a.send({ t: "history", parent: first.seq });
 const thread = await a.next((x) => x.t === "history" && x.parent === first.seq, "thread");
 assert.deepEqual(thread.messages.map((x) => x.seq), [first.seq, reply.seq]);
+// スレッドの一覧: 親を書いた人には未読、返信した人には既読。開くと既読になる
+const threadOf = async (cookie) => (await call("/api/chat/threads", { cookie })).data.find((x) => x.pageId === channel.id && x.root === first.seq);
+assert.deepEqual(await threadOf(A).then((x) => [x?.unread, x?.lastText, x?.lastUserId]), [true, "確認します", memberId]);
+assert.equal((await threadOf(M))?.unread, false);
+assert.equal((await call("/api/chat/overview", { cookie: A })).data.threadsUnread >= 1, true);
+a.send({ t: "read", seq: 0, parent: first.seq });
+await sleep(400);
+assert.equal((await threadOf(A)).unread, false);
+assert(!(await call("/api/notifications", { cookie: A })).data.some((n) => n.pageId === channel.id && n.kind === "reply" && !n.readAt), "reading the thread clears its reply notifications");
+assert((await call("/api/chat/activity", { cookie: A })).data.some((x) => x.pageId === channel.id && x.kind === "reply" && x.anchor === `${first.seq}/${reply.seq}`));
 
 // 5. リアクション（もう一度押すと外れる）・編集・削除
 m.send({ t: "react", seq: first.seq, emoji: "👍" });
@@ -174,11 +190,92 @@ assert(!(await call(`/api/search?q=${encodeURIComponent(word)}`, { cookie: outsi
 const doc = (await call("/api/pages", { method: "POST", cookie: A, json: { type: "doc", title: "doc" } })).data;
 assert.equal(await canConnect(`/parties/chat-room/${doc.id}`, A), false);
 
+// 10. 入力中（ほかの人にだけ届く）・ピン留め・保存
+const a2 = await connect(channel.id, A);
+await a2.next((x) => x.t === "init", "a2 init");
+const m2 = await connect(channel.id, M);
+await m2.next((x) => x.t === "init", "m2 init");
+m2.send({ t: "typing", parent: null });
+assert.equal((await a2.next((x) => x.t === "typing", "typing")).userId, memberId);
+await sleep(200);
+assert(!m2.inbox.some((x) => x.t === "typing"), "the typist does not get their own typing");
+a2.send({ t: "pin", seq: first.seq });
+const pinned = (await m2.next((x) => x.t === "msg" && x.message.seq === first.seq && x.message.pinnedAt, "pinned")).message;
+assert.equal(pinned.pinnedBy, adminId);
+m2.send({ t: "pins" });
+assert.deepEqual((await m2.next((x) => x.t === "pins", "pins")).messages.map((x) => x.seq), [first.seq]);
+a2.send({ t: "pin", seq: first.seq });
+await m2.next((x) => x.t === "msg" && x.message.seq === first.seq && !x.message.pinnedAt, "unpinned");
+await call("/api/chat/saved", { method: "POST", cookie: M, json: { pageId: channel.id, seq: reply.seq } });
+const saved = (await call("/api/chat/saved", { cookie: M })).data;
+assert.deepEqual(saved.map((x) => [x.pageId, x.seq, x.parent, x.text]), [[channel.id, reply.seq, first.seq, "確認します"]]);
+await call(`/api/chat/saved/${channel.id}/${reply.seq}`, { method: "DELETE", cookie: M });
+assert.equal((await call("/api/chat/saved", { cookie: M })).data.length, 0);
+a2.close();
+m2.close();
+
+// 11. DM: 参加者だけ（管理者でも見られない）。同じ顔ぶれなら同じ DM。ページの一覧・検索・AI 連携には出ない
+const dm = (await call("/api/chat/dms", { method: "POST", cookie: M, json: { userIds: [viewer.data.user.id] } })).data;
+assert.equal((await call("/api/chat/dms", { method: "POST", cookie: viewer.cookie, json: { userIds: [memberId] } })).data.id, dm.id);
+assert.equal(await canConnect(`/parties/chat-room/${dm.id}`, A), false, "admins cannot open other people's DMs");
+await call(`/api/pages/${dm.id}`, { cookie: A, expect: 404 });
+const dmM = await connect(dm.id, M);
+assert.equal((await dmM.next((x) => x.t === "init", "dm init")).access, "edit");
+const dmWord = `内緒${run}`;
+dmM.send({ t: "send", id: "d1", body: `${dmWord} の話です` });
+dmM.send({ t: "send", id: "d2", body: "2 通目" });
+await dmM.next((x) => x.t === "msg" && x.message.id === "d2", "dm sent");
+await sleep(400);
+const dmView = (await call("/api/chat/overview", { cookie: viewer.cookie })).data.conversations.find((c) => c.id === dm.id);
+assert.deepEqual([dmView?.dm, dmView?.unreadCount, [...dmView.members].sort()], [true, 2, [memberId, viewer.data.user.id].sort()]);
+assert(!(await call("/api/chat/overview", { cookie: A })).data.conversations.some((c) => c.id === dm.id));
+assert(!(await call("/api/pages", { cookie: M })).data.pages.some((p) => p.id === dm.id), "DMs are not pages in the tree");
+assert((await call(`/api/search?q=${encodeURIComponent(dmWord)}`, { cookie: viewer.cookie })).data.some((h) => h.id === dm.id && h.dm));
+assert(!(await call(`/api/search?q=${encodeURIComponent(dmWord)}`, { cookie: A })).data.some((h) => h.id === dm.id), "admins cannot search other people's DMs");
+await call(`/api/chat/channels/${dm.id}/members`, { method: "POST", cookie: M, json: { userIds: [adminId] }, expect: 400 });
+dmM.close();
+
+// 12. チャンネルを作る: 名前は重ねられない。非公開は招待した人だけ
+await call("/api/chat/channels", { method: "POST", cookie: A, json: { name: ` #開発-${run} ` }, expect: 409 });
+const priv = (await call("/api/chat/channels", { method: "POST", cookie: M, json: { name: `秘密 ${run}`, private: true, topic: "非公開の話", members: [viewer.data.user.id] } })).data;
+assert.equal(priv.name, `秘密-${run}`);
+const privView = (await call("/api/chat/overview", { cookie: viewer.cookie })).data.conversations.find((c) => c.id === priv.id);
+assert.deepEqual([privView?.private, privView?.topic], [true, "非公開の話"]);
+assert.equal(await canConnect(`/parties/chat-room/${priv.id}`, outsider.cookie), false, "uninvited people cannot open a private channel");
+assert(!(await call("/api/chat/browse", { cookie: outsider.cookie })).data.some((c) => c.id === priv.id), "private channels are not listed for others");
+await call(`/api/chat/channels/${priv.id}/join`, { method: "POST", cookie: outsider.cookie, expect: 404 });
+// 招待すると見られる。抜けると見られなくなる
+const invited = (await call(`/api/chat/channels/${priv.id}/members`, { method: "POST", cookie: M, json: { userIds: [outsider.data.user.id] } })).data;
+assert.deepEqual(invited.added, [outsider.data.user.id]);
+assert.equal(await canConnect(`/parties/chat-room/${priv.id}`, outsider.cookie), true);
+await call(`/api/chat/channels/${priv.id}/leave`, { method: "POST", cookie: outsider.cookie });
+assert.equal(await canConnect(`/parties/chat-room/${priv.id}`, outsider.cookie), false, "leaving a private channel removes access");
+// 通知を止める・スター
+await call(`/api/chat/channels/${priv.id}/me`, { method: "PATCH", cookie: viewer.cookie, json: { muted: true, starred: true } });
+const muted = (await call("/api/chat/overview", { cookie: viewer.cookie })).data.conversations.find((c) => c.id === priv.id);
+assert.deepEqual([muted.muted, muted.starred], [true, true]);
+
+// 13. 全員が参加するチャンネル: 全員の一覧に出て、抜けられない
+const all = (await call("/api/chat/channels", { method: "POST", cookie: A, json: { name: `全体-${run}` } })).data;
+await call(`/api/chat/channels/${all.id}`, { method: "PATCH", cookie: M, json: { everyone: true }, expect: 403 });
+await call(`/api/chat/channels/${all.id}`, { method: "PATCH", cookie: A, json: { everyone: true, topic: "お知らせ" } });
+const allView = (await call("/api/chat/overview", { cookie: outsider.cookie })).data.conversations.find((c) => c.id === all.id);
+assert.deepEqual([allView?.everyone, allView?.topic], [true, "お知らせ"]);
+await call(`/api/chat/channels/${all.id}/leave`, { method: "POST", cookie: outsider.cookie, expect: 400 });
+await call(`/api/chat/channels/${all.id}`, { method: "PATCH", cookie: A, json: { private: true }, expect: 400 });
+// 名前を変える
+await call(`/api/chat/channels/${all.id}`, { method: "PATCH", cookie: A, json: { name: `お知らせ ${run}` } });
+assert.equal((await call(`/api/pages/${all.id}`, { cookie: A })).data.page.title, `お知らせ-${run}`);
+
 // 後片付け（完全に削除すると部屋も消える）
 a.close();
 m.close();
 await call(`/api/pages/${channel.id}`, { method: "DELETE", cookie: A });
 await call(`/api/pages/${channel.id}/permanent`, { method: "DELETE", cookie: A });
 await call(`/api/pages/${doc.id}`, { method: "DELETE", cookie: A });
+for (const id of [priv.id, all.id]) {
+  await call(`/api/pages/${id}`, { method: "DELETE", cookie: A });
+  await call(`/api/pages/${id}/permanent`, { method: "DELETE", cookie: A });
+}
 assert(!(await call(`/api/search?q=${encodeURIComponent(word)}`, { cookie: A })).data.some((h) => h.id === channel.id));
 console.log("chat-test: ok");

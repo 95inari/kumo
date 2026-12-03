@@ -31,7 +31,10 @@ const result = (value: Record<string, unknown>) => ({
 
 async function permittedPage(env: Env, user: User, pageId: string, min: Access) {
   const r = await pageFor(env, user, pageId, min);
-  if ("error" in r) throw new Error(r.error === "not_found" ? "Page not found or unavailable." : "This page is read-only for your account.");
+  // ダイレクトメッセージは AI 連携には見せない（相手の人もいるため）
+  if ("error" in r && r.error === "not_found") throw new Error("Page not found or unavailable.");
+  if (!("error" in r) && r.row.dm) throw new Error("Page not found or unavailable.");
+  if ("error" in r) throw new Error("This page is read-only for your account.");
   return r.row;
 }
 
@@ -46,7 +49,7 @@ function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean
   server.registerTool("search", {
     description: "Search Kumo page titles and indexed text, including notes, board text and database rows.",
     inputSchema: { query: z.string().trim().min(1).max(300) }, annotations: readOnly,
-  }, async ({ query }) => result({ results: (await searchPages(env, user, query)).map((p) => ({ ...link(p), snippet: p.snippet })) }));
+  }, async ({ query }) => result({ results: (await searchPages(env, user, query, { dms: false })).map((p) => ({ ...link(p), snippet: p.snippet })) }));
 
   server.registerTool("list_pages", {
     description: "List top-level pages, a page's children, or a database's rows. Pass nextCursor to continue.",
@@ -56,7 +59,7 @@ function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean
     const access = await getAccessMap(env, user);
     const hidden = [...access].filter(([, permission]) => permission === "none").map(([id]) => id);
     const { results } = await env.DB.prepare(
-      `SELECT id, title, type FROM pages WHERE parent_id IS ? AND archived_at IS NULL AND id > ?
+      `SELECT id, title, type FROM pages WHERE parent_id IS ? AND archived_at IS NULL AND dm = 0 AND id > ?
        AND id NOT IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT 41`,
     ).bind(parentId ?? null, cursor ?? "", JSON.stringify(hidden)).all<Pick<PageRow, "id" | "title" | "type">>();
     return result({ results: results.slice(0, 40).map(link), nextCursor: results.length > 40 ? results[39].id : null });

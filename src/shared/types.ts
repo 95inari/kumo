@@ -34,6 +34,8 @@ export interface PageSummary {
 }
 
 export interface Page extends PageSummary {
+  /** ダイレクトメッセージ */
+  dm?: boolean;
   cover: string | null;
   properties: Record<string, unknown>;
   fullWidth: boolean;
@@ -74,6 +76,8 @@ export interface SearchResult {
   snippet: string;
   /** ページの中の場所（チャンネルのメッセージ番号など） */
   anchor?: string;
+  /** ダイレクトメッセージ */
+  dm?: boolean;
 }
 
 export interface Notification {
@@ -95,8 +99,10 @@ export type HubEvent =
   | { type: "database"; databaseId: string }
   | { type: "notifications"; userId: string }
   | { type: "presence"; viewers: Record<string, string[]> } // pageId -> userIds
-  /** チャンネルに新しいメッセージ（サイドバーの未読表示用。本文は含めない） */
-  | { type: "chat"; pageId: string; seq: number; userId: string }
+  /** チャンネルに新しいメッセージ（サイドバーの未読表示用。本文は含めない。parent はスレッドの返信） */
+  | { type: "chat"; pageId: string; seq: number; userId: string; parent?: number | null }
+  /** 自分のチャットの一覧が変わった（ほかの端末で読んだ・招待された・外された など） */
+  | { type: "chat-sync"; pageId: string }
   | { type: "users" };
 
 // ===== データベース =====

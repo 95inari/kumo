@@ -27,6 +27,7 @@ function BlockedPage() {
   );
 }
 const MyTasksPage = lazy(() => import("./pages/MyTasksPage"));
+const ChatPage = lazy(() => import("./chat/ChatPage"));
 
 function FullSpinner() {
   return (
@@ -69,6 +70,11 @@ function AuthedApp() {
             <Route path="/p/:id" element={<PageView />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/my-tasks" element={<MyTasksPage />} />
+            <Route path="/chat" element={<ChatPage />} />
+            <Route path="/chat/threads" element={<ChatPage section="threads" />} />
+            <Route path="/chat/activity" element={<ChatPage section="activity" />} />
+            <Route path="/chat/saved" element={<ChatPage section="saved" />} />
+            <Route path="/chat/:id" element={<ChatPage />} />
             <Route path="*" element={<HomePage />} />
           </Routes>
         </Suspense>

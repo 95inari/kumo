@@ -31,7 +31,7 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 | Search and notifications | Full-text search (document text and text on boards, with Japanese substring matching) / backlinks / inbox (mentions, comments, shares) |
 | Permissions and sharing | Per-page access (everyone, or per user: full, edit, view, none; inherited by subpages) / public web links (view-only, no sign-in) |
 | Import | Import a Notion export ("Markdown & CSV" ZIP) with page hierarchy, content, databases, and images |
-| Channels | Slack-style chat with threads, reactions, @mentions, files, unread markers, and search. Sidebar "+" → "Channel (chat)" ([details](#channels-and-add-to-database)) |
+| Chat | Public and private channels plus direct messages, with threads, reactions, @mentions, pins, save for later, typing indicators, unread markers, and search. Sidebar → "Chat" ([details](#chat-and-add-to-database)) |
 | Add to database | Select text in a document or channel and put it straight into a database row or field (date, select, person, number, …), with a link back to the source and undo |
 | Slack | Send Slack messages to Kumo databases with "…" → "Add to Kumo" or a 📝 reaction ([details](#connect-slack)) |
 | Knowledge summaries | Muse (or the Claude API) turns decisions, how-tos, FAQs and more from Slack, channels, and Google Meet notes ("Notes by Gemini") into a knowledge base ([details](#knowledge-summaries)) |
@@ -83,13 +83,19 @@ print(response)
 
 For an existing installation, the normal update applies the D1 migration `0007_mcp_tokens.sql` and the `OAUTH_KV` binding. Use the public HTTPS `/mcp` URL for hosted clients. Personal tokens expire after 30 days.
 
-## Channels and "Add to database"
+## Chat and "Add to database"
 
-Sidebar "+" → **Channel (chat)** creates a Slack-style channel: messages, threads, reactions, @mentions (delivered to the inbox), attachments, unread markers, and search (⌘K). Channels follow the permissions of where you put them, like any page, and are never shown through public web links.
+Open **Chat** in the sidebar for team chat: the list of channels and direct messages on the left, the conversation on the right (on phones you switch between them).
+
+- **Channels**: create, browse, and join them from "Add channels". Public channels are open to everyone; private channels are visible only to the people invited. Turning on "Everyone channel" puts a channel in everyone's list and stops people from leaving it (for announcements; only the creator and admins can change this). Click a channel's name for its topic, members, and pinned messages
+- **Direct messages**: one-to-one, groups of up to 8, or a note-to-self. Only the participants can read them (not even admins), and they are never available to AI connections or knowledge summaries
+- **Messages**: threads, reactions, @mentions (delivered to the inbox), #channel links, attachments, formatting (bold, italic, strikethrough, code, links, lists, quotes), emoji, typing indicators, pins, and save for later. Press ↑ in an empty composer to edit your last message, and ⌥↑/↓ to move between conversations
+- **Lists**: "Threads" collects new replies in threads you're part of, "Activity" collects mentions and replies, and "Saved for later" collects saved messages. Unread and mention counts appear in the sidebar
+- Search (⌘K) also finds messages in channels and in your own DMs. Channels are never shown through public web links
 
 To put text into a database, open **Add to database** from:
 
-- **Channels**: the button that appears when you select part of a message, or 🗄 in the message menu
+- **Chat**: the button that appears when you select part of a message, or 🗄 in the toolbar that appears when you hover a message
 - **Documents**: 🗄 in the formatting toolbar that appears when you select text
 
 Pick the database, the row (a new row or an existing one), and the field, and check the preview. "12/5" or "next Friday" become dates, "15k" becomes a number, select options are matched by name (or added), and "@name" becomes a person. A new row gets the selected text as a quote with a link to the source, and the row's **Sources** section links back. Right after sending you can **Undo**. Save frequent destinations as presets for one-click use (a preset shared with everyone can also be the destination for Slack's 📝 reaction).
@@ -151,7 +157,7 @@ Browser (React + Vite)
   ├─ /api/*                  → Worker (Hono) → D1 (pages, users, databases) / R2 (images, files)
   ├─ /parties/doc-room/:id   → DocRoom DO (Yjs: content, comments, and history in the DO's SQLite)
   ├─ /parties/board-room/:id → BoardRoom DO (Excalidraw elements synced with Yjs, in the DO's SQLite)
-  ├─ /parties/chat-room/:id  → ChatRoom DO (channel messages, threads, reactions, in the DO's SQLite)
+  ├─ /parties/chat-room/:id  → ChatRoom DO (channel and DM messages, threads, reactions, pins, typing, in the DO's SQLite)
   ├─ /parties/workspace-hub  → WorkspaceHub DO (real-time page updates, presence, notifications)
   └─ /slack/*                → Slack shortcuts, modals, and events
 ```
@@ -241,7 +247,7 @@ For a custom domain, set `APP_URL` in `wrangler.jsonc` and register the redirect
 
 ## Updating
 
-- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (channels, Slack, and knowledge summaries add migrations `0008`–`0011` and the `ChatRoom` Durable Object; both are applied by this step).
+- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (chat, Slack, and knowledge summaries add migrations `0008`–`0012` and the `ChatRoom` Durable Object; both are applied by this step).
 - **Deployed with the Deploy button:** bring this repository's changes into the repository that was created for you and push; it deploys automatically.
 
 ## Cost
@@ -255,7 +261,7 @@ Small teams can run Kumo within the Workers Free plan (D1, R2, and SQLite-backed
 - Uploaded files are served from unguessable URLs (anyone with the URL can view them)
 - Databases: one-way relations only / month view only for calendars / grouping only in the board view (no summary row in tables) / single-level AND/OR filters
 - Synced blocks and Notion AI are out of scope
-- Channels: no direct messages yet. Knowledge summaries don't revisit replies added to a thread after it was summarized
+- Chat: notifications appear only inside Kumo (no push or email notifications). Knowledge summaries don't revisit replies added to a thread after it was summarized
 - Slack: Slack doesn't pass your text selection to apps, so "Add to Kumo" starts from the whole message and you keep the part you want
 
 ## Support

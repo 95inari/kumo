@@ -1,47 +1,99 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { DatabaseZap, Hash, X } from "lucide-react";
-import { plainBody, type ChatMessage } from "../../shared/chat";
+import { ChevronDown, ChevronLeft, DatabaseZap, Hash, Lock, Menu as MenuIcon, Pin, Star, UserPlus, Wifi, WifiOff, X } from "lucide-react";
+import { messageAnchor, plainBody, type ChatConversation, type ChatMessage, type ChatOverview } from "../../shared/chat";
 import type { CaptureInfo } from "../../shared/capture";
 import type { Page, User } from "../../shared/types";
-import { pageTitle, useApp } from "../lib/app";
+import { Api, type ApiError } from "../lib/api";
+import { useApp } from "../lib/app";
 import { formatDate, t } from "../lib/i18n";
-import { Spinner } from "../components/ui";
+import { Avatar, Spinner, toast } from "../components/ui";
 import { CaptureApi } from "../capture/api";
 import { openCapture } from "../capture/host";
 import { useChat, type ChatHandle } from "./useChat";
 import { MessageItem, type MessageActions } from "./MessageItem";
 import { Composer } from "./Composer";
+import { ChannelNames } from "./body";
+import { ChatApi, conversationName, useChannelList, useChatOverview, useSaved } from "./api";
+import { ChannelDetails, type DetailsTab } from "./dialogs";
+import { PresenceAvatar } from "./presence";
 
 const GROUP_MS = 5 * 60 * 1000;
 const dayOf = (ms: number) => new Date(ms).toDateString();
 
-/** チャンネル（Slack 風のチャット）の画面。右側にスレッドを開ける */
-export function ChatView({ page, canEdit, onStatus }: { page: Page; canEdit: boolean; onStatus?: (s: "connecting" | "connected" | "disconnected") => void }) {
-  const { me, userById: userOf } = useApp();
-  const chat = useChat(page.id, me.id);
+/** 会話（チャンネル・DM）の画面。ページを読み込んでから開く */
+export function ConversationView({ id }: { id: string }) {
+  const q = useQuery({ queryKey: ["page", id], queryFn: () => Api.page(id), retry: false });
+  const overview = useChatOverview();
+  const conv = overview.data?.conversations.find((c) => c.id === id);
+  if (q.isLoading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
+  const page = q.data?.page;
+  if (!page || page.type !== "chat") {
+    const status = (q.error as ApiError | undefined)?.status;
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center gap-3 text-soft p-6 text-center">
+        <div className="text-lg">{status === 403 ? t("このチャンネルを見る権限がありません") : t("チャンネルが見つかりません")}</div>
+        <Link to="/chat" className="btn">
+          {t("チャットに戻る")}
+        </Link>
+      </div>
+    );
+  }
+  return <Conversation key={id} page={page} conv={conv} />;
+}
+
+function Conversation({ page, conv }: { page: Page; conv: ChatConversation | undefined }) {
+  const { me, userById: userOf, online, sidebarOpen, setSidebarOpen } = useApp();
   const userById = useCallback((id: string) => userOf(id), [userOf]);
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const chat = useChat(page.id, me.id);
+  const saved = useSaved();
+  const channelList = useChannelList();
+  const channelNames = useMemo(() => {
+    const map = new Map(channelList.map((c) => [c.id, c.name]));
+    return (cid: string) => map.get(cid);
+  }, [channelList]);
   const [params, setParams] = useSearchParams();
   const [thread, setThread] = useState<number | null>(null);
   const [highlight, setHighlight] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [details, setDetails] = useState<DetailsTab | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
-  const canWrite = canEdit && (chat.access === "edit" || chat.access === "full");
-  const canModerate = chat.access === "full";
 
-  useEffect(() => onStatus?.(chat.status), [chat.status, onStatus]);
-  // 離れるときにサイドバーの未読を読み直す（読んだところはサーバーに送ってある）
-  const qc = useQueryClient();
-  useEffect(() => () => void setTimeout(() => qc.invalidateQueries({ queryKey: ["chat-unread"] }), 300), [page.id, qc]);
-  // ページの権限が変わったら、部屋にも確かめ直してもらう
-  const lastCanEdit = useRef(canEdit);
+  const isDm = !!page.dm;
+  const membersQ = useQuery({ queryKey: ["chat-members", page.id], queryFn: () => ChatApi.members(page.id), staleTime: 30_000 });
+  const members = membersQ.data?.members ?? conv?.members ?? [];
+  const member = isDm || !!conv;
+  const archived = !!page.archivedAt;
+  const canWrite = member && !archived && (page.access === "edit" || page.access === "full") && (chat.access === "edit" || chat.access === "full");
+  const canModerate = chat.access === "full";
+  const name = conv ? conversationName(conv, me, userById) : isDm ? conversationName({ dm: true, name: page.title, members }, me, userById) : page.title;
+  const others = isDm ? members.filter((u) => u !== me.id) : [];
+  const dmPeer = others.length === 1 ? userById(others[0]) : undefined;
+
   useEffect(() => {
-    if (lastCanEdit.current === canEdit) return;
-    lastCanEdit.current = canEdit;
+    document.title = `${isDm ? name : `#${name}`} - Kumo`;
+  }, [isDm, name]);
+
+  // 離れるときにサイドバーの未読を読み直す（読んだところはサーバーに送ってある）
+  useEffect(() => () => void setTimeout(() => qc.invalidateQueries({ queryKey: ["chat-overview"] }), 300), [page.id, qc]);
+  // ページの権限が変わったら、部屋にも確かめ直してもらう
+  const lastAccess = useRef(page.access);
+  useEffect(() => {
+    if (lastAccess.current === page.access) return;
+    lastAccess.current = page.access;
     chat.recheck();
-  }, [canEdit, chat]);
+  }, [page.access, chat]);
 
   // このチャンネルから取り込んだ行（メッセージの下に出す）
   const prefix = `chat:${page.id}:`;
@@ -55,26 +107,37 @@ export function ChatView({ page, canEdit, onStatus }: { page: Page; canEdit: boo
     return m;
   }, [captures.data, prefix]);
 
-  const channelName = pageTitle(page);
-  const actions: MessageActions = {
-    react: chat.react,
-    edit: chat.edit,
-    remove: chat.remove,
-    openThread: (seq) => {
-      setThread(seq);
-      if (!chat.threadLoaded(seq)) chat.loadThread(seq);
-    },
-    capture: (m, text) => capture(m, text),
-    link: (m) => `${location.origin}/p/${page.id}?m=${m.parent ? `${m.parent}/${m.seq}` : m.seq}`,
-  };
   const capture = (m: ChatMessage, text?: string) => {
     const author = userById(m.userId)?.name ?? "";
     openCapture(text ?? plainBody(m.body, (id) => userById(id)?.name), {
       kind: "chat",
       ref: `chat:${page.id}:${m.seq}`,
-      url: `/p/${page.id}?m=${m.parent ? `${m.parent}/${m.seq}` : m.seq}`,
-      label: `#${channelName} · ${author}`,
+      url: `/chat/${page.id}?m=${messageAnchor(m)}`,
+      label: `${isDm ? name : `#${name}`} · ${author}`,
     });
+  };
+  const openThread = (seq: number) => {
+    setThread(seq);
+    if (!chat.threadLoaded(seq)) chat.loadThread(seq);
+  };
+  const actions: MessageActions = {
+    react: chat.react,
+    edit: chat.edit,
+    remove: chat.remove,
+    openThread,
+    capture,
+    link: (m) => `${location.origin}/chat/${page.id}?m=${messageAnchor(m)}`,
+    pin: chat.pin,
+    save: (m) =>
+      void saved
+        .toggle(page.id, m.seq)
+        .then((on) => toast(on ? t("あとで読むに保存しました") : t("保存を外しました")))
+        .catch((e: Error) => toast(e.message, "error")),
+    isSaved: (seq) => saved.has(page.id, seq),
+    startEdit: setEditing,
+    stopEdit: () => setEditing(null),
+    channelName: channelNames,
+    channels: channelList,
   };
 
   // ---- スクロール: 下にいるときは新しいメッセージで下へ。上の方で古いものを読み込む ----
@@ -95,32 +158,45 @@ export function ChatView({ page, canEdit, onStatus }: { page: Page; canEdit: boo
     prevHeight.current = el.scrollHeight;
   }, [firstSeq, lastSeq, chat.pending.length, chat.messages]);
 
-  // 最新を見ていれば既読にする
+  // 最新を見ていれば既読にする（サイドバーの未読もすぐ消す）
   const readSent = useRef(0);
+  const markRead = (seq: number) => {
+    readSent.current = seq;
+    chat.markRead(seq);
+    qc.setQueryData<ChatOverview>(["chat-overview"], (o) =>
+      o ? { ...o, conversations: o.conversations.map((c) => (c.id === page.id ? { ...c, unread: false, unreadCount: 0 } : c)) } : o,
+    );
+  };
   useEffect(() => {
     if (!lastSeq || !atBottom.current || document.hidden || lastSeq <= readSent.current) return;
-    readSent.current = lastSeq;
-    chat.markRead(lastSeq);
-  }, [lastSeq, chat]);
+    markRead(lastSeq);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastSeq, chat.status]);
 
-  // ---- ?m=番号（または 親/返信）で、そのメッセージへ飛ぶ ----
+  // ---- ?m=番号（または 親/返信）でそのメッセージへ、?thread=親 でスレッドを開く ----
   const target = params.get("m");
+  const threadParam = params.get("thread");
   useEffect(() => {
-    if (!target || chat.status !== "connected") return;
-    const [a, b] = target.split("/").map(Number);
-    if (!a) return;
-    if (b) {
-      setThread(a);
-      chat.loadThread(a);
+    if ((!target && !threadParam) || chat.status !== "connected") return;
+    if (threadParam) {
+      const root = Number(threadParam);
+      if (root) openThread(root);
     }
-    if (!chat.byId(a)) chat.jumpTo(a);
-    setHighlight(b || a);
+    if (target) {
+      const [a, b] = target.split("/").map(Number);
+      if (a) {
+        if (b) openThread(a);
+        if (!chat.byId(a)) chat.jumpTo(a);
+        setHighlight(b || a);
+      }
+    }
     // 一度だけ飛ぶ（URL から外す）
     const next = new URLSearchParams(params);
     next.delete("m");
+    next.delete("thread");
     setParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target, chat.status]);
+  }, [target, threadParam, chat.status]);
   useEffect(() => {
     if (!highlight) return;
     const el = listRef.current?.querySelector(`[data-chat-seq="${highlight}"]`) ?? document.querySelector(`[data-thread-seq="${highlight}"]`);
@@ -138,129 +214,353 @@ export function ChatView({ page, canEdit, onStatus }: { page: Page; canEdit: boo
     if (m) capture(m, text);
   });
 
-  const firstUnread = chat.lastRead !== null ? chat.messages.find((m) => m.seq > chat.lastRead! && m.userId !== me.id)?.seq : undefined;
+  const editLast = (parent: number | null) => {
+    const list = parent === null ? chat.messages : chat.thread(parent);
+    const last = [...list].reverse().find((m) => m.userId === me.id && !m.deleted);
+    if (!last) return false;
+    setEditing(last.seq);
+    return true;
+  };
+
+  const toggleStar = () =>
+    void ChatApi.setMine(page.id, { starred: !conv?.starred })
+      .then(() => qc.invalidateQueries({ queryKey: ["chat-overview"] }))
+      .catch((e: Error) => toast(e.message, "error"));
+  const join = () =>
+    void ChatApi.join(page.id)
+      .then(() => Promise.all([qc.invalidateQueries({ queryKey: ["chat-overview"] }), qc.invalidateQueries({ queryKey: ["chat-members", page.id] })]))
+      .catch((e: Error) => toast(e.message, "error"));
+
+  // 「新着」の線は参加している会話だけ（のぞいているだけのチャンネルには出さない）
+  const firstUnread = member && chat.lastRead !== null ? chat.messages.find((m) => m.seq > chat.lastRead! && m.userId !== me.id)?.seq : undefined;
+  const typingHere = Object.entries(chat.typing)
+    .filter(([, v]) => v.parent === null)
+    .map(([u]) => u);
 
   return (
-    <div className="flex-1 min-h-0 flex">
-      <div className="flex-1 min-w-0 flex flex-col">
-        <div
-          ref={listRef}
-          className="flex-1 overflow-y-auto scrollbar-thin pb-3"
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-            if (el.scrollTop < 120 && chat.hasMore) {
-              prevHeight.current = el.scrollHeight;
-              chat.loadOlder();
-            }
-            if (atBottom.current && lastSeq > readSent.current) {
-              readSent.current = lastSeq;
-              chat.markRead(lastSeq);
-            }
-          }}
-        >
-          {chat.status !== "connected" && chat.messages.length === 0 ? (
-            <div className="h-full flex items-center justify-center">
-              <Spinner />
-            </div>
-          ) : (
-            <>
-              {!chat.hasMore && (
-                <div className="px-5 pt-8 pb-4">
-                  <div className="h-12 w-12 rounded-lg bg-soft flex items-center justify-center mb-3">
-                    <Hash size={26} className="text-soft" />
-                  </div>
-                  <div className="text-xl font-bold">{t("#{0} へようこそ", channelName)}</div>
-                  <div className="text-soft text-sm mt-1">
-                    {t("チャンネルの始まりです。メッセージの一部を選ぶと、データベースの行や項目にそのまま入れられます。")}
-                  </div>
-                </div>
-              )}
-              {chat.hasMore && (
-                <div className="py-3 flex justify-center">
-                  <button className="btn text-xs" onClick={() => chat.loadOlder()}>
-                    {t("さらに前を読み込む")}
-                  </button>
-                </div>
-              )}
-              {chat.messages.map((m, i) => {
-                const prev = chat.messages[i - 1];
-                const newDay = !prev || dayOf(prev.createdAt) !== dayOf(m.createdAt);
-                const grouped = !!prev && !newDay && prev.userId === m.userId && m.createdAt - prev.createdAt < GROUP_MS && !prev.deleted && m.seq !== firstUnread;
-                return (
-                  <Fragment key={m.seq}>
-                    {newDay && <DayDivider ms={m.createdAt} />}
-                    {m.seq === firstUnread && <UnreadDivider />}
-                    <MessageItem
-                      m={m}
-                      me={me.id}
-                      userById={userById}
-                      grouped={grouped}
-                      canWrite={canWrite}
-                      canModerate={canModerate}
-                      highlight={highlight === m.seq}
-                      captures={capturesBySeq.get(m.seq)}
-                      actions={actions}
-                    />
-                  </Fragment>
-                );
-              })}
-              {chat.pending
-                .filter((p) => p.parent === null)
-                .map((p) => (
-                  <div key={p.id} className="flex gap-3 px-5 py-0.5 opacity-60">
-                    <div className="w-9 shrink-0" />
-                    <div className="text-[14px] whitespace-pre-wrap break-words">{p.body || p.files.map((f) => f.name).join(", ")}</div>
-                  </div>
-                ))}
-            </>
-          )}
-        </div>
-        {chat.error && (
-          <div role="alert" className="mx-5 mb-2 text-[13px] text-red-600 dark:text-red-400 flex items-center gap-2">
-            {errorText(chat.error)}
-            <button className="text-faint" onClick={chat.clearError} aria-label={t("閉じる")}>
-              <X size={13} />
+    <ChannelNames.Provider value={channelNames}>
+      <div className="flex-1 min-h-0 flex">
+        <div className="flex-1 min-w-0 flex flex-col">
+          {/* ヘッダー */}
+          <div className="h-[52px] shrink-0 flex items-center gap-1 px-2 sm:px-3 border-b border-c">
+            {!sidebarOpen && (
+              <button className="btn btn-ghost p-1.5 hidden md:inline-flex" onClick={() => setSidebarOpen(true)} title={t("サイドバーを開く")} aria-label={t("サイドバーを開く")}>
+                <MenuIcon size={18} />
+              </button>
+            )}
+            <button className="btn btn-ghost p-1.5 md:hidden" onClick={() => navigate("/chat")} aria-label={t("戻る")}>
+              <ChevronLeft size={18} />
             </button>
+            <button className="flex items-center gap-1.5 min-w-0 rounded-md px-2 py-1 hover-bg shrink" onClick={() => setDetails("about")}>
+              {isDm ? (
+                dmPeer ? (
+                  <PresenceAvatar user={dmPeer} online={online.has(dmPeer.id)} size={22} />
+                ) : (
+                  <Avatar user={userById(others[0] ?? me.id)} size={22} />
+                )
+              ) : page.restricted ? (
+                <Lock size={16} className="shrink-0" />
+              ) : (
+                <Hash size={17} className="shrink-0" />
+              )}
+              <span className="font-bold text-[16px] truncate">{name}</span>
+              <ChevronDown size={14} className="text-faint shrink-0" />
+            </button>
+            {conv?.topic && (
+              <button className="text-[13px] text-soft truncate min-w-0 hidden lg:block hover:text-[var(--fg)] px-1" onClick={() => setDetails("about")} title={conv.topic}>
+                {conv.topic}
+              </button>
+            )}
+            <span className="flex-1" />
+            {!isDm && (
+              <button className="flex items-center gap-1 rounded-md border border-c pl-1 pr-1.5 py-0.5 hover-bg shrink-0" onClick={() => setDetails("members")} title={t("メンバー")}>
+                <span className="flex -space-x-1.5">
+                  {members.slice(0, 3).map((u) => (
+                    <Avatar key={u} user={userById(u)} size={20} ring />
+                  ))}
+                </span>
+                <span className="text-[12px] text-soft tabular-nums pl-1">{members.length}</span>
+              </button>
+            )}
+            <HeaderButton title={t("ピン留め")} onClick={() => setDetails("pins")}>
+              <Pin size={16} />
+            </HeaderButton>
+            {member && (
+              <HeaderButton title={conv?.starred ? t("スターを外す") : t("スターを付ける")} onClick={toggleStar}>
+                <Star size={16} className={clsx(conv?.starred && "fill-amber-400 text-amber-400")} />
+              </HeaderButton>
+            )}
+            <span title={chat.status === "connected" ? t("リアルタイム同期中") : t("接続中…")} className={clsx("px-1 shrink-0", chat.status === "connected" ? "text-emerald-500" : "text-amber-500")}>
+              {chat.status === "connected" ? <Wifi size={15} /> : <WifiOff size={15} />}
+            </span>
           </div>
-        )}
-        <div className="px-5 pb-4 shrink-0">
-          {canWrite ? (
-            <Composer
-              placeholder={t("#{0} へのメッセージ", channelName)}
-              onSend={(body, files) => {
-                atBottom.current = true;
-                chat.send(body, null, files);
-              }}
-            />
-          ) : (
-            <div className="text-center text-[13px] text-faint py-2">{t("閲覧のみの権限です")}</div>
+          {archived && (
+            <div className="shrink-0 px-4 py-1.5 text-[12.5px] bg-amber-50 text-amber-900 border-b border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-900">
+              {t("このチャンネルはゴミ箱にあります。読むことだけできます。")}
+            </div>
           )}
+
+          {/* メッセージ */}
+          <div
+            ref={listRef}
+            className="flex-1 overflow-y-auto scrollbar-thin pb-3"
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+              if (el.scrollTop < 120 && chat.hasMore) {
+                prevHeight.current = el.scrollHeight;
+                chat.loadOlder();
+              }
+              if (atBottom.current && lastSeq > readSent.current) markRead(lastSeq);
+            }}
+          >
+            {chat.status !== "connected" && chat.messages.length === 0 ? (
+              <div className="h-full flex items-center justify-center">
+                <Spinner />
+              </div>
+            ) : (
+              <>
+                {!chat.hasMore && (
+                  <Intro
+                    isDm={isDm}
+                    name={name}
+                    page={page}
+                    others={others}
+                    me={me}
+                    userById={userById}
+                    canInvite={!isDm && canWrite}
+                    onInvite={() => setDetails("members")}
+                    onTopic={() => setDetails("about")}
+                  />
+                )}
+                {chat.hasMore && (
+                  <div className="py-3 flex justify-center">
+                    <button className="btn text-xs" onClick={() => chat.loadOlder()}>
+                      {t("さらに前を読み込む")}
+                    </button>
+                  </div>
+                )}
+                {chat.messages.map((m, i) => {
+                  const prev = chat.messages[i - 1];
+                  const newDay = !prev || dayOf(prev.createdAt) !== dayOf(m.createdAt);
+                  const grouped =
+                    !!prev && !newDay && prev.userId === m.userId && m.createdAt - prev.createdAt < GROUP_MS && !prev.deleted && m.seq !== firstUnread && !prev.replyCount;
+                  return (
+                    <Fragment key={m.seq}>
+                      {newDay && <DayDivider ms={m.createdAt} />}
+                      {m.seq === firstUnread && <UnreadDivider />}
+                      <MessageItem
+                        m={m}
+                        me={me.id}
+                        userById={userById}
+                        grouped={grouped}
+                        canWrite={canWrite}
+                        canModerate={canModerate}
+                        highlight={highlight === m.seq}
+                        captures={capturesBySeq.get(m.seq)}
+                        actions={actions}
+                        editing={editing === m.seq}
+                      />
+                    </Fragment>
+                  );
+                })}
+                {chat.pending
+                  .filter((p) => p.parent === null)
+                  .map((p) => (
+                    <div key={p.id} className="flex gap-3 px-5 py-0.5 opacity-60">
+                      <div className="w-9 shrink-0" />
+                      <div className="text-[14.5px] whitespace-pre-wrap break-words">{p.body || p.files.map((f) => f.name).join(", ")}</div>
+                    </div>
+                  ))}
+              </>
+            )}
+          </div>
+          {chat.error && (
+            <div role="alert" className="mx-5 mb-2 text-[13px] text-red-600 dark:text-red-400 flex items-center gap-2">
+              {errorText(chat.error)}
+              <button className="text-faint" onClick={chat.clearError} aria-label={t("閉じる")}>
+                <X size={13} />
+              </button>
+            </div>
+          )}
+          <div className="px-4 sm:px-5 shrink-0">
+            {canWrite ? (
+              <Composer
+                key={page.id}
+                draftKey={page.id}
+                placeholder={isDm ? t("{0} へのメッセージ", name) : t("#{0} へのメッセージ", name)}
+                channels={channelList}
+                onTyping={() => chat.sendTyping(null)}
+                onEditLast={() => editLast(null)}
+                onSend={(body, files) => {
+                  atBottom.current = true;
+                  chat.send(body, null, files);
+                }}
+              />
+            ) : !member && !archived ? (
+              <div className="rounded-lg border border-c bg-soft px-4 py-4 flex flex-col items-center gap-2.5 text-center">
+                <div className="text-[14px] flex items-center gap-1.5">
+                  {page.restricted ? <Lock size={15} /> : <Hash size={15} />}
+                  <span className="font-semibold">{name}</span>
+                </div>
+                <div className="flex gap-2">
+                  <button className="btn" onClick={() => setDetails("about")}>
+                    {t("詳細")}
+                  </button>
+                  {(page.access === "edit" || page.access === "full") && (
+                    <button className="btn btn-primary" onClick={join}>
+                      {t("チャンネルに参加")}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="text-center text-[13px] text-faint py-2">{t("閲覧のみの権限です")}</div>
+            )}
+            <TypingLine users={typingHere} userById={userById} />
+          </div>
+        </div>
+        {thread !== null && (
+          <ThreadPanel
+            chat={chat}
+            parent={thread}
+            me={me.id}
+            userById={userById}
+            canWrite={canWrite}
+            canModerate={canModerate}
+            highlight={highlight}
+            capturesBySeq={capturesBySeq}
+            actions={actions}
+            editing={editing}
+            onEditLast={() => editLast(thread)}
+            channelName={isDm ? name : `#${name}`}
+            onClose={() => setThread(null)}
+          />
+        )}
+        {sel && (
+          <button className="fixed z-[800] btn btn-primary text-xs shadow-lg" style={{ top: sel.top, left: sel.left }} onMouseDown={(e) => e.preventDefault()} onClick={sel.run}>
+            <DatabaseZap size={14} /> {t("データベースに入れる")}
+          </button>
+        )}
+        {details && (
+          <ChannelDetails
+            page={page}
+            conv={conv}
+            name={name}
+            members={members}
+            everyone={!!membersQ.data?.everyone}
+            chat={chat}
+            tab={details}
+            onTab={setDetails}
+            onClose={() => setDetails(null)}
+            onJump={(m) => {
+              setDetails(null);
+              if (m.parent) openThread(m.parent);
+              if (!chat.byId(m.parent ?? m.seq)) chat.jumpTo(m.parent ?? m.seq);
+              setHighlight(m.seq);
+            }}
+          />
+        )}
+      </div>
+    </ChannelNames.Provider>
+  );
+}
+
+function HeaderButton({ title, onClick, children }: { title: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button className="btn btn-ghost p-1.5 text-soft shrink-0" onClick={onClick} title={title} aria-label={title}>
+      {children}
+    </button>
+  );
+}
+
+/** 会話の始まり */
+function Intro({
+  isDm,
+  name,
+  page,
+  others,
+  me,
+  userById,
+  canInvite,
+  onInvite,
+  onTopic,
+}: {
+  isDm: boolean;
+  name: string;
+  page: Page;
+  others: string[];
+  me: User;
+  userById: (id: string) => User | undefined;
+  canInvite: boolean;
+  onInvite: () => void;
+  onTopic: () => void;
+}) {
+  if (isDm) {
+    return (
+      <div className="px-5 pt-8 pb-4">
+        <div className="flex -space-x-2 mb-3">
+          {(others.length ? others : [me.id]).slice(0, 4).map((u) => (
+            <Avatar key={u} user={userById(u)} size={56} ring />
+          ))}
+        </div>
+        <div className="text-xl font-bold">{name}</div>
+        <div className="text-soft text-sm mt-1">
+          {others.length
+            ? t("{0} とのダイレクトメッセージの始まりです。ここでのやりとりは参加している人だけが見られます。", name)
+            : t("自分だけのメモ用のスペースです。下書きやリンク、やることを置いておけます。")}
         </div>
       </div>
-      {thread !== null && (
-        <ThreadPanel
-          chat={chat}
-          parent={thread}
-          me={me.id}
-          userById={userById}
-          canWrite={canWrite}
-          canModerate={canModerate}
-          highlight={highlight}
-          capturesBySeq={capturesBySeq}
-          actions={actions}
-          onClose={() => setThread(null)}
-        />
-      )}
-      {sel && (
-        <button
-          className="fixed z-[800] btn btn-primary text-xs shadow-lg"
-          style={{ top: sel.top, left: sel.left }}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={sel.run}
-        >
-          <DatabaseZap size={14} /> {t("データベースに入れる")}
+    );
+  }
+  const creator = page.createdBy ? userById(page.createdBy) : undefined;
+  return (
+    <div className="px-5 pt-8 pb-4">
+      <div className="h-12 w-12 rounded-xl bg-soft border border-c flex items-center justify-center mb-3">
+        {page.restricted ? <Lock size={24} className="text-soft" /> : <Hash size={26} className="text-soft" />}
+      </div>
+      <div className="text-2xl font-bold">{t("#{0} へようこそ", name)}</div>
+      <div className="text-soft text-sm mt-1">
+        {creator
+          ? t("{0} が {1} に作成したチャンネルの始まりです。", creator.name, formatDate(page.createdAt, { year: "numeric", month: "long", day: "numeric" }))
+          : t("チャンネルの始まりです。")}{" "}
+        {t("メッセージの一部を選ぶと、データベースの行や項目にそのまま入れられます。")}
+      </div>
+      <div className="flex flex-wrap gap-2 mt-3">
+        {canInvite && (
+          <button className="btn text-[13px]" onClick={onInvite}>
+            <UserPlus size={14} /> {t("メンバーを追加")}
+          </button>
+        )}
+        <button className="btn text-[13px]" onClick={onTopic}>
+          {t("トピックを見る・変える")}
         </button>
+      </div>
+    </div>
+  );
+}
+
+function TypingLine({ users, userById }: { users: string[]; userById: (id: string) => User | undefined }) {
+  const names = users.map((u) => userById(u)?.name ?? "?");
+  const text =
+    names.length === 0
+      ? ""
+      : names.length === 1
+        ? t("{0} が入力中…", names[0])
+        : names.length === 2
+          ? t("{0} と {1} が入力中…", names[0], names[1])
+          : t("何人かが入力中…");
+  return (
+    <div className="h-6 flex items-center text-[11.5px] text-soft px-1" aria-live="polite">
+      {text && (
+        <>
+          <span className="inline-flex gap-0.5 mr-1.5" aria-hidden>
+            <span className="h-1 w-1 rounded-full bg-current animate-bounce [animation-delay:-0.3s]" />
+            <span className="h-1 w-1 rounded-full bg-current animate-bounce [animation-delay:-0.15s]" />
+            <span className="h-1 w-1 rounded-full bg-current animate-bounce" />
+          </span>
+          <span className="font-medium">{text}</span>
+        </>
       )}
     </div>
   );
@@ -276,6 +576,9 @@ function ThreadPanel({
   highlight,
   capturesBySeq,
   actions,
+  editing,
+  onEditLast,
+  channelName,
   onClose,
 }: {
   chat: ChatHandle;
@@ -287,8 +590,12 @@ function ThreadPanel({
   highlight: number | null;
   capturesBySeq: Map<number, CaptureInfo[]>;
   actions: MessageActions;
+  editing: number | null;
+  onEditLast: () => boolean;
+  channelName: string;
   onClose: () => void;
 }) {
+  const qc = useQueryClient();
   const head = chat.byId(parent);
   const replies = chat.thread(parent);
   const ref = useRef<HTMLDivElement>(null);
@@ -299,10 +606,24 @@ function ThreadPanel({
   useLayoutEffect(() => {
     if (ref.current && !highlight) ref.current.scrollTop = ref.current.scrollHeight;
   }, [replies.length, highlight]);
+  // 開いている間に届いた返信も読んだことにする（スレッドの一覧の未読を消す）
+  useEffect(() => {
+    if (chat.status !== "connected") return;
+    chat.markThreadRead(parent);
+    const timer = setTimeout(() => qc.invalidateQueries({ queryKey: ["chat-threads"] }), 500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parent, replies.length, chat.status]);
+  const typing = Object.entries(chat.typing)
+    .filter(([, v]) => v.parent === parent)
+    .map(([u]) => u);
   return (
-    <aside className="w-[400px] max-w-[45%] shrink-0 border-l border-c flex flex-col bg-[var(--bg)]">
-      <div className="h-11 shrink-0 flex items-center justify-between px-4 border-b border-c">
-        <span className="font-semibold text-sm">{t("スレッド")}</span>
+    <aside className="fixed inset-0 z-40 md:static md:z-auto w-full md:w-[400px] md:max-w-[45%] shrink-0 border-l border-c flex flex-col bg-[var(--bg)]">
+      <div className="h-[52px] shrink-0 flex items-center justify-between px-4 border-b border-c">
+        <div className="min-w-0">
+          <div className="font-bold text-[15px]">{t("スレッド")}</div>
+          <div className="text-[11.5px] text-soft truncate">{channelName}</div>
+        </div>
         <button className="btn btn-ghost p-1" onClick={onClose} aria-label={t("閉じる")}>
           <X size={16} />
         </button>
@@ -315,9 +636,23 @@ function ThreadPanel({
         ) : (
           <>
             <div data-thread-seq={head.seq}>
-              <MessageItem m={head} me={me} userById={userById} grouped={false} canWrite={canWrite} canModerate={canModerate} captures={capturesBySeq.get(head.seq)} actions={actions} inThread />
+              <MessageItem
+                m={head}
+                me={me}
+                userById={userById}
+                grouped={false}
+                canWrite={canWrite}
+                canModerate={canModerate}
+                captures={capturesBySeq.get(head.seq)}
+                actions={actions}
+                editing={editing === head.seq}
+                inThread
+              />
             </div>
-            <div className="mx-5 my-2 border-t border-c text-[11px] text-faint pt-1">{t("{0} 件の返信", head.replyCount)}</div>
+            <div className="flex items-center gap-3 px-5 my-2">
+              <span className="text-[12px] text-soft">{t("{0} 件の返信", head.replyCount)}</span>
+              <div className="flex-1 border-t border-c" />
+            </div>
             {replies.map((m, i) => {
               const prev = replies[i - 1];
               const grouped = !!prev && prev.userId === m.userId && m.createdAt - prev.createdAt < GROUP_MS;
@@ -333,6 +668,7 @@ function ThreadPanel({
                     highlight={highlight === m.seq}
                     captures={capturesBySeq.get(m.seq)}
                     actions={actions}
+                    editing={editing === m.seq}
                     inThread
                   />
                 </div>
@@ -341,7 +677,7 @@ function ThreadPanel({
             {chat.pending
               .filter((p) => p.parent === parent)
               .map((p) => (
-                <div key={p.id} className="px-5 py-0.5 pl-[68px] text-[14px] opacity-60 whitespace-pre-wrap">
+                <div key={p.id} className="px-5 py-0.5 pl-[68px] text-[14.5px] opacity-60 whitespace-pre-wrap">
                   {p.body}
                 </div>
               ))}
@@ -349,8 +685,19 @@ function ThreadPanel({
         )}
       </div>
       {canWrite && head && !head.deleted && (
-        <div className="px-4 pb-4 shrink-0">
-          <Composer compact autoFocus placeholder={t("返信…")} onSend={(body, files) => chat.send(body, parent, files)} />
+        <div className="px-4 shrink-0">
+          <Composer
+            key={parent}
+            compact
+            autoFocus
+            draftKey={`${parent}@${chat.pageId}`}
+            placeholder={t("返信…")}
+            channels={actions.channels}
+            onTyping={() => chat.sendTyping(parent)}
+            onEditLast={onEditLast}
+            onSend={(body, files) => chat.send(body, parent, files)}
+          />
+          <TypingLine users={typing} userById={userById} />
         </div>
       )}
       {panelSel && (
@@ -414,9 +761,11 @@ function useSelectionCapture(container: React.RefObject<HTMLElement | null>, onC
 
 function DayDivider({ ms }: { ms: number }) {
   return (
-    <div className="flex items-center gap-3 px-5 mt-4 mb-1">
+    <div className="sticky top-0 z-[5] flex items-center gap-3 px-5 mt-4 mb-1">
       <div className="flex-1 border-t border-c" />
-      <span className="text-[11px] font-medium text-soft rounded-full border border-c px-3 py-0.5">{formatDate(ms, { month: "long", day: "numeric", weekday: "short" })}</span>
+      <span className="text-[11.5px] font-semibold rounded-full border border-c bg-[var(--bg)] px-3 py-0.5 shadow-sm">
+        {formatDate(ms, { month: "long", day: "numeric", weekday: "short" })}
+      </span>
       <div className="flex-1 border-t border-c" />
     </div>
   );
