@@ -14,7 +14,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
 const mod = isMac ? "⌘" : "Ctrl+";
 
 /**
- * メッセージの入力欄。Enter で送信（Shift+Enter・変換中は改行）。
+ * メッセージの入力欄。Shift+Enter（または ⌘/Ctrl+Enter）で送信し、Enter は改行（変換中の Enter は変換の確定）。
  * 書式のボタン（太字・斜体・取り消し線・コード・リンク・箇条書き・引用）、絵文字、@ でメンション、# でチャンネル、ファイルの添付・貼り付け。
  * 空のときに ↑ で、自分の最後のメッセージを編集する（onEditLast）。
  * initial / picked / pickedChannels: 編集のときの文章と、その中のメンション・チャンネル（名前 → ID）
@@ -334,7 +334,8 @@ export function Composer({
             if (onEditLast()) e.preventDefault();
             return;
           }
-          if (e.key === "Enter" && !e.shiftKey) {
+          // Shift+Enter（⌘/Ctrl+Enter も）で送る。Enter だけなら改行
+          if (e.key === "Enter" && (e.shiftKey || e.metaKey || e.ctrlKey)) {
             e.preventDefault();
             submit();
           }
@@ -387,8 +388,8 @@ export function Composer({
         ) : (
           <button
             className={clsx("p-1.5 rounded", text.trim() || files.length ? "bg-[var(--accent)] text-white" : "text-faint")}
-            title={t("送信（Enter）")}
-            aria-label={t("送信（Enter）")}
+            title={t("送信（Shift+Enter）")}
+            aria-label={t("送信（Shift+Enter）")}
             onClick={submit}
             disabled={disabled || uploading > 0 || (!text.trim() && !files.length)}
           >

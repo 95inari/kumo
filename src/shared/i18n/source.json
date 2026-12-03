@@ -117,7 +117,7 @@
   "Enter で作成 ・ Esc でキャンセル": [
     "src/client/database/FlowView.tsx:801"
   ],
-  "Esc でキャンセル・Enter で保存": [
+  "Esc でキャンセル・Shift+Enter で保存": [
     "src/client/chat/MessageItem.tsx:331"
   ],
   "FAQ": [
@@ -5010,8 +5010,7 @@
   "送れませんでした": [
     "src/client/chat/ChatView.tsx:794"
   ],
-  "送信（Enter）": [
-    "src/client/chat/Composer.tsx:390",
+  "送信（Shift+Enter）": [
     "src/client/chat/Composer.tsx:391"
   ],
   "通常攻撃": [

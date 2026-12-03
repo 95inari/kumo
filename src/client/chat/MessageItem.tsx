@@ -328,7 +328,7 @@ function EditBox({ m, userById, actions }: { m: ChatMessage; userById: (id: stri
           actions.stopEdit();
         }}
       />
-      <div className="text-[11px] text-faint mt-1">{t("Esc でキャンセル・Enter で保存")}</div>
+      <div className="text-[11px] text-faint mt-1">{t("Esc でキャンセル・Shift+Enter で保存")}</div>
     </>
   );
 }
