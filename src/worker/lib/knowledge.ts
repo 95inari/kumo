@@ -1,5 +1,5 @@
 /**
- * ナレッジベース（Slack・会議メモ・チャンネルからまとめた知識をためるデータベース）。
+ * ナレッジベース（チャンネル・会議メモからまとめた知識をためるデータベース）。
  * 作るときに、どの項目が何か（種別・ステータス・出典…）を app_settings に覚えておく。
  * 名前を変えられても、AI のまとめは覚えた ID で項目を探す。
  */
@@ -13,7 +13,7 @@ import { getSetting, setSetting } from "./settings";
 import { newId } from "./util";
 
 export const KNOWLEDGE_KINDS = [m("決定事項"), m("手順・ノウハウ"), m("FAQ"), m("仕様"), m("トラブル対応"), m("用語")];
-export const KNOWLEDGE_ORIGINS = [m("Slack"), m("会議メモ"), m("チャンネル"), m("ドキュメント"), m("手動")];
+export const KNOWLEDGE_ORIGINS = [m("チャンネル"), m("会議メモ"), m("ドキュメント"), m("手動")];
 
 /** ナレッジベースの項目（データベースの項目 ID） */
 export interface KnowledgeFields {

@@ -79,7 +79,7 @@ const opt = (name, id) => prop(name).config.options.find((o) => o.id === id)?.na
 assert.equal(opt("種別", row.properties[prop("種別").id]), "FAQ");
 assert.equal(opt("ステータス", row.properties[prop("ステータス").id]), "要確認");
 assert.equal(opt("出典元", row.properties[prop("出典元").id]), "チャンネル");
-assert.match(row.properties[prop("出典").id], new RegExp(`/p/${channel.id}\\?m=${q.seq}$`));
+assert.match(row.properties[prop("出典").id], new RegExp(`/chat/${channel.id}\\?m=${q.seq}$`));
 assert(row.properties[prop("タグ").id].length === 1);
 const sources = (await call(`/api/captures?pageId=${row.id}`, { cookie: A })).data;
 assert.equal(sources[0].sourceKind, "ai");
@@ -134,7 +134,7 @@ async function mcp(name, args, token = mcpToken) {
   assert(!body.result?.isError, JSON.stringify(body));
   return body.result.structuredContent;
 }
-const key = `https://example.slack.com/archives/C1/p${run}`;
+const key = `https://example.com/notes/${run}`;
 const m1 = await mcp("create_page", { requestId: randomUUID(), title: `AI のまとめ ${run}`, parentId: kb.id, sourceKey: key, sourceUrl: key, sourceLabel: "#dev · 田中", content: "要点" });
 const m2 = await mcp("create_page", { requestId: randomUUID(), title: "別のタイトル", parentId: kb.id, sourceKey: key });
 assert.equal(m1.created, true);
@@ -165,7 +165,7 @@ assert.equal(chatBatch.values.origin.value, "チャンネル");
 assert.equal(chatBatch.conversations.length, 1);
 const conv = chatBatch.conversations[0];
 assert.deepEqual(conv.messages.map((m) => m.text), [`API の命名規則 ${run}`, "動詞から始めて camelCase にします"]);
-assert.match(conv.url, new RegExp(`/p/${ch2.id}\\?m=${root.seq}$`));
+assert.match(conv.url, new RegExp(`/chat/${ch2.id}\\?m=${root.seq}$`));
 const meetBatch = backlog.batches.find((b) => b.sourceId === meet.id);
 assert(meetBatch && meetBatch.taskDatabase.id === tasksDb.id && meetBatch.conversations[0].messages.some((m) => m.text.includes("毎週水曜")));
 // AI（ここではテスト）が記事を書いて、束を終える

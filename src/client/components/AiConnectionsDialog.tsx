@@ -102,7 +102,7 @@ function KnowledgePrompt() {
     <section className="border-t border-c pt-4 space-y-2">
       <h2 className="font-semibold">{t("ナレッジのまとめを Muse に任せる")}</h2>
       <p className="text-soft">
-        {t("管理者が設定した「まとめる元」（チャンネル・Slack・会議メモ）の会話を、Muse の定期タスクがナレッジベースにまとめます。上の接続文で Muse を Kumo につなぎ（「作成・編集も許可する」にチェック）、次の文を Muse に送ってください。Claude や ChatGPT の定期実行でも使えます。")}
+        {t("管理者が設定した「まとめる元」（チャンネル・会議メモ）の会話を、Muse の定期タスクがナレッジベースにまとめます。上の接続文で Muse を Kumo につなぎ（「作成・編集も許可する」にチェック）、次の文を Muse に送ってください。Claude や ChatGPT の定期実行でも使えます。")}
       </p>
       <CopyButton label={t("Muse に送る文をコピー")} value={knowledgeTaskPrompt(7)} />
     </section>

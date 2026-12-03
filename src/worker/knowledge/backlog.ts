@@ -1,6 +1,6 @@
 /**
  * Muse など、AI 連携（MCP）でつないだ AI にナレッジのまとめを任せるときの「まとめ待ち」。
- *   knowledge_backlog: 管理画面で設定したまとめる元（チャンネル・Slack・会議メモ）から、前回の続きの会話を束にして渡す
+ *   knowledge_backlog: 管理画面で設定したまとめる元（チャンネル・会議メモ）から、前回の続きの会話を束にして渡す
  *   finish_knowledge_batch: AI が書き終えた束に印を付け、次からは渡さない
  * 記事を書くのは AI 側（create_page / append_to_page / update_page）。Kumo は会話を集めて渡し、出典で二重を防ぐ。
  */
@@ -9,7 +9,6 @@ import type { Env } from "../env";
 import { notify } from "../hub";
 import { translator, userLocale } from "../i18n";
 import { knowledgeFields } from "../lib/knowledge";
-import { getSetting } from "../lib/settings";
 import { newId } from "../lib/util";
 import { pageFor } from "../lib/writes";
 import { describeColumns } from "../mcp/records";
@@ -33,17 +32,15 @@ const GUIDANCE = `For each batch, turn the conversations into articles in batch.
 const absolute = (origin: string, url: string | null) => (url?.startsWith("/") ? origin + url : url);
 const size = (u: Unit) => u.messages.reduce((a, m) => a + m.text.length + m.author.length + 40, 0);
 
-/** 束の中の最後の会話の位置（チャンネルはメッセージ番号、Slack は ts） */
+/** 束の中の最後の会話の位置（チャンネルのメッセージ番号） */
 function cursorOf(unit: Unit): string | null {
-  const last = unit.key.split(":").pop() ?? "";
-  return unit.key.startsWith("chat:") || unit.key.startsWith("slack:") ? last : null;
+  return unit.key.startsWith("chat:") ? (unit.key.split(":").pop() ?? null) : null;
 }
 
 /** a が b より先（新しい位置）か */
-function ahead(kind: KnowledgeSource["kind"], a: string | null, b: string | null): boolean {
+function ahead(a: string | null, b: string | null): boolean {
   if (a === null) return false;
   if (b === null) return true;
-  if (kind === "slack") return BigInt(a.replace(".", "").padEnd(16, "0")) > BigInt(b.replace(".", "").padEnd(16, "0"));
   return Number(a) > Number(b);
 }
 
@@ -54,11 +51,10 @@ export async function knowledgeBacklog(env: Env, user: User, origin: string, sou
     .bind(user.id, user.role, sourceId ?? null, sourceId ?? null)
     .all<KnowledgeSource>();
   if (!sources.length) {
-    return { batches: [], note: "No knowledge sources are set up for this account. A Kumo admin adds them in Admin → Integrations → Knowledge summaries." };
+    return { batches: [], note: "No knowledge sources are set up for this account. A Kumo admin adds them in Admin → Knowledge summaries." };
   }
   const t = translator(userLocale(env, user.locale));
   const settings = await knowledgeSettings(env);
-  const slackEmoji = (await getSetting<{ reaction: string }>(env, "slack", { reaction: "memo" })).reaction;
   const batches: Record<string, unknown>[] = [];
   const skipped: { sourceId: string; reason: string }[] = [];
   let budget = BUDGET;
@@ -74,7 +70,7 @@ export async function knowledgeBacklog(env: Env, user: User, origin: string, sou
     }
     let collected;
     try {
-      collected = await collect(env, source, source.kind === "slack" ? slackEmoji : settings.emoji, Date.now(), 0);
+      collected = await collect(env, source, settings.emoji, Date.now(), 0);
     } catch (e) {
       skipped.push({ sourceId: source.id, reason: (e as Error).message });
       continue;
@@ -82,7 +78,7 @@ export async function knowledgeBacklog(env: Env, user: User, origin: string, sou
     const { units, cursor } = collected;
     if (!units.length) {
       // まとめるものが無かった分は、そのまま先へ進める
-      if (ahead(source.kind, cursor, source.cursor)) await env.DB.prepare("UPDATE knowledge_sources SET cursor = ? WHERE id = ?").bind(cursor, source.id).run();
+      if (ahead(cursor, source.cursor)) await env.DB.prepare("UPDATE knowledge_sources SET cursor = ? WHERE id = ?").bind(cursor, source.id).run();
       continue;
     }
     const take: Unit[] = [];
@@ -144,7 +140,7 @@ export async function finishKnowledgeBatch(env: Env, user: User, batchId: string
   ];
   if (source) {
     // 先に進んでいるときだけ動かす（あとから終えた古い束で戻さない）
-    const cursor = ahead(source.kind, cp.cursor ?? null, source.cursor) ? (cp.cursor ?? null) : null;
+    const cursor = ahead(cp.cursor ?? null, source.cursor) ? (cp.cursor ?? null) : null;
     stmts.push(env.DB.prepare("UPDATE knowledge_sources SET cursor = coalesce(?, cursor), last_run_at = ?, last_error = NULL WHERE id = ?").bind(cursor, at, source.id));
   }
   if (cp.inbox?.length) {

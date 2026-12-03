@@ -81,7 +81,7 @@ export function reviewOption(prop: DbProperty | undefined, t: Translate) {
   return opts.find((o) => o.name === t("要確認")) ?? opts.find((o) => o.group === "todo") ?? opts[0] ?? null;
 }
 
-export const originName = (kind: KnowledgeSource["kind"]) => (kind === "slack" ? m("Slack") : kind === "meet" ? m("会議メモ") : m("チャンネル"));
+export const originName = (kind: KnowledgeSource["kind"]) => (kind === "meet" ? m("会議メモ") : m("チャンネル"));
 
 export async function applyExtraction(ctx: ApplyContext, out: Extraction, existingIds: Set<string>): Promise<ApplyCount> {
   const { env, owner, t } = ctx;

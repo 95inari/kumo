@@ -9,7 +9,7 @@ import { CaptureApi } from "./api";
 
 const KIND_ICON: Record<CaptureSourceKind, typeof Hash> = { chat: Hash, slack: MessageSquareQuote, doc: FileText, web: Globe, ai: Sparkles };
 
-/** データベースの行の「出典」: どこから取り込んだか（チャンネル・Slack・ドキュメントなど） */
+/** データベースの行の「出典」: どこから取り込んだか（チャット・ドキュメントなど。slack は以前の Slack 連携で入れたもの） */
 export function CaptureSources({ pageId }: { pageId: string }) {
   const q = useQuery({ queryKey: ["captures", "row", pageId], queryFn: () => CaptureApi.forRow(pageId), staleTime: 30_000 });
   const [open, setOpen] = useState(true);

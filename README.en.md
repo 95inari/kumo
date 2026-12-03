@@ -33,8 +33,7 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 | Import | Import a Notion export ("Markdown & CSV" ZIP) with page hierarchy, content, databases, and images |
 | Chat | Public and private channels plus direct messages, with threads, reactions, @mentions, pins, save for later, typing indicators, unread markers, and search. Sidebar → "Chat" ([details](#chat-and-add-to-database)) |
 | Add to database | Select text in a document or channel and put it straight into a database row or field (date, select, person, number, …), with a link back to the source and undo |
-| Slack | Send Slack messages to Kumo databases with "…" → "Add to Kumo" or a 📝 reaction ([details](#connect-slack)) |
-| Knowledge summaries | Muse (or the Claude API) turns decisions, how-tos, FAQs and more from Slack, channels, and Google Meet notes ("Notes by Gemini") into a knowledge base ([details](#knowledge-summaries)) |
+| Knowledge summaries | Muse (or the Claude API) turns decisions, how-tos, FAQs and more from channels and Google Meet notes ("Notes by Gemini") into a knowledge base ([details](#knowledge-summaries)) |
 
 ### For game development
 
@@ -98,28 +97,13 @@ To put text into a database, open **Add to database** from:
 - **Chat**: the button that appears when you select part of a message, or 🗄 in the toolbar that appears when you hover a message
 - **Documents**: 🗄 in the formatting toolbar that appears when you select text
 
-Pick the database, the row (a new row or an existing one), and the field, and check the preview. "12/5" or "next Friday" become dates, "15k" becomes a number, select options are matched by name (or added), and "@name" becomes a person. A new row gets the selected text as a quote with a link to the source, and the row's **Sources** section links back. Right after sending you can **Undo**. Save frequent destinations as presets for one-click use (a preset shared with everyone can also be the destination for Slack's 📝 reaction).
-
-## Connect Slack
-
-Send Slack messages to Kumo databases. Slack doesn't give apps the text you selected, so Kumo puts the whole message in an editable box and you keep only the part you want.
-
-1. In **Admin → Integrations**, click **Create Slack app** to create the app in your own Slack workspace (the URLs and permissions are filled in).
-2. Install it to the workspace and store its bot token (`xoxb-`) and signing secret as Worker secrets:
-   ```bash
-   npx wrangler secret put SLACK_BOT_TOKEN
-   npx wrangler secret put SLACK_SIGNING_SECRET
-   ```
-3. On a Slack message, choose "…" → **Add to Kumo**, then pick the destination, row, and field.
-4. (Optional) In **Admin → Integrations**, choose a destination under "Add by reaction". Messages that get 📝 (`:memo:`) then go there. Add the app to those channels with `/invite @Kumo`.
-
-Slack users are matched to Kumo users by email address (only people invited to Kumo can use it), and each person's Kumo permissions apply. The app is an internal app that each Kumo instance creates in its own workspace, so the Slack limits for apps distributed outside your organization don't apply.
+Pick the database, the row (a new row or an existing one), and the field, and check the preview. "12/5" or "next Friday" become dates, "15k" becomes a number, select options are matched by name (or added), and "@name" becomes a person. A new row gets the selected text as a quote with a link to the source, and the row's **Sources** section links back. Right after sending you can **Undo**. Save frequent destinations as presets for one-click use.
 
 ## Knowledge summaries
 
-AI reads conversations from Kumo channels, Slack channels, and Google Meet notes, and turns decisions, how-tos, FAQs, specifications, troubleshooting, and terms into knowledge-base articles marked **Needs review**. It quotes the messages it relied on and links to the source; articles on a topic that already exists get an addition instead.
+AI reads conversations from Kumo channels and Google Meet notes, and turns decisions, how-tos, FAQs, specifications, troubleshooting, and terms into knowledge-base articles marked **Needs review**. It quotes the messages it relied on and links to the source; articles on a topic that already exists get an addition instead.
 
-First, add sources in **Admin → Integrations → Auto-summarize knowledge** (you can create the knowledge base right there). For each source, choose whether to pick up threads with replies, messages flagged with a reaction (📝), or everything. A meeting's next steps can go into a task database of your choice.
+First, add sources in **Admin → Auto-summarize knowledge** (you can create the knowledge base right there). For each source, choose whether to pick up threads with replies, messages flagged with a reaction (📝), or everything. A meeting's next steps can go into a task database of your choice.
 
 Then choose who summarizes:
 
@@ -158,11 +142,10 @@ Browser (React + Vite)
   ├─ /parties/doc-room/:id   → DocRoom DO (Yjs: content, comments, and history in the DO's SQLite)
   ├─ /parties/board-room/:id → BoardRoom DO (Excalidraw elements synced with Yjs, in the DO's SQLite)
   ├─ /parties/chat-room/:id  → ChatRoom DO (channel and DM messages, threads, reactions, pins, typing, in the DO's SQLite)
-  ├─ /parties/workspace-hub  → WorkspaceHub DO (real-time page updates, presence, notifications)
-  └─ /slack/*                → Slack shortcuts, modals, and events
+  └─ /parties/workspace-hub  → WorkspaceHub DO (real-time page updates, presence, notifications)
 ```
 
-- `src/worker/` … API, authentication, Durable Objects (`slack/` Slack, `knowledge/` knowledge summaries)
+- `src/worker/` … API, authentication, Durable Objects (`knowledge/` knowledge summaries)
 - `src/client/` … UI (`editor/` documents, `board/` boards, `database/` databases)
 - `migrations/` … D1 schema
 
@@ -241,13 +224,12 @@ For a custom domain, set `APP_URL` in `wrangler.jsonc` and register the redirect
 | `DEFAULT_TIMEZONE` | vars | Day boundary and reminder time for users who have never opened Kumo (e.g. `America/New_York`; empty: UTC) |
 | `DEMO_MODE` | vars | `true` turns the instance into a public demo: anyone can try it as a guest, it resets to sample content every hour, and uploads, imports, public links, and permission changes are disabled. Leave it unset normally |
 | `DEV_LOGIN` | `.dev.vars` only | `true` enables the developer login (localhost only; never set it in production) |
-| `SLACK_BOT_TOKEN` / `SLACK_SIGNING_SECRET` | secret | Slack integration (optional). See [Connect Slack](#connect-slack) |
 | `ANTHROPIC_API_KEY` | secret | Only when Kumo summarizes knowledge with the Claude API (optional; not needed with Muse). See [Knowledge summaries](#knowledge-summaries) |
 | `KNOWLEDGE_LLM` | `.dev.vars` only | `fake` makes knowledge summaries return fixed results without calling the API (for tests) |
 
 ## Updating
 
-- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (chat, Slack, and knowledge summaries add migrations `0008`–`0012` and the `ChatRoom` Durable Object; both are applied by this step).
+- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (chat and knowledge summaries add migrations `0008`–`0013` and the `ChatRoom` Durable Object; both are applied by this step. `0013` removes the Slack integration's settings).
 - **Deployed with the Deploy button:** bring this repository's changes into the repository that was created for you and push; it deploys automatically.
 
 ## Cost
@@ -262,7 +244,6 @@ Small teams can run Kumo within the Workers Free plan (D1, R2, and SQLite-backed
 - Databases: one-way relations only / month view only for calendars / grouping only in the board view (no summary row in tables) / single-level AND/OR filters
 - Synced blocks and Notion AI are out of scope
 - Chat: notifications appear only inside Kumo (no push or email notifications). Knowledge summaries don't revisit replies added to a thread after it was summarized
-- Slack: Slack doesn't pass your text selection to apps, so "Add to Kumo" starts from the whole message and you keep the part you want
 
 ## Support
 

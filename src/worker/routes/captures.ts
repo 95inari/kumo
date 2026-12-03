@@ -1,6 +1,6 @@
 /**
  * 取り込み API（/api/captures）: 選んだ文章をデータベースの決まった場所に入れる。
- * 保存の中身は lib/capture.ts（Slack からも同じ処理を通す）。
+ * 保存の中身は lib/capture.ts（AI のまとめからも同じ処理を通す）。
  */
 import { Hono } from "hono";
 import { z } from "zod";
@@ -17,7 +17,7 @@ export const captureRoutes = new Hono<AppEnv>();
 
 const id = z.string().min(1).max(128);
 const source = z.object({
-  kind: z.enum(["doc", "chat", "slack", "web", "ai"]),
+  kind: z.enum(["doc", "chat", "web", "ai"]),
   ref: z.string().min(1).max(500),
   url: z.string().max(2000).nullish(),
   label: z.string().max(300).nullish(),
@@ -132,7 +132,7 @@ captureRoutes.delete("/presets/:id", async (c) => {
 });
 
 
-// ---------- 画面と Slack で共用する一覧 ----------
+// ---------- 保存先を選ぶための一覧 ----------
 const likeOf = (q: string) => `%${q.trim().slice(0, 100).replace(/[%_\\]/g, (s) => "\\" + s)}%`;
 const writable = (a: string | undefined) => a === "edit" || a === "full";
 

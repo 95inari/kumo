@@ -52,8 +52,7 @@ export async function runKnowledgeSource(env: Env, source: KnowledgeSource, sett
     const db = await pageFor(env, owner, source.database_id, "edit");
     if ("error" in db) throw new Error("knowledge_database_unavailable");
     if (source.task_database_id && "error" in (await pageFor(env, owner, source.task_database_id, "edit"))) throw new Error("task_database_unavailable");
-    const slackEmoji = (await getSetting<{ reaction: string }>(env, "slack", { reaction: "memo" })).reaction;
-    const { units, cursor } = await collect(env, source, source.kind === "slack" ? slackEmoji : settings.emoji, now, opts.immediate ? 0 : undefined);
+    const { units, cursor } = await collect(env, source, settings.emoji, now, opts.immediate ? 0 : undefined);
     result.units = units.length;
     if (units.length) {
       const { fields, props } = await knowledgeFields(env, source.database_id, t);

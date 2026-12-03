@@ -104,7 +104,7 @@ function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean
     inputSchema: { requestId, title, parentId: id.optional(), kind: z.enum(["document", "task_database"]).optional(),
       content: content.optional(), fields: fieldsSchema.optional(),
       sourceKey: z.string().trim().min(1).max(500).optional()
-        .describe("Stable key of what this record was made from, such as a Slack permalink or a meeting-notes URL. With a database parent, a row made earlier from the same key is returned with created: false instead of a duplicate; then use update_page or append_to_page."),
+        .describe("Stable key of what this record was made from, such as a chat message link or a meeting-notes URL. With a database parent, a row made earlier from the same key is returned with created: false instead of a duplicate; then use update_page or append_to_page."),
       sourceUrl: z.url().max(2000).optional().describe("Link to the source, shown as the row's source in Kumo."),
       sourceLabel: z.string().trim().max(200).optional().describe("Short source label, such as '#dev · Tanaka' or the meeting title.") },
     annotations: write,
@@ -199,7 +199,7 @@ function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean
   });
   // ---- ナレッジのまとめ（Muse などがまとめる設定のとき、ここから会話を受け取る。knowledge/backlog.ts） ----
   server.registerTool("knowledge_backlog", {
-    description: "Get conversations waiting to be summarized into Kumo knowledge bases: Kumo channels, Slack channels, and meeting notes that a Kumo admin set up as knowledge sources for your account. Follow the returned guidance, write articles with create_page, append_to_page and update_page, then call finish_knowledge_batch for each batch. Returns no batches when nothing is waiting.",
+    description: "Get conversations waiting to be summarized into Kumo knowledge bases: Kumo channels and meeting notes that a Kumo admin set up as knowledge sources for your account. Follow the returned guidance, write articles with create_page, append_to_page and update_page, then call finish_knowledge_batch for each batch. Returns no batches when nothing is waiting.",
     inputSchema: { sourceId: id.optional().describe("Only this knowledge source.") },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false, idempotentHint: false },
   }, async ({ sourceId }) => result(await knowledgeBacklog(env, user, origin, sourceId)));

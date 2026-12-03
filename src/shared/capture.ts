@@ -1,11 +1,12 @@
 /**
  * 取り込み（選んだ文章 → データベースの決まった場所）の共通の規則。
- * 画面のプレビュー・サーバーでの保存・Slack からの取り込みで、同じ変換を使う。
+ * 画面のプレビューとサーバーでの保存で、同じ変換を使う。
  */
 import { m } from "./i18n";
 import type { DbProperty, PropertyType } from "./types";
 
 /** どこから来た文章か */
+/** slack は以前の Slack 連携で入れたもの（出典の表示のためだけに残している） */
 export type CaptureSourceKind = "doc" | "chat" | "slack" | "web" | "ai";
 
 export interface CaptureSource {

@@ -88,7 +88,7 @@ export const Api = {
   templates: () => api<PageSummary[]>("/api/templates"),
   createGameProject: (body: { title?: string; startDate?: string; parentId?: string | null }) =>
     api<{ id: string }>("/api/templates/game-project", { method: "POST", json: body }),
-  /** ナレッジベース（Slack・会議メモ・チャンネルからまとめた知識をためるデータベース）を作る */
+  /** ナレッジベース（チャンネル・会議メモからまとめた知識をためるデータベース）を作る */
   createKnowledgeBase: (body: { parentId?: string | null; title?: string }) => api<{ id: string }>("/api/templates/knowledge", { method: "POST", json: body }),
   page: (id: string) => api<PageDetail>(`/api/pages/${id}`),
   createPage: (body: {

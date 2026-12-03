@@ -85,7 +85,7 @@
     "src/worker/mcp/auth.ts:67"
   ],
   "Anthropic の API キーを Worker のシークレットに入れます（料金は Anthropic から請求されます）。": [
-    "src/client/pages/AdminIntegrations.tsx:224"
+    "src/client/pages/AdminIntegrations.tsx:116"
   ],
   "Aルート": [
     "src/worker/routes/templates.ts:239",
@@ -103,13 +103,10 @@
     "src/worker/routes/templates.ts:387"
   ],
   "Claude API キー未設定": [
-    "src/client/pages/AdminIntegrations.tsx:194"
+    "src/client/pages/AdminIntegrations.tsx:86"
   ],
   "Claude API キー設定済み": [
-    "src/client/pages/AdminIntegrations.tsx:194"
-  ],
-  "Cloudflare のダッシュボード（Workers → kumo → 設定 → 変数とシークレット）からも入れられます。": [
-    "src/client/pages/AdminIntegrations.tsx:74"
+    "src/client/pages/AdminIntegrations.tsx:86"
   ],
   "C（軽微）": [
     "src/worker/routes/templates.ts:200"
@@ -172,7 +169,7 @@
     "src/client/editor/embeds.ts:74"
   ],
   "Google ログインが未設定です。": [
-    "src/client/pages/AdminPage.tsx:111"
+    "src/client/pages/AdminPage.tsx:110"
   ],
   "Google ログインが未設定です（GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET）。": [
     "src/client/pages/LoginPage.tsx:86"
@@ -213,25 +210,11 @@
   "Kumo で公開": [
     "src/client/pages/PublicPage.tsx:34"
   ],
-  "Kumo で開く": [
-    "src/worker/slack/routes.ts:152",
-    "src/worker/slack/routes.ts:245"
-  ],
   "Kumo に Google Meet の会議メモ（Gemini によるメモ）を送ります。": [
     "src/client/components/AiConnectionsDialog.tsx:115"
   ],
-  "Kumo に入れる": [
-    "src/worker/slack/modal.ts:109",
-    "src/worker/slack/routes.ts:274"
-  ],
-  "Kumo のアカウントが見つかりません": [
-    "src/worker/slack/routes.ts:128"
-  ],
-  "Kumo のアプリが入っているチャンネルがありません": [
-    "src/client/pages/AdminIntegrations.tsx:324"
-  ],
   "Kumo のチャンネル": [
-    "src/client/pages/AdminIntegrations.tsx:159"
+    "src/client/pages/AdminIntegrations.tsx:52"
   ],
   "Kumo のデモです。だれでもゲストとして編集でき、データは1時間ごとに最初の状態に戻ります。個人情報は入力しないでください。": [
     "src/worker/demo.ts:146"
@@ -243,19 +226,13 @@
     "src/client/lib/knowledgePrompt.ts:8"
   ],
   "Kumo の中で Claude API を使ってまとめる": [
-    "src/client/pages/AdminIntegrations.tsx:210"
-  ],
-  "Kumo の入力画面を開けませんでした（{0}）": [
-    "src/worker/slack/routes.ts:104"
+    "src/client/pages/AdminIntegrations.tsx:102"
   ],
   "Kumo は MIT ライセンスのオープンソースです。Cloudflare のアカウントがあれば、自分の環境に無料で立てられます。": [
     "src/worker/demo.ts:156"
   ],
   "Kumo をカスタムコネクタとして追加してください。MCP URL は {0}、接続方式は Streamable HTTP、認証は OAuth（動的クライアント登録）です。追加したら、Kumo にログインするボタンを表示してください。": [
     "src/client/components/AiConnectionsDialog.tsx:59"
-  ],
-  "Kumo 用の Slack アプリを作ります（URL と権限は設定済みで開きます）。": [
-    "src/client/pages/AdminIntegrations.tsx:63"
   ],
   "Markdown でエクスポート": [
     "src/client/pages/PageView.tsx:221"
@@ -270,7 +247,7 @@
     "src/client/editor/DocEditor.tsx:312"
   ],
   "Muse など、AI 連携でつないだ AI がまとめる": [
-    "src/client/pages/AdminIntegrations.tsx:210"
+    "src/client/pages/AdminIntegrations.tsx:102"
   ],
   "Muse に送る文をコピー": [
     "src/client/components/AiConnectionsDialog.tsx:107"
@@ -294,37 +271,6 @@
   "Notion で書き出したいページ（ワークスペース全体なら「設定 → 一般 → コンテンツをすべてエクスポート」）の「…」→「": [
     "src/client/import/ImportDialog.tsx:120"
   ],
-  "Slack": [
-    "src/worker/knowledge/apply.ts:84",
-    "src/worker/lib/knowledge.ts:16"
-  ],
-  "Slack のチャンネル": [
-    "src/client/pages/AdminIntegrations.tsx:159"
-  ],
-  "Slack のチャンネル ID（C から始まる）を入れてください": [
-    "src/worker/knowledge/routes.ts:106"
-  ],
-  "Slack のチャンネルの目印は、Slack の「リアクションで入れる」と同じリアクションを使います。": [
-    "src/client/pages/AdminIntegrations.tsx:263"
-  ],
-  "Slack のメッセージの「…」→「Kumo に入れる」で、Kumo のデータベースの行や項目に入れられます。決めたリアクション（📝 など）を付けたメッセージを、決めた保存先に入れることもできます。": [
-    "src/client/pages/AdminIntegrations.tsx:59"
-  ],
-  "Slack のメッセージを Kumo のデータベースに入れます": [
-    "src/worker/slack/routes.ts:271"
-  ],
-  "Slack のメールアドレスを読めませんでした。": [
-    "src/worker/slack/routes.ts:36"
-  ],
-  "Slack のメールアドレス（{0}）の Kumo アカウントが見つかりません。Kumo の管理者に招待を頼んでください。": [
-    "src/worker/slack/routes.ts:36"
-  ],
-  "Slack のユーザーと Kumo のユーザーは、メールアドレスで結びつけます（Kumo に招待されている人だけが使えます）。結びついている人: {0} 人": [
-    "src/client/pages/AdminIntegrations.tsx:79"
-  ],
-  "Slack アプリを作る": [
-    "src/client/pages/AdminIntegrations.tsx:65"
-  ],
   "S（進行不能）": [
     "src/worker/routes/templates.ts:197"
   ],
@@ -341,7 +287,7 @@
     "src/shared/board.ts:71"
   ],
   "URL が見つかりません": [
-    "src/shared/capture.ts:49"
+    "src/shared/capture.ts:50"
   ],
   "Web に公開": [
     "src/client/components/ShareDialog.tsx:186"
@@ -483,7 +429,7 @@
     "src/client/editor/scenario/slash.tsx:43"
   ],
   "{0} のログインを禁止します。よろしいですか？": [
-    "src/client/pages/AdminPage.tsx:195"
+    "src/client/pages/AdminPage.tsx:194"
   ],
   "{0} の版に戻しました（{1} で取り消せます）": [
     "src/client/board/ui/BoardHistory.tsx:145"
@@ -538,13 +484,13 @@
     "src/client/pages/AdminPage.tsx:46"
   ],
   "{0} 件の会話 → 追加 {1}・追記 {2}・タスク {3}": [
-    "src/client/pages/AdminIntegrations.tsx:411"
+    "src/client/pages/AdminIntegrations.tsx:290"
   ],
   "{0} 件の会話から、{1} 件追加・{2} 件に追記・タスク {3} 件": [
-    "src/client/pages/AdminIntegrations.tsx:286"
+    "src/client/pages/AdminIntegrations.tsx:177"
   ],
   "{0} 件の会話を AI に渡しました（まとめ中）": [
-    "src/client/pages/AdminIntegrations.tsx:410"
+    "src/client/pages/AdminIntegrations.tsx:289"
   ],
   "{0} 件の返信": [
     "src/client/chat/ChatView.tsx:653",
@@ -560,7 +506,7 @@
     "src/client/pages/AdminSecurity.tsx:489"
   ],
   "{0} 時": [
-    "src/client/pages/AdminIntegrations.tsx:238"
+    "src/client/pages/AdminIntegrations.tsx:130"
   ],
   "{0} 行": [
     "src/client/import/ImportDialog.tsx:23"
@@ -657,8 +603,7 @@
   ],
   "{0}（{1}）": [
     "src/client/database/FlowView.tsx:701",
-    "src/client/database/flow/FlowNode.tsx:71",
-    "src/client/pages/AdminIntegrations.tsx:96"
+    "src/client/database/flow/FlowNode.tsx:71"
   ],
   "{0}（{1}）が初めての国（{2}・{3}）からログインしました。IP: {4}": [
     "src/worker/auth.ts:129"
@@ -720,16 +665,13 @@
     "src/client/database/DatabaseView.tsx:170"
   ],
   "「{0}」に入れました": [
-    "src/client/capture/CaptureDialog.tsx:168",
-    "src/worker/slack/routes.ts:151",
-    "src/worker/slack/routes.ts:245"
+    "src/client/capture/CaptureDialog.tsx:168"
   ],
   "「{0}」に移動しました": [
     "src/client/components/MoveDialog.tsx:35"
   ],
   "「{0}」に行を追加しました": [
-    "src/client/capture/CaptureDialog.tsx:168",
-    "src/worker/slack/routes.ts:151"
+    "src/client/capture/CaptureDialog.tsx:168"
   ],
   "「{0}」の移動先": [
     "src/client/components/MoveDialog.tsx:27"
@@ -870,7 +812,7 @@
     "src/client/board/templates/templates.ts:73"
   ],
   "ここに登録したメールアドレスの Google アカウントだけがログインできます。登録を削除すると、そのユーザーは即座にログアウトされます。": [
-    "src/client/pages/AdminPage.tsx:108"
+    "src/client/pages/AdminPage.tsx:107"
   ],
   "この IP からのアクセスはすべて拒否されます。同じ回線の正規ユーザーも入れなくなる点に注意してください。": [
     "src/client/pages/AdminSecurity.tsx:94"
@@ -983,9 +925,6 @@
     "src/client/chat/MessageItem.tsx:72",
     "src/client/chat/MessageItem.tsx:144"
   ],
-  "このメッセージを Kumo のデータベースに入れます": [
-    "src/worker/slack/routes.ts:274"
-  ],
   "このメッセージを削除しますか？": [
     "src/client/chat/MessageItem.tsx:92"
   ],
@@ -1068,7 +1007,7 @@
   ],
   "すべて": [
     "src/client/chat/lists.tsx:146",
-    "src/client/pages/AdminIntegrations.tsx:158",
+    "src/client/pages/AdminIntegrations.tsx:51",
     "src/client/pages/AdminSecurity.tsx:146"
   ],
   "すべてのデータベース": [
@@ -1115,9 +1054,6 @@
   "たった今": [
     "src/client/pages/AdminSecurity.tsx:16"
   ],
-  "つながっています": [
-    "src/client/pages/AdminIntegrations.tsx:55"
-  ],
   "でラベルを入力。矢印はダブルクリックでラベル入力、選択すると「はい／いいえ／成功／失敗」をワンクリックで付けられます。": [
     "src/client/board/ui/NodePalette.tsx:316"
   ],
@@ -1160,7 +1096,7 @@
     "src/client/components/Dialogs.tsx:79"
   ],
   "まだありません。": [
-    "src/client/pages/AdminIntegrations.tsx:267"
+    "src/client/pages/AdminIntegrations.tsx:158"
   ],
   "まだありません。左のサイドバーや上のボタンからページを作成してください。": [
     "src/client/pages/HomePage.tsx:73"
@@ -1169,25 +1105,22 @@
     "src/client/database/flow/FlowSettings.tsx:72"
   ],
   "まだまとめていない会議メモ: {0} 件": [
-    "src/client/pages/AdminIntegrations.tsx:299"
+    "src/client/pages/AdminIntegrations.tsx:190"
   ],
   "まだ履歴がありません。ボードを開いた時点の状態と、編集中は10分ごとの状態が自動で残ります。": [
     "src/client/board/ui/BoardHistory.tsx:165"
   ],
   "まとめる AI": [
-    "src/client/pages/AdminIntegrations.tsx:201"
+    "src/client/pages/AdminIntegrations.tsx:93"
   ],
   "まとめる元": [
-    "src/client/pages/AdminIntegrations.tsx:266"
+    "src/client/pages/AdminIntegrations.tsx:157"
   ],
   "やめる": [
     "src/client/board/templates/templates.ts:130"
   ],
   "よく使う": [
     "src/client/components/ui.tsx:235"
-  ],
-  "よく使う保存先": [
-    "src/worker/slack/routes.ts:180"
   ],
   "よく使う保存先に登録": [
     "src/client/capture/CaptureDialog.tsx:358"
@@ -1211,7 +1144,7 @@
     "src/client/pages/AdminSecurity.tsx:523"
   ],
   "を設定してください。": [
-    "src/client/pages/AdminPage.tsx:111"
+    "src/client/pages/AdminPage.tsx:110"
   ],
   "アイコンを追加": [
     "src/client/pages/PageHeader.tsx:164"
@@ -1254,9 +1187,6 @@
   ],
   "アニメーション": [
     "src/worker/routes/templates.ts:205"
-  ],
-  "アプリの URL（手で設定するとき）": [
-    "src/client/pages/AdminIntegrations.tsx:119"
   ],
   "アート": [
     "src/worker/routes/templates.ts:169",
@@ -1483,7 +1413,7 @@
   "コピー": [
     "src/client/components/AiConnectionsDialog.tsx:31",
     "src/client/components/ShareDialog.tsx:212",
-    "src/client/pages/AdminIntegrations.tsx:27"
+    "src/client/pages/AdminIntegrations.tsx:18"
   ],
   "コメント": [
     "src/client/editor/DocEditor.tsx:459"
@@ -1633,7 +1563,7 @@
     "src/worker/lib/database.ts:33"
   ],
   "ステータスの選択肢に一致するものがありません": [
-    "src/shared/capture.ts:48"
+    "src/shared/capture.ts:49"
   ],
   "ステータスを作成": [
     "src/client/database/BoardView.tsx:310"
@@ -1713,7 +1643,7 @@
     "src/worker/demo.ts:134"
   ],
   "タイムゾーン": [
-    "src/client/pages/AdminIntegrations.tsx:245"
+    "src/client/pages/AdminIntegrations.tsx:137"
   ],
   "タイムライン": [
     "src/client/database/meta.tsx:98",
@@ -1741,11 +1671,11 @@
   ],
   "タスク": [
     "src/client/components/GameProjectDialog.tsx:13",
-    "src/client/pages/AdminIntegrations.tsx:367",
+    "src/client/pages/AdminIntegrations.tsx:247",
     "src/worker/routes/templates.ts:255"
   ],
   "タスク: {0}": [
-    "src/client/pages/AdminIntegrations.tsx:272"
+    "src/client/pages/AdminIntegrations.tsx:163"
   ],
   "タスクを読み込めませんでした": [
     "src/client/pages/MyTasksPage.tsx:239"
@@ -1835,7 +1765,7 @@
   ],
   "チャンネルが見つかりません": [
     "src/client/chat/ChatView.tsx:43",
-    "src/worker/knowledge/routes.ts:104"
+    "src/worker/knowledge/routes.ts:102"
   ],
   "チャンネルで話題ごとに話したり、ダイレクトメッセージで直接やりとりしたりできます。メッセージの一部を選んで、データベースの行や項目にそのまま入れることもできます。": [
     "src/client/chat/ChatPage.tsx:97"
@@ -1878,11 +1808,10 @@
     "src/client/chat/ChatSidebar.tsx:118"
   ],
   "チャンネルを選ぶ": [
-    "src/client/pages/AdminIntegrations.tsx:315",
-    "src/client/pages/AdminIntegrations.tsx:324"
+    "src/client/pages/AdminIntegrations.tsx:205"
   ],
-  "チャンネル・Slack・会議メモの会話から、決定事項・手順・FAQ・仕様・トラブル対応・用語を AI が取り出し、ナレッジベースに「要確認」で入れます。根拠の発言は引用し、元へのリンクを付けます。": [
-    "src/client/pages/AdminIntegrations.tsx:199"
+  "チャンネル・会議メモの会話から、決定事項・手順・FAQ・仕様・トラブル対応・用語を AI が取り出し、ナレッジベースに「要確認」で入れます。根拠の発言は引用し、元へのリンクを付けます。": [
+    "src/client/pages/AdminIntegrations.tsx:91"
   ],
   "チャンネル名": [
     "src/client/chat/dialogs.tsx:120"
@@ -1900,7 +1829,7 @@
     "src/client/database/PropertyEditor.tsx:194"
   ],
   "テスト用の動作": [
-    "src/client/pages/AdminIntegrations.tsx:194"
+    "src/client/pages/AdminIntegrations.tsx:86"
   ],
   "テンプレート": [
     "src/client/board/ui/NodePalette.tsx:243",
@@ -1966,8 +1895,8 @@
     "src/client/import/runner.ts:188"
   ],
   "データベースが見つかりません": [
-    "src/worker/knowledge/routes.ts:95",
-    "src/worker/knowledge/routes.ts:98",
+    "src/worker/knowledge/routes.ts:93",
+    "src/worker/knowledge/routes.ts:96",
     "src/worker/lib/capture.ts:173"
   ],
   "データベースが見つかりません（削除された可能性があります）": [
@@ -1992,9 +1921,6 @@
   ],
   "データベースの中には移動できません": [
     "src/worker/routes/pages.ts:224"
-  ],
-  "データベースやよく使う保存先を選ぶ": [
-    "src/worker/slack/modal.ts:61"
   ],
   "データベースを埋め込む": [
     "src/client/editor/DocEditor.tsx:374"
@@ -2042,11 +1968,11 @@
     "src/client/chat/dialogs.tsx:478"
   ],
   "トラブル対応": [
-    "src/worker/knowledge/run.ts:79",
+    "src/worker/knowledge/run.ts:78",
     "src/worker/lib/knowledge.ts:15"
   ],
   "トークン {0} / {1}": [
-    "src/client/pages/AdminIntegrations.tsx:413"
+    "src/client/pages/AdminIntegrations.tsx:292"
   ],
   "トークンはこのスクリプトの中にだけ表示されます。送信にだけ使え、1 年で切れます。": [
     "src/client/components/AiConnectionsDialog.tsx:162"
@@ -2077,7 +2003,7 @@
     "src/client/editor/DocEditor.tsx:342"
   ],
   "ドメインで許可（任意）": [
-    "src/client/pages/AdminPage.tsx:214"
+    "src/client/pages/AdminPage.tsx:213"
   ],
   "ドメインの形式が正しくありません": [
     "src/worker/routes/admin.ts:97"
@@ -2119,20 +2045,21 @@
     "src/client/components/AiConnectionsDialog.tsx:103"
   ],
   "ナレッジの自動まとめ": [
-    "src/client/pages/AdminIntegrations.tsx:191"
+    "src/client/pages/AdminIntegrations.tsx:83",
+    "src/client/pages/AdminPage.tsx:75"
   ],
   "ナレッジを {0} 件追加、{1} 件に追記しました（タスク {2} 件）。確認してください。": [
-    "src/worker/knowledge/backlog.ts:156",
-    "src/worker/knowledge/run.ts:141"
+    "src/worker/knowledge/backlog.ts:152",
+    "src/worker/knowledge/run.ts:140"
   ],
   "ナレッジベース": [
     "src/client/components/Sidebar.tsx:105"
   ],
   "ナレッジベースを作りました": [
-    "src/client/pages/AdminIntegrations.tsx:359"
+    "src/client/pages/AdminIntegrations.tsx:239"
   ],
   "ナレッジベースを選ぶ": [
-    "src/client/pages/AdminIntegrations.tsx:345"
+    "src/client/pages/AdminIntegrations.tsx:225"
   ],
   "ノーダメージ？": [
     "src/client/board/templates/templates.ts:214"
@@ -2605,9 +2532,6 @@
   "メッセージを編集": [
     "src/client/chat/MessageItem.tsx:83"
   ],
-  "メッセージを読めませんでした。Kumo のアプリをこのチャンネルに追加してください。": [
-    "src/worker/slack/routes.ts:224"
-  ],
   "メッセージを送る相手を選ぶ": [
     "src/client/chat/ChatSidebar.tsx:142"
   ],
@@ -2632,7 +2556,7 @@
   "メンバー": [
     "src/client/chat/ChatView.tsx:276",
     "src/client/chat/Composer.tsx:235",
-    "src/client/pages/AdminPage.tsx:128"
+    "src/client/pages/AdminPage.tsx:127"
   ],
   "メンバーを追加": [
     "src/client/chat/ChatView.tsx:532",
@@ -2648,19 +2572,19 @@
     "src/client/pages/LoginPage.tsx:13"
   ],
   "メールアドレスが見つかりません": [
-    "src/shared/capture.ts:50"
+    "src/shared/capture.ts:51"
   ],
   "メールアドレスを追加": [
     "src/client/components/ShareDialog.tsx:156"
   ],
   "メールアドレス（複数はカンマ・改行区切り）\n例: tanaka@example.com, suzuki@example.com": [
-    "src/client/pages/AdminPage.tsx:122"
+    "src/client/pages/AdminPage.tsx:121"
   ],
   "メール・IP・都市・回線・国コードで検索": [
     "src/client/pages/AdminSecurity.tsx:218"
   ],
   "モデル": [
-    "src/client/pages/AdminIntegrations.tsx:246"
+    "src/client/pages/AdminIntegrations.tsx:138"
   ],
   "ユウ": [
     "src/worker/routes/templates.ts:398",
@@ -2671,7 +2595,7 @@
     "src/worker/routes/templates.ts:459"
   ],
   "ユーザー": [
-    "src/client/pages/AdminPage.tsx:148",
+    "src/client/pages/AdminPage.tsx:147",
     "src/client/pages/AdminSecurity.tsx:237"
   ],
   "ユーザー::プロパティ": [
@@ -2686,7 +2610,7 @@
     "src/worker/routes/chat.ts:418"
   ],
   "ユーザーを招待": [
-    "src/client/pages/AdminPage.tsx:118"
+    "src/client/pages/AdminPage.tsx:117"
   ],
   "ユーザーを検索": [
     "src/client/database/PropertyEditor.tsx:613"
@@ -2706,15 +2630,6 @@
   "ラベルを外す": [
     "src/client/board/ui/ArrowLabelChips.tsx:29",
     "src/client/board/ui/ArrowLabelChips.tsx:29"
-  ],
-  "リアクション": [
-    "src/client/pages/AdminIntegrations.tsx:86"
-  ],
-  "リアクションで入れたいチャンネルには、Slack で /invite @Kumo を送ってアプリを追加します。": [
-    "src/client/pages/AdminIntegrations.tsx:76"
-  ],
-  "リアクションで入れる": [
-    "src/client/pages/AdminIntegrations.tsx:83"
   ],
   "リアクションを追加": [
     "src/client/chat/MessageItem.tsx:185",
@@ -2847,7 +2762,7 @@
     "src/client/pages/LoginPage.tsx:10"
   ],
   "ロール": [
-    "src/client/pages/AdminPage.tsx:149"
+    "src/client/pages/AdminPage.tsx:148"
   ],
   "ロールアップ": [
     "src/client/database/meta.tsx:57"
@@ -2887,7 +2802,7 @@
     "src/client/chat/dialogs.tsx:484"
   ],
   "一致するメンバーがいません": [
-    "src/shared/capture.ts:52"
+    "src/shared/capture.ts:53"
   ],
   "一覧": [
     "src/worker/routes/templates.ts:316",
@@ -2913,7 +2828,7 @@
     "src/client/board/ui/NodePalette.tsx:313"
   ],
   "下の「まとめる元」を設定した人のアカウントで、Muse を Kumo につなぎます（「AI 連携」の接続文。「作成・編集も許可する」にチェック）。次の文を Muse に送ると、毎日決めた時刻に Muse が knowledge_backlog でまとめ待ちの会話を受け取り、記事にします。API キーは要りません。": [
-    "src/client/pages/AdminIntegrations.tsx:217"
+    "src/client/pages/AdminIntegrations.tsx:109"
   ],
   "不明": [
     "src/shared/ua.ts:17",
@@ -3005,11 +2920,7 @@
     "src/worker/routes/admin.ts:311"
   ],
   "今すぐまとめる": [
-    "src/client/pages/AdminIntegrations.tsx:292"
-  ],
-  "今の値に追記する（テキスト・複数選択・人）": [
-    "src/worker/slack/modal.ts:98",
-    "src/worker/slack/modal.ts:99"
+    "src/client/pages/AdminIntegrations.tsx:183"
   ],
   "今使っているセッションは切断できません（ログアウトを使ってください）": [
     "src/worker/routes/admin.ts:242"
@@ -3041,7 +2952,7 @@
     "src/client/pages/MyTasksPage.tsx:534"
   ],
   "仕様": [
-    "src/worker/knowledge/run.ts:79",
+    "src/worker/knowledge/run.ts:78",
     "src/worker/lib/knowledge.ts:15"
   ],
   "仕様の補足、TODO": [
@@ -3079,7 +2990,7 @@
     "src/client/chat/ChatSidebar.tsx:76"
   ],
   "会議メモ": [
-    "src/client/pages/AdminIntegrations.tsx:270",
+    "src/client/pages/AdminIntegrations.tsx:161",
     "src/worker/knowledge/apply.ts:84",
     "src/worker/lib/knowledge.ts:16"
   ],
@@ -3090,13 +3001,13 @@
     "src/client/components/AiConnectionsDialog.tsx:84"
   ],
   "会議メモの送信（Apps Script）": [
-    "src/worker/knowledge/routes.ts:161"
+    "src/worker/knowledge/routes.ts:148"
   ],
   "会議メモは、各自が「AI 連携」の「Google Meet の会議メモを送る」で Apps Script を設定すると届きます。": [
-    "src/client/pages/AdminIntegrations.tsx:396"
+    "src/client/pages/AdminIntegrations.tsx:275"
   ],
   "会議メモ（Apps Script から届いたもの）": [
-    "src/client/pages/AdminIntegrations.tsx:159"
+    "src/client/pages/AdminIntegrations.tsx:52"
   ],
   "低": [
     "src/worker/routes/templates.ts:178",
@@ -3107,9 +3018,6 @@
   ],
   "何人かが入力中…": [
     "src/client/chat/ChatView.tsx:552"
-  ],
-  "作ったアプリをワークスペースにインストールし、Bot トークン（xoxb- で始まる）と Signing Secret を Worker のシークレットに入れます。": [
-    "src/client/pages/AdminIntegrations.tsx:69"
   ],
   "作成": [
     "src/client/chat/dialogs.tsx:493",
@@ -3138,9 +3046,6 @@
   ],
   "使う": [
     "src/client/board/templates/templates.ts:70"
-  ],
-  "使わない": [
-    "src/client/pages/AdminIntegrations.tsx:93"
   ],
   "例: if(prop(\"ステータス\") == \"完了\", \"✅\", \"\")": [
     "src/client/database/FormulaEditor.tsx:60"
@@ -3172,8 +3077,7 @@
     "src/client/chat/dialogs.tsx:128"
   ],
   "保存しました": [
-    "src/client/pages/AdminIntegrations.tsx:108",
-    "src/client/pages/AdminIntegrations.tsx:259"
+    "src/client/pages/AdminIntegrations.tsx:151"
   ],
   "保存できませんでした: {0}": [
     "src/client/database/useDatabase.ts:104",
@@ -3192,15 +3096,7 @@
     "src/client/components/ShareDialog.tsx:177"
   ],
   "保存先": [
-    "src/client/capture/CaptureDialog.tsx:234",
-    "src/client/pages/AdminIntegrations.tsx:90",
-    "src/worker/slack/modal.ts:56"
-  ],
-  "保存先は「データベースに入れる」画面で「よく使う保存先に登録」→「全員で使う」にしたものから選べます。": [
-    "src/client/pages/AdminIntegrations.tsx:101"
-  ],
-  "保存先を選んでください": [
-    "src/worker/slack/routes.ts:132"
+    "src/client/capture/CaptureDialog.tsx:234"
   ],
   "個人用 API トークン": [
     "src/client/components/AiConnectionsDialog.tsx:62",
@@ -3225,7 +3121,7 @@
     "src/worker/routes/templates.ts:260"
   ],
   "元": [
-    "src/client/pages/AdminIntegrations.tsx:312"
+    "src/client/pages/AdminIntegrations.tsx:203"
   ],
   "元に戻す：": [
     "src/client/board/ui/NodePalette.tsx:320"
@@ -3239,20 +3135,14 @@
   "先にリレーションプロパティを追加してください": [
     "src/client/database/PropertyMenu.tsx:272"
   ],
-  "入れられませんでした": [
-    "src/worker/slack/routes.ts:155",
-    "src/worker/slack/routes.ts:247"
-  ],
   "入れる": [
-    "src/client/capture/CaptureDialog.tsx:381",
-    "src/worker/slack/modal.ts:110"
+    "src/client/capture/CaptureDialog.tsx:381"
   ],
   "入れる先": [
-    "src/client/pages/AdminIntegrations.tsx:342"
+    "src/client/pages/AdminIntegrations.tsx:222"
   ],
   "入れる文章": [
-    "src/client/capture/CaptureDialog.tsx:207",
-    "src/worker/slack/modal.ts:48"
+    "src/client/capture/CaptureDialog.tsx:207"
   ],
   "入れる行を選んでください": [
     "src/client/capture/CaptureDialog.tsx:140"
@@ -3290,9 +3180,6 @@
   ],
   "全員で使う": [
     "src/client/capture/CaptureDialog.tsx:364"
-  ],
-  "全員で使う保存先を選んでください": [
-    "src/worker/slack/routes.ts:313"
   ],
   "全幅表示": [
     "src/client/pages/PageView.tsx:195"
@@ -3467,7 +3354,7 @@
     "src/client/lib/api.ts:130"
   ],
   "削除しました": [
-    "src/client/pages/AdminPage.tsx:198"
+    "src/client/pages/AdminPage.tsx:197"
   ],
   "前の月": [
     "src/client/database/CalendarView.tsx:296",
@@ -3710,7 +3597,7 @@
     "src/worker/routes/templates.ts:359"
   ],
   "実行の記録": [
-    "src/client/pages/AdminIntegrations.tsx:402"
+    "src/client/pages/AdminIntegrations.tsx:281"
   ],
   "実装済": [
     "src/worker/routes/templates.ts:230"
@@ -3858,7 +3745,7 @@
     "src/client/database/flow/FlowSettings.tsx:102"
   ],
   "手順・ノウハウ": [
-    "src/worker/knowledge/run.ts:79",
+    "src/worker/knowledge/run.ts:78",
     "src/worker/lib/knowledge.ts:15"
   ],
   "技術仕様": [
@@ -3889,7 +3776,7 @@
     "src/client/database/FlowView.tsx:667"
   ],
   "拾い方": [
-    "src/client/pages/AdminIntegrations.tsx:332"
+    "src/client/pages/AdminIntegrations.tsx:212"
   ],
   "接地": [
     "src/client/board/templates/templates.ts:98"
@@ -3936,7 +3823,7 @@
     "src/client/database/formula.ts:488"
   ],
   "数値が見つかりません": [
-    "src/shared/capture.ts:46"
+    "src/shared/capture.ts:47"
   ],
   "数値の形式": [
     "src/client/database/PropertyMenu.tsx:227"
@@ -3998,7 +3885,7 @@
     "src/client/database/formula.ts:481"
   ],
   "文章が空です": [
-    "src/shared/capture.ts:45"
+    "src/shared/capture.ts:46"
   ],
   "文章が長すぎます（{0} 字まで）": [
     "src/worker/lib/capture.ts:167"
@@ -4037,7 +3924,7 @@
     "src/client/capture/CaptureDialog.tsx:412"
   ],
   "新しく作る": [
-    "src/client/pages/AdminIntegrations.tsx:362"
+    "src/client/pages/AdminIntegrations.tsx:242"
   ],
   "新着": [
     "src/client/chat/ChatView.tsx:778"
@@ -4055,9 +3942,6 @@
   ],
   "既存の行": [
     "src/client/capture/CaptureDialog.tsx:275"
-  ],
-  "既存の行に入れるときは選ぶ": [
-    "src/worker/slack/modal.ts:86"
   ],
   "日": [
     "src/client/database/timeline/layout.ts:11"
@@ -4077,7 +3961,7 @@
     "src/client/database/meta.tsx:97"
   ],
   "日付として読めません": [
-    "src/shared/capture.ts:47"
+    "src/shared/capture.ts:48"
   ],
   "日付なし": [
     "src/client/database/CalendarView.tsx:263",
@@ -4133,9 +4017,6 @@
     "src/client/database/PropertyEditor.tsx:552",
     "src/client/database/PropertyMenu.tsx:238"
   ],
-  "書き方": [
-    "src/worker/slack/modal.ts:94"
-  ],
   "書式を表示": [
     "src/client/chat/Composer.tsx:363",
     "src/client/chat/Composer.tsx:364"
@@ -4166,13 +4047,13 @@
     "src/worker/routes/databases.ts:601"
   ],
   "最終 {0}": [
-    "src/client/pages/AdminIntegrations.tsx:274"
+    "src/client/pages/AdminIntegrations.tsx:165"
   ],
   "最終アクセス {0}": [
     "src/client/pages/AdminSecurity.tsx:389"
   ],
   "最終ログイン": [
-    "src/client/pages/AdminPage.tsx:150"
+    "src/client/pages/AdminPage.tsx:149"
   ],
   "最終更新 {0}": [
     "src/client/pages/PageView.tsx:246"
@@ -4246,7 +4127,7 @@
     "src/client/database/meta.tsx:135"
   ],
   "未ログイン": [
-    "src/client/pages/AdminPage.tsx:161"
+    "src/client/pages/AdminPage.tsx:160"
   ],
   "未完了に戻す": [
     "src/client/pages/MyTasksPage.tsx:450",
@@ -4256,7 +4137,7 @@
     "src/client/pages/MyTasksPage.tsx:350"
   ],
   "未実行": [
-    "src/client/pages/AdminIntegrations.tsx:274"
+    "src/client/pages/AdminIntegrations.tsx:165"
   ],
   "未対応": [
     "src/worker/routes/templates.ts:191",
@@ -4280,8 +4161,7 @@
     "src/worker/routes/databases.ts:181"
   ],
   "未設定": [
-    "src/client/database/PropertyMenu.tsx:298",
-    "src/client/pages/AdminIntegrations.tsx:55"
+    "src/client/database/PropertyMenu.tsx:298"
   ],
   "未読": [
     "src/client/chat/lists.tsx:91",
@@ -4296,8 +4176,7 @@
     "src/worker/routes/import.ts:211"
   ],
   "本文に追記": [
-    "src/client/capture/CaptureDialog.tsx:303",
-    "src/worker/slack/modal.ts:33"
+    "src/client/capture/CaptureDialog.tsx:303"
   ],
   "本文の「選択肢」ブロックで分岐先を選ぶと、点線でも表示されます。": [
     "src/client/database/FlowView.tsx:739"
@@ -4412,7 +4291,7 @@
     "src/worker/routes/templates.ts:308"
   ],
   "次のステップをタスクにしない": [
-    "src/client/pages/AdminIntegrations.tsx:369"
+    "src/client/pages/AdminIntegrations.tsx:249"
   ],
   "次のページがまとめて作られます（サンプル入り・あとから自由に編集できます）": [
     "src/client/components/GameProjectDialog.tsx:61"
@@ -4432,11 +4311,10 @@
     "src/client/board/templates/templates.ts:133"
   ],
   "残したい部分だけ残して編集できます": [
-    "src/client/capture/CaptureDialog.tsx:209",
-    "src/worker/slack/modal.ts:49"
+    "src/client/capture/CaptureDialog.tsx:209"
   ],
   "毎日まとめる": [
-    "src/client/pages/AdminIntegrations.tsx:231"
+    "src/client/pages/AdminIntegrations.tsx:123"
   ],
   "比較": [
     "src/client/database/formula.ts:349",
@@ -4450,7 +4328,7 @@
     "src/client/board/templates/templates.ts:127"
   ],
   "決定事項": [
-    "src/worker/knowledge/run.ts:79",
+    "src/worker/knowledge/run.ts:78",
     "src/worker/lib/knowledge.ts:15"
   ],
   "活動": [
@@ -4505,7 +4383,7 @@
     "src/client/pages/AdminSecurity.tsx:97"
   ],
   "用語": [
-    "src/worker/knowledge/run.ts:79",
+    "src/worker/knowledge/run.ts:78",
     "src/worker/lib/knowledge.ts:15"
   ],
   "画像URLを貼り付け": [
@@ -4555,28 +4433,28 @@
     "src/worker/routes/templates.ts:302"
   ],
   "登録": [
-    "src/client/pages/AdminPage.tsx:132"
+    "src/client/pages/AdminPage.tsx:131"
   ],
   "登録したドメインのメールアドレスを持つ Google アカウントは、個別に登録しなくてもログインできます（Google Workspace 向け）。": [
-    "src/client/pages/AdminPage.tsx:216"
+    "src/client/pages/AdminPage.tsx:215"
   ],
   "登録を削除": [
-    "src/client/pages/AdminPage.tsx:193"
+    "src/client/pages/AdminPage.tsx:192"
   ],
   "登録を外す": [
     "src/client/capture/CaptureDialog.tsx:222"
   ],
   "登録後、その人は「Google でログイン」から入れます。": [
-    "src/client/pages/AdminPage.tsx:134"
+    "src/client/pages/AdminPage.tsx:133"
   ],
   "登録済みユーザー（{0}）": [
-    "src/client/pages/AdminPage.tsx:140"
+    "src/client/pages/AdminPage.tsx:139"
   ],
   "目印": [
-    "src/client/pages/AdminIntegrations.tsx:256"
+    "src/client/pages/AdminIntegrations.tsx:148"
   ],
   "目印のリアクションを付けたもの": [
-    "src/client/pages/AdminIntegrations.tsx:158"
+    "src/client/pages/AdminIntegrations.tsx:51"
   ],
   "目次": [
     "src/client/editor/DocEditor.tsx:358",
@@ -4741,11 +4619,11 @@
     "src/client/pages/AdminPage.tsx:66"
   ],
   "管理者": [
-    "src/client/pages/AdminPage.tsx:129",
-    "src/client/pages/AdminPage.tsx:184",
-    "src/client/pages/AdminPage.tsx:221"
+    "src/client/pages/AdminPage.tsx:128",
+    "src/client/pages/AdminPage.tsx:183",
+    "src/client/pages/AdminPage.tsx:220"
   ],
-  "管理者が設定した「まとめる元」（チャンネル・Slack・会議メモ）の会話を、Muse の定期タスクがナレッジベースにまとめます。上の接続文で Muse を Kumo につなぎ（「作成・編集も許可する」にチェック）、次の文を Muse に送ってください。Claude や ChatGPT の定期実行でも使えます。": [
+  "管理者が設定した「まとめる元」（チャンネル・会議メモ）の会話を、Muse の定期タスクがナレッジベースにまとめます。上の接続文で Muse を Kumo につなぎ（「作成・編集も許可する」にチェック）、次の文を Muse に送ってください。Claude や ChatGPT の定期実行でも使えます。": [
     "src/client/components/AiConnectionsDialog.tsx:105"
   ],
   "管理者に招待されたアカウントでログインしてください。": [
@@ -4755,7 +4633,7 @@
     "src/client/pages/AdminPage.tsx:34"
   ],
   "管理者（環境変数で指定）": [
-    "src/client/pages/AdminPage.tsx:168"
+    "src/client/pages/AdminPage.tsx:167"
   ],
   "管理（ユーザー・足跡）": [
     "src/client/components/Sidebar.tsx:175"
@@ -4784,14 +4662,11 @@
     "src/client/board/templates/templates.ts:184"
   ],
   "絞り込み": [
-    "src/client/pages/AdminPage.tsx:141"
+    "src/client/pages/AdminPage.tsx:140"
   ],
   "絵文字": [
     "src/client/chat/Composer.tsx:370",
     "src/client/chat/Composer.tsx:370"
-  ],
-  "絵文字の名前は :memo: のように英数字で入れてください": [
-    "src/worker/slack/routes.ts:309"
   ],
   "絵文字を入力・貼り付け": [
     "src/client/components/ui.tsx:257"
@@ -4867,8 +4742,7 @@
   ],
   "行": [
     "src/client/capture/CaptureDialog.tsx:270",
-    "src/client/import/ImportDialog.tsx:216",
-    "src/worker/slack/modal.ts:80"
+    "src/client/import/ImportDialog.tsx:216"
   ],
   "行ID": [
     "src/worker/lib/scenario-extract.ts:271"
@@ -5111,7 +4985,7 @@
     "src/client/chat/ChatView.tsx:694"
   ],
   "返信のあるスレッド": [
-    "src/client/pages/AdminIntegrations.tsx:158"
+    "src/client/pages/AdminIntegrations.tsx:51"
   ],
   "返信先のメッセージが見つかりません": [
     "src/client/chat/ChatView.tsx:790"
@@ -5125,7 +4999,7 @@
     "src/client/pages/AdminSecurity.tsx:476"
   ],
   "追加しました": [
-    "src/client/pages/AdminIntegrations.tsx:388"
+    "src/client/pages/AdminIntegrations.tsx:267"
   ],
   "追加報酬": [
     "src/client/board/templates/templates.ts:215"
@@ -5158,9 +5032,6 @@
   "通知をオンにする": [
     "src/client/chat/dialogs.tsx:187"
   ],
-  "連携": [
-    "src/client/pages/AdminPage.tsx:75"
-  ],
   "週": [
     "src/client/database/CalendarView.tsx:270",
     "src/client/database/timeline/layout.ts:12"
@@ -5184,9 +5055,6 @@
   ],
   "適用": [
     "src/client/pages/PageHeader.tsx:62"
-  ],
-  "選ばなければ新しい行を作ります": [
-    "src/worker/slack/modal.ts:81"
   ],
   "選び直す": [
     "src/client/import/ImportDialog.tsx:253"
@@ -5289,7 +5157,7 @@
     "src/client/database/PropertyEditor.tsx:205"
   ],
   "電話番号が見つかりません": [
-    "src/shared/capture.ts:51"
+    "src/shared/capture.ts:52"
   ],
   "非公開にしました": [
     "src/client/chat/dialogs.tsx:153"
@@ -5310,8 +5178,7 @@
     "src/client/board/templates/templates.ts:97"
   ],
   "項目": [
-    "src/client/capture/CaptureDialog.tsx:299",
-    "src/worker/slack/modal.ts:73"
+    "src/client/capture/CaptureDialog.tsx:299"
   ],
   "項目がありません": [
     "src/client/database/TimelineView.tsx:1041"
@@ -5336,11 +5203,8 @@
   "魔物を討伐": [
     "src/client/board/templates/templates.ts:211"
   ],
-  "📝 の保存先に入れる権限がないか、保存先が見つかりません。": [
-    "src/worker/slack/routes.ts:222"
-  ],
   "（{0}）": [
-    "src/client/pages/AdminPage.tsx:242",
+    "src/client/pages/AdminPage.tsx:241",
     "src/client/pages/AdminSecurity.tsx:41",
     "src/client/pages/MyTasksPage.tsx:322"
   ],

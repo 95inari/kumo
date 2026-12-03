@@ -1,7 +1,7 @@
 /** ナレッジの自動まとめの設定と、まとめる元（knowledge_sources） */
 export interface KnowledgeSource {
   id: string;
-  kind: "chat" | "slack" | "meet";
+  kind: "chat" | "meet";
   ref: string;
   label: string;
   database_id: string;
@@ -25,7 +25,7 @@ export interface KnowledgeSettings {
   /** 毎日この時刻（timezone での時）にまとめる */
   hour: number;
   timezone: string;
-  /** flagged のときの目印のリアクション（Kumo のチャンネルは絵文字、Slack は絵文字の名前を settings.slack.reaction から） */
+  /** flagged のときの目印のリアクション（絵文字） */
   emoji: string;
   /** Kumo の URL（定期実行ではリクエストが無いので、設定したときの URL を覚えておく） */
   origin: string;

@@ -25,9 +25,6 @@ export interface Env {
   DEFAULT_TIMEZONE?: string;
   /** "true" でデモモード（ゲストで入れて、毎時見本に戻る。src/worker/demo.ts） */
   DEMO_MODE?: string;
-  /** Slack 連携（任意）: Kumo 用に作った Slack アプリの Bot トークンと Signing Secret（src/worker/slack） */
-  SLACK_BOT_TOKEN?: string;
-  SLACK_SIGNING_SECRET?: string;
   /** ナレッジの自動まとめ（任意）: Anthropic の API キー（src/worker/knowledge） */
   ANTHROPIC_API_KEY?: string;
   /** "fake" にすると API を呼ばずに決まった結果を返す（ローカルのテスト用） */

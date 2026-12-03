@@ -23,7 +23,6 @@ import { blockGuard, pruneSecurity } from "./security";
 import { requestLocale, translator } from "./i18n";
 import { demoGuard, demoRoutes } from "./demo";
 import { connectionRoutes, mcpRoutes } from "./mcp/auth";
-import { slackAdminRoutes, slackRoutes } from "./slack/routes";
 import { ingestHandler, knowledgeAdminRoutes, knowledgeUserRoutes } from "./knowledge/routes";
 
 export { DocRoom } from "./do/DocRoom";
@@ -51,7 +50,6 @@ app.use("*", async (c, next) => {
 app.use("*", blockGuard);
 
 app.route("/", mcpRoutes);
-app.route("/slack", slackRoutes);
 app.route("/auth/demo", demoRoutes);
 app.route("/auth", authRoutes);
 app.route("/files", fileServeRoutes);
@@ -64,7 +62,6 @@ api.use("*", requireAuth);
 // デモモードでは、アップロード・取り込み・Web 公開・権限の変更を止める（ふつうの Kumo では何もしない）
 for (const path of ["/files", "/files/*", "/import/*", "/pages/:id/share", "/pages/:id/permissions"]) api.use(path, demoGuard);
 api.use("/admin/*", requireAdmin);
-api.route("/admin/slack", slackAdminRoutes);
 api.route("/admin/knowledge", knowledgeAdminRoutes);
 api.route("/admin", adminRoutes);
 api.route("/files", fileUploadRoutes);

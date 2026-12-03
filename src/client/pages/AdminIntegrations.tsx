@@ -1,21 +1,12 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, ExternalLink, MessageSquareQuote, Sparkles, Trash2 } from "lucide-react";
+import { Check, Copy, Sparkles, Trash2 } from "lucide-react";
 import { Api, api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { formatDateTime, t } from "../lib/i18n";
 import { Spinner, Toggle, toast } from "../components/ui";
 import { CaptureApi } from "../capture/api";
 import { knowledgeTaskPrompt } from "../lib/knowledgePrompt";
-
-interface SlackAdmin {
-  configured: boolean;
-  manifestUrl: string;
-  urls: { events: string; interactions: string; options: string };
-  settings: { reaction: string; reactionPresetId: string | null };
-  presets: { id: string; name: string; databaseTitle: string }[];
-  linkedUsers: number;
-}
 
 function CopyText({ value }: { value: string }) {
   const [done, setDone] = useState(false);
@@ -33,114 +24,16 @@ function CopyText({ value }: { value: string }) {
   );
 }
 
-/** 管理画面の「連携」タブ: Slack */
-export function IntegrationsPanel() {
-  const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["admin-slack"], queryFn: () => api<SlackAdmin>("/api/admin/slack") });
-  const [reaction, setReaction] = useState("memo");
-  const [presetId, setPresetId] = useState<string>("");
-  useEffect(() => {
-    if (!q.data) return;
-    setReaction(q.data.settings.reaction);
-    setPresetId(q.data.settings.reactionPresetId ?? "");
-  }, [q.data]);
-  if (q.isLoading) return <Spinner />;
-  if (!q.data) return <p className="text-red-600 text-sm">{(q.error as Error | null)?.message}</p>;
-  const d = q.data;
-  return (
-    <section className="rounded-xl border border-c p-4 space-y-4 text-sm">
-      <h2 className="font-semibold flex items-center gap-2">
-        <MessageSquareQuote size={18} /> Slack
-        <span className={`ml-2 text-xs rounded-full px-2 py-0.5 ${d.configured ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-soft text-soft"}`}>
-          {d.configured ? t("つながっています") : t("未設定")}
-        </span>
-      </h2>
-      <p className="text-soft">
-        {t("Slack のメッセージの「…」→「Kumo に入れる」で、Kumo のデータベースの行や項目に入れられます。決めたリアクション（📝 など）を付けたメッセージを、決めた保存先に入れることもできます。")}
-      </p>
-      <ol className="list-decimal pl-5 space-y-3">
-        <li>
-          <div>{t("Kumo 用の Slack アプリを作ります（URL と権限は設定済みで開きます）。")}</div>
-          <a className="btn mt-1.5 inline-flex" href={d.manifestUrl} target="_blank" rel="noreferrer">
-            <ExternalLink size={14} /> {t("Slack アプリを作る")}
-          </a>
-        </li>
-        <li>
-          <div>{t("作ったアプリをワークスペースにインストールし、Bot トークン（xoxb- で始まる）と Signing Secret を Worker のシークレットに入れます。")}</div>
-          <div className="mt-1.5 space-y-1">
-            <CopyText value="npx wrangler secret put SLACK_BOT_TOKEN" />
-            <CopyText value="npx wrangler secret put SLACK_SIGNING_SECRET" />
-          </div>
-          <div className="text-xs text-faint mt-1">{t("Cloudflare のダッシュボード（Workers → kumo → 設定 → 変数とシークレット）からも入れられます。")}</div>
-        </li>
-        <li>{t("リアクションで入れたいチャンネルには、Slack で /invite @Kumo を送ってアプリを追加します。")}</li>
-      </ol>
-      <p className="text-xs text-faint">
-        {t("Slack のユーザーと Kumo のユーザーは、メールアドレスで結びつけます（Kumo に招待されている人だけが使えます）。結びついている人: {0} 人", d.linkedUsers)}
-      </p>
-
-      <div className="border-t border-c pt-4 space-y-2">
-        <h3 className="font-medium">{t("リアクションで入れる")}</h3>
-        <div className="grid grid-cols-[120px_1fr] gap-2 items-center">
-          <label className="text-soft" htmlFor="slack-reaction">
-            {t("リアクション")}
-          </label>
-          <input id="slack-reaction" className="input" value={reaction} onChange={(e) => setReaction(e.target.value)} placeholder="memo" />
-          <label className="text-soft" htmlFor="slack-preset">
-            {t("保存先")}
-          </label>
-          <select id="slack-preset" className="input" value={presetId} onChange={(e) => setPresetId(e.target.value)}>
-            <option value="">{t("使わない")}</option>
-            {d.presets.map((p) => (
-              <option key={p.id} value={p.id}>
-                {t("{0}（{1}）", p.name, p.databaseTitle)}
-              </option>
-            ))}
-          </select>
-        </div>
-        {!d.presets.length && <p className="text-xs text-faint">{t("保存先は「データベースに入れる」画面で「よく使う保存先に登録」→「全員で使う」にしたものから選べます。")}</p>}
-        <button
-          className="btn btn-primary"
-          onClick={async () => {
-            try {
-              await api("/api/admin/slack", { method: "PUT", json: { reaction, reactionPresetId: presetId || null } });
-              await qc.invalidateQueries({ queryKey: ["admin-slack"] });
-              toast(t("保存しました"));
-            } catch (e) {
-              toast((e as Error).message, "error");
-            }
-          }}
-        >
-          {t("保存")}
-        </button>
-      </div>
-
-      <details className="text-xs text-faint">
-        <summary className="cursor-pointer">{t("アプリの URL（手で設定するとき）")}</summary>
-        <div className="mt-2 space-y-1">
-          <div>Event Subscriptions</div>
-          <CopyText value={d.urls.events} />
-          <div>Interactivity</div>
-          <CopyText value={d.urls.interactions} />
-          <div>Select Menus (Options Load URL)</div>
-          <CopyText value={d.urls.options} />
-        </div>
-      </details>
-    </section>
-  );
-}
-
 // ---------- ナレッジの自動まとめ ----------
 interface KnowledgeAdmin {
   settings: { summarizer: "external" | "builtin"; enabled: boolean; model: string; hour: number; timezone: string; emoji: string; origin: string };
   models: string[];
   llm: boolean;
   fake: boolean;
-  slack: boolean;
   pendingNotes: number;
   sources: {
     id: string;
-    kind: "chat" | "slack" | "meet";
+    kind: "chat" | "meet";
     ref: string;
     label: string;
     databaseId: string;
@@ -156,16 +49,15 @@ interface KnowledgeAdmin {
 }
 
 const MODE_LABEL = () => ({ threads: t("返信のあるスレッド"), flagged: t("目印のリアクションを付けたもの"), all: t("すべて") });
-const KIND_LABEL = () => ({ chat: t("Kumo のチャンネル"), slack: t("Slack のチャンネル"), meet: t("会議メモ（Apps Script から届いたもの）") });
+const KIND_LABEL = () => ({ chat: t("Kumo のチャンネル"), meet: t("会議メモ（Apps Script から届いたもの）") });
 
 export function KnowledgePanel() {
   const qc = useQueryClient();
   const { pages } = useApp();
   const q = useQuery({ queryKey: ["admin-knowledge"], queryFn: () => api<KnowledgeAdmin>("/api/admin/knowledge") });
   const dbs = useQuery({ queryKey: ["capture-dbs", "", null], queryFn: () => CaptureApi.databases("") });
-  const slackChannels = useQuery({ queryKey: ["knowledge-slack-channels"], queryFn: () => api<{ id: string; name: string }[]>("/api/admin/knowledge/slack-channels"), enabled: !!q.data?.slack });
   const [form, setForm] = useState<KnowledgeAdmin["settings"] | null>(null);
-  const [draft, setDraft] = useState({ kind: "chat" as "chat" | "slack" | "meet", ref: "", databaseId: "", taskDatabaseId: "", mode: "threads" as "threads" | "flagged" | "all" });
+  const [draft, setDraft] = useState({ kind: "chat" as "chat" | "meet", ref: "", databaseId: "", taskDatabaseId: "", mode: "threads" as "threads" | "flagged" | "all" });
   const [running, setRunning] = useState<string | null>(null);
   useEffect(() => {
     if (q.data && !form) setForm({ ...q.data.settings, timezone: q.data.settings.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone });
@@ -196,7 +88,7 @@ export function KnowledgePanel() {
         )}
       </h2>
       <p className="text-soft">
-        {t("チャンネル・Slack・会議メモの会話から、決定事項・手順・FAQ・仕様・トラブル対応・用語を AI が取り出し、ナレッジベースに「要確認」で入れます。根拠の発言は引用し、元へのリンクを付けます。")}
+        {t("チャンネル・会議メモの会話から、決定事項・手順・FAQ・仕様・トラブル対応・用語を AI が取り出し、ナレッジベースに「要確認」で入れます。根拠の発言は引用し、元へのリンクを付けます。")}
       </p>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("まとめる AI")}>
         {(["external", "builtin"] as const).map((v) => (
@@ -260,14 +152,13 @@ export function KnowledgePanel() {
           {t("保存")}
         </button>
       </div>
-      <p className="text-xs text-faint">{t("Slack のチャンネルの目印は、Slack の「リアクションで入れる」と同じリアクションを使います。")}</p>
 
       <div className="border-t border-c pt-4 space-y-2">
         <h3 className="font-medium">{t("まとめる元")}</h3>
         {d.sources.length === 0 && <p className="text-faint">{t("まだありません。")}</p>}
         {d.sources.map((s) => (
           <div key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-c px-3 py-2">
-            <span className="font-medium">{s.kind === "chat" ? `#${s.label}` : s.kind === "slack" ? `Slack #${s.label || s.ref}` : t("会議メモ")}</span>
+            <span className="font-medium">{s.kind === "chat" ? `#${s.label}` : t("会議メモ")}</span>
             <span className="text-faint">→ {s.databaseTitle || t("無題")}</span>
             {s.taskDatabaseTitle && <span className="text-faint text-xs">{t("タスク: {0}", s.taskDatabaseTitle)}</span>}
             <span className="text-xs rounded bg-soft px-1.5">{MODE_LABEL()[s.mode]}</span>
@@ -301,8 +192,8 @@ export function KnowledgePanel() {
         <div className="rounded-md bg-soft p-3 grid grid-cols-[100px_1fr] gap-2 items-center">
           <span className="text-soft">{t("種類")}</span>
           <select className="input py-1" value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as typeof draft.kind, ref: "", mode: e.target.value === "meet" ? "all" : "threads" })}>
-            {(["chat", "slack", "meet"] as const).map((k) => (
-              <option key={k} value={k} disabled={k === "slack" && !d.slack}>
+            {(["chat", "meet"] as const).map((k) => (
+              <option key={k} value={k}>
                 {KIND_LABEL()[k]}
               </option>
             ))}
@@ -310,25 +201,14 @@ export function KnowledgePanel() {
           {draft.kind !== "meet" && (
             <>
               <span className="text-soft">{t("元")}</span>
-              {draft.kind === "chat" ? (
-                <select className="input py-1" value={draft.ref} onChange={(e) => setDraft({ ...draft, ref: e.target.value })}>
-                  <option value="">{t("チャンネルを選ぶ")}</option>
-                  {channels.map((ch) => (
-                    <option key={ch.id} value={ch.id}>
-                      #{ch.title || t("無題")}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <select className="input py-1" value={draft.ref} onChange={(e) => setDraft({ ...draft, ref: e.target.value })}>
-                  <option value="">{slackChannels.data?.length ? t("チャンネルを選ぶ") : t("Kumo のアプリが入っているチャンネルがありません")}</option>
-                  {(slackChannels.data ?? []).map((ch) => (
-                    <option key={ch.id} value={ch.id}>
-                      #{ch.name}
-                    </option>
-                  ))}
-                </select>
-              )}
+              <select className="input py-1" value={draft.ref} onChange={(e) => setDraft({ ...draft, ref: e.target.value })}>
+                <option value="">{t("チャンネルを選ぶ")}</option>
+                {channels.map((ch) => (
+                  <option key={ch.id} value={ch.id}>
+                    #{ch.title || t("無題")}
+                  </option>
+                ))}
+              </select>
               <span className="text-soft">{t("拾い方")}</span>
               <select className="input py-1" value={draft.mode} onChange={(e) => setDraft({ ...draft, mode: e.target.value as typeof draft.mode })}>
                 {(["threads", "flagged", "all"] as const).map((m) => (
@@ -382,8 +262,7 @@ export function KnowledgePanel() {
               disabled={!draft.databaseId || (draft.kind !== "meet" && !draft.ref)}
               onClick={() =>
                 void save(async () => {
-                  const label = draft.kind === "slack" ? (slackChannels.data?.find((c) => c.id === draft.ref)?.name ?? "") : "";
-                  await api("/api/admin/knowledge/sources", { method: "POST", json: { ...draft, label, taskDatabaseId: draft.taskDatabaseId || null } });
+                  await api("/api/admin/knowledge/sources", { method: "POST", json: { ...draft, taskDatabaseId: draft.taskDatabaseId || null } });
                   setDraft({ kind: "chat", ref: "", databaseId: draft.databaseId, taskDatabaseId: "", mode: "threads" });
                 }, t("追加しました"))
               }

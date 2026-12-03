@@ -12,7 +12,6 @@ import { isTimeZone } from "../lib/time";
 import { setSetting } from "../lib/settings";
 import { newId, randomToken, sha256 } from "../lib/util";
 import { pageFor } from "../lib/writes";
-import { slackApi, slackConfigured } from "../slack/client";
 import { llmConfigured } from "./llm";
 import { knowledgeSettings, runKnowledgeSource } from "./run";
 import { KNOWLEDGE_MODELS, type KnowledgeSettings, type KnowledgeSource } from "./types";
@@ -37,7 +36,6 @@ knowledgeAdminRoutes.get("/", async (c) => {
     models: KNOWLEDGE_MODELS,
     llm: llmConfigured(env),
     fake: env.KNOWLEDGE_LLM === "fake",
-    slack: slackConfigured(env),
     pendingNotes: pending ?? 0,
     sources: sources.map((s) => ({
       id: s.id,
@@ -77,7 +75,7 @@ knowledgeAdminRoutes.put("/", async (c) => {
 });
 
 const sourceBody = z.object({
-  kind: z.enum(["chat", "slack", "meet"]),
+  kind: z.enum(["chat", "meet"]),
   ref: z.string().trim().max(128).optional(),
   label: z.string().trim().max(200).optional(),
   databaseId: z.string().min(1).max(128),
@@ -102,18 +100,14 @@ knowledgeAdminRoutes.post("/sources", async (c) => {
     const ch = await pageFor(c.env, user, ref, "view");
     // ダイレクトメッセージはまとめない（相手の人もいるため）
     if ("error" in ch || ch.row.type !== "chat" || ch.row.dm) return c.json({ error: t("チャンネルが見つかりません") }, 400);
-  } else if (b.kind === "slack") {
-    if (!/^[CG][A-Z0-9]{6,}$/.test(ref)) return c.json({ error: t("Slack のチャンネル ID（C から始まる）を入れてください") }, 400);
   } else {
     ref = "*";
   }
   const id = newId();
-  // Slack は、いまより前の分はまとめない（最初の回は直近 1 日分から）
-  const cursor = b.kind === "slack" ? String((Date.now() - 86400e3) / 1000) : null;
   await c.env.DB.prepare(
     "INSERT INTO knowledge_sources (id, kind, ref, label, database_id, task_database_id, mode, owner_id, cursor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   )
-    .bind(id, b.kind, ref, b.label ?? "", b.databaseId, b.taskDatabaseId ?? null, b.mode ?? (b.kind === "meet" ? "all" : "threads"), user.id, cursor, Date.now())
+    .bind(id, b.kind, ref, b.label ?? "", b.databaseId, b.taskDatabaseId ?? null, b.mode ?? (b.kind === "meet" ? "all" : "threads"), user.id, null, Date.now())
     .run();
   return c.json({ id }, 201);
 });
@@ -139,13 +133,6 @@ knowledgeAdminRoutes.post("/sources/:id/run", async (c) => {
   if (!source) return c.json({ error: "not_found" }, 404);
   const settings = await knowledgeSettings(c.env);
   return c.json(await runKnowledgeSource(c.env, source, { ...settings, origin: settings.origin || originOf(c) }, { immediate: true }));
-});
-
-/** Kumo の Slack アプリが入っているチャンネル */
-knowledgeAdminRoutes.get("/slack-channels", async (c) => {
-  if (!slackConfigured(c.env)) return c.json([]);
-  const r = await slackApi<{ channels?: { id: string; name: string }[] }>(c.env, "users.conversations", { types: "public_channel,private_channel", exclude_archived: "true", limit: "200" });
-  return c.json((r.channels ?? []).map((ch) => ({ id: ch.id, name: ch.name })));
 });
 
 // ---------- 会議メモの受け取り ----------
