@@ -20,6 +20,7 @@
     "test:chat": "node scripts/chat-test.mjs",
     "test:guest": "node scripts/guest-test.mjs",
     "test:knowledge": "node scripts/knowledge-test.mjs",
+    "test:push": "node --experimental-strip-types scripts/push-test.mjs",
     "i18n:extract": "node scripts/i18n.mjs extract",
     "i18n:check": "node scripts/i18n.mjs check"
   },

@@ -40,9 +40,9 @@ export default function ChatPage({ section }: { section?: Section }) {
   useEffect(() => {
     if (id) localStorage.setItem(LAST_KEY, id);
   }, [id]);
-  // 閲覧中の表示はチャンネルだけ（DM を見ていることは、ほかの人に知らせない）
+  // 開いている会話をハブに知らせる（DM はほかの人には配られず、通知を送るかどうかにだけ使う）
   useEffect(() => {
-    setViewingPage(id && !id.startsWith("dm-") ? id : null);
+    setViewingPage(id ?? null);
     return () => setViewingPage(null);
   }, [id, setViewingPage]);
   useEffect(() => {

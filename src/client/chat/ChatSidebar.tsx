@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import clsx from "clsx";
-import { ArrowDownAZ, AtSign, Bookmark, ChevronDown, ChevronRight, Globe, Hash, Languages, Lock, LogOut, Menu as MenuIcon, MessagesSquare, Plus, Search, SquarePen, Star } from "lucide-react";
+import { ArrowDownAZ, AtSign, BellRing, Bookmark, ChevronDown, ChevronRight, Globe, Hash, Languages, Lock, LogOut, Menu as MenuIcon, MessagesSquare, Plus, Search, SquarePen, Star } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ChatOverview } from "../../shared/chat";
 import type { ChatConversation } from "../../shared/chat";
 import { useApp } from "../lib/app";
 import { Api } from "../lib/api";
 import { LanguageDialog } from "../components/LanguagePicker";
+import { NotifyDialog } from "../components/NotifyDialog";
+import { disableNotifications } from "../lib/notify";
 import { t } from "../lib/i18n";
 import { Avatar, MenuButton, Spinner } from "../components/ui";
 import { ChatApi, byPosition, conversationName, useChatOverview } from "./api";
@@ -34,6 +36,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
   const [folded, setFolded] = useState<Set<string>>(loadFolded);
   const [filter, setFilter] = useState("");
   const [languageOpen, setLanguageOpen] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
   // 外部ゲストは、参加しているチャンネルだけ（作る・探す・DM はなし）
   const guest = me.role === "guest";
   const convs = overview.data?.conversations ?? [];
@@ -91,12 +94,13 @@ export function ChatSidebar({ current }: { current: string | null }) {
           <MessagesSquare size={18} className="text-[var(--accent)]" />
           {t("チャット")}
         </span>
-        {guest ? <GuestMenu onLanguage={() => setLanguageOpen(true)} /> : (
+        {guest ? <GuestMenu onLanguage={() => setLanguageOpen(true)} onNotify={() => setNotifyOpen(true)} /> : (
           <button className="btn btn-ghost p-1.5" title={t("新しいメッセージ")} aria-label={t("新しいメッセージ")} onClick={() => setDialog("dm")}>
             <SquarePen size={17} />
           </button>
         )}
         <LanguageDialog open={languageOpen} onClose={() => setLanguageOpen(false)} />
+        {guest && <NotifyDialog open={notifyOpen} onClose={() => setNotifyOpen(false)} />}
       </div>
       <div className="px-2 pt-2 shrink-0">
         <div className="relative">
@@ -184,8 +188,8 @@ export function ChatSidebar({ current }: { current: string | null }) {
   );
 }
 
-/** 外部ゲストのアカウントのメニュー（言語・ログアウトだけ） */
-function GuestMenu({ onLanguage }: { onLanguage: () => void }) {
+/** 外部ゲストのアカウントのメニュー（言語・通知・ログアウトだけ） */
+function GuestMenu({ onLanguage, onNotify }: { onLanguage: () => void; onNotify: () => void }) {
   const { me } = useApp();
   return (
     <MenuButton
@@ -200,10 +204,12 @@ function GuestMenu({ onLanguage }: { onLanguage: () => void }) {
         { label: <span className="text-faint text-xs">{t("外部ゲストとして参加しています")}</span>, disabled: true },
         { divider: true, label: "" },
         { label: t("言語"), icon: <Languages size={15} />, onClick: onLanguage },
+        { label: t("通知"), icon: <BellRing size={15} />, onClick: onNotify },
         {
           label: t("ログアウト"),
           icon: <LogOut size={15} />,
           onClick: async () => {
+            await disableNotifications().catch(() => {});
             await Api.logout();
             location.href = "/login";
           },

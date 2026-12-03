@@ -35,6 +35,7 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 | Import | Import a Notion export ("Markdown & CSV" ZIP) with page hierarchy, content, databases, and images |
 | Chat | Public and private channels plus direct messages, with threads, reactions, @mentions, pins, save for later, typing indicators, unread markers, and search. Sidebar → "Chat" ([details](#chat-and-add-to-database)) |
 | External guests | Invite people outside the workspace (partners, clients) to chosen private channels only, with an invite link ([details](#external-guests)) |
+| Notifications | Desktop and phone notifications for chat mentions, DMs, and replies in your threads, even when Kumo is closed (Web Push, no paid services) ([details](#notifications)) |
 | Add to database | Select text in a document or channel and put it straight into a database row or field (date, select, person, number, …), with a link back to the source and undo |
 | Knowledge summaries | Muse (or the Claude API) turns decisions, how-tos, FAQs and more from channels and Google Meet notes ("Notes by Gemini") into a knowledge base ([details](#knowledge-summaries)) |
 
@@ -117,6 +118,16 @@ How it's protected:
 - Guests sign in again every 7 days. Removing a guest, an expired access period, turning off external guests in the channel, or an admin turning the feature off takes effect immediately, including open connections.
 - Members see an "external guests" banner in channels that allow guests, and chat attachments are served only to people who can see the channel.
 - Creating, accepting, and revoking invites and removing guests are recorded in **Admin → Access log**.
+
+### Notifications
+
+Get desktop and phone notifications for chat mentions, direct messages, and replies in your threads (ones you replied to or added to Favorites). Turn them on per browser from **your name → Notifications** at the top left (external guests use their avatar at the top of the chat list).
+
+- They arrive even when Kumo is closed (Web Push). On phones, use Kumo added to the home screen (iPhone and iPad need iOS 16.4 or later). Browsers without push support are notified only while Kumo is open.
+- Conversations with notifications turned off only notify you of mentions, and nothing is sent for a conversation you have open.
+- Turn off **Show message contents in notifications** to show only "You have a new message" (for example, to keep contents off your lock screen). You can also set **Quiet hours** (in your time zone).
+- It costs nothing. The Worker sends directly to the browser vendors' free push services (Google, Mozilla, Apple, Microsoft). Contents are encrypted with the device's keys, so the push services can't read them. The key that identifies the sender (VAPID) is generated on first use and stored in D1, so there's no secret to set up.
+- Before sending, Kumo checks that the person can still sign in and can still see the conversation. Devices that signed out or whose sign-in expired, and removed guests, get nothing. When someone else signs in on a shared computer, the previous person's notifications stop there.
 
 ## Knowledge summaries
 
@@ -248,12 +259,12 @@ For a custom domain, set `APP_URL` in `wrangler.jsonc` and register the redirect
 
 ## Updating
 
-- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (chat, external guests, and knowledge summaries add migrations `0008`–`0016` and the `ChatRoom` Durable Object; both are applied by this step. `0013` removes the Slack integration's settings).
+- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (chat, external guests, knowledge summaries, and notifications add migrations `0008`–`0017` and the `ChatRoom` Durable Object; both are applied by this step. `0013` removes the Slack integration's settings).
 - **Deployed with the Deploy button:** bring this repository's changes into the repository that was created for you and push; it deploys automatically.
 
 ## Cost
 
-Small teams can run Kumo within the Workers Free plan (D1, R2, and SQLite-backed Durable Objects all have free tiers). Durable Objects are billed for duration while clients are connected, so consider Workers Paid (from $5/month) as usage grows.
+Small teams can run Kumo within the Workers Free plan (D1, R2, and SQLite-backed Durable Objects all have free tiers). Durable Objects are billed for duration while clients are connected, so consider Workers Paid (from $5/month) as usage grows. Notifications (Web Push) use the browser vendors' free push services, so they add no cost.
 
 ## Known limitations
 
@@ -262,7 +273,8 @@ Small teams can run Kumo within the Workers Free plan (D1, R2, and SQLite-backed
 - Uploaded files are served from unguessable URLs (anyone with the URL can view them)
 - Databases: one-way relations only / month view only for calendars / grouping only in the board view (no summary row in tables) / single-level AND/OR filters
 - Synced blocks and Notion AI are out of scope
-- Chat: notifications appear only inside Kumo (no push or email notifications). Knowledge summaries don't revisit replies added to a thread after it was summarized
+- Chat: no email notifications. Knowledge summaries don't revisit replies added to a thread after it was summarized
+- Notifications: on iPhone and iPad they arrive only in Kumo added to the home screen (not in a Safari tab). The development server (`npm run dev`) has no service worker, so it notifies only while Kumo is open
 - External guests: sign-in is Google only. Nothing can stop a guest from copying what they saw or keeping files they downloaded. Files attached before external guests were enabled keep working as unguessable links
 
 ## Support

@@ -63,6 +63,11 @@ const GUEST_ROUTES: [string, RegExp][] = [
   ["POST", /^\/api\/chat\/saved$/],
   ["DELETE", /^\/api\/chat\/saved\/[\w-]+\/\d+$/],
   ["POST", /^\/api\/files$/],
+  ["GET", /^\/api\/notify$/],
+  ["PUT", /^\/api\/notify\/settings$/],
+  ["POST", /^\/api\/notify\/subscriptions$/],
+  ["DELETE", /^\/api\/notify\/subscriptions$/],
+  ["POST", /^\/api\/notify\/test$/],
 ];
 
 export function guestMayCall(method: string, path: string): boolean {
@@ -284,7 +289,9 @@ export async function removeGuest(env: Env, userId: string, pageIds: string[], b
   ]);
   const left = await db.prepare("SELECT count(*) AS n FROM guest_channels WHERE user_id = ?").bind(userId).first<number>("n");
   const u = await db.prepare("SELECT email, role FROM users WHERE id = ?").bind(userId).first<{ email: string; role: string }>();
-  if (!left && u?.role === "guest") await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
+  if (!left && u?.role === "guest") {
+    await db.batch([db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId), db.prepare("DELETE FROM push_subscriptions WHERE user_id = ?").bind(userId)]);
+  }
   await logAccess(env, { event: "guest_removed", userId: by, email: u?.email ?? null, detail: reason });
   await kick(env, [userId], pageIds);
   for (const p of pageIds) await sync(env, p);

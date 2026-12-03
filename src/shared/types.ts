@@ -104,6 +104,8 @@ export type HubEvent =
   | { type: "chat"; pageId: string; seq: number; userId: string; parent?: number | null }
   /** 自分のチャットの一覧が変わった（ほかの端末で読んだ・招待された・外された など） */
   | { type: "chat-sync"; pageId: string }
+  /** 自分あての通知（メンション・DM・スレッドの返信。画面が端末の通知やトーストで知らせる） */
+  | { type: "notice"; title: string; body: string; url: string; tag: string }
   | { type: "users" };
 
 // ===== データベース =====

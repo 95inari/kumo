@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router";
 import { Api } from "./api";
+import { handleNotice, listenNotificationClicks, refreshNotifications } from "./notify";
 import { t } from "./i18n";
 import type { HubEvent, PageSummary, User } from "../../shared/types";
 
@@ -65,6 +67,14 @@ export function useApp() {
 
 export function AppProvider({ me, children }: { me: User; children: ReactNode }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  // 通知: 端末の通知を押したら、その会話へ。起動したときに、プッシュの登録をこのログインに結びつけ直す
+  useEffect(() => {
+    void refreshNotifications(me.id);
+    return listenNotificationClicks((url) => navigateRef.current(url));
+  }, [me.id]);
   const theme = useThemeState();
   const usersQ = useQuery({ queryKey: ["users"], queryFn: Api.users });
   // 外部ゲストはページの一覧を使えない（チャットだけ）
@@ -125,6 +135,9 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
             // 会話に新しいメッセージ（サイドバーの未読・スレッドの一覧を読み直す）
             void qc.invalidateQueries({ queryKey: ["chat-overview"] });
             if (e.parent) void qc.invalidateQueries({ queryKey: ["chat-threads"] });
+            break;
+          case "notice":
+            handleNotice(e, (url) => navigateRef.current(url));
             break;
           case "chat-sync":
             // ほかの端末で読んだ・招待された・チャンネルの設定が変わった など

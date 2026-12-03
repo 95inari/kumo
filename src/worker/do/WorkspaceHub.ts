@@ -54,7 +54,8 @@ export class WorkspaceHub extends Server<Env> {
       const s = c.state as HubConnState | null;
       if (!s) continue;
       online.add(s.userId);
-      if (!s.pageId) continue;
+      // DM を開いていることは配らない（通知を送るかどうかを決めるためだけに覚える）
+      if (!s.pageId || s.pageId.startsWith("dm-")) continue;
       (viewers[s.pageId] ??= []);
       if (!viewers[s.pageId].includes(s.userId)) viewers[s.pageId].push(s.userId);
     }
@@ -94,6 +95,17 @@ export class WorkspaceHub extends Server<Env> {
         if (s && users.has(s.userId)) c.send(data);
       }
       return Response.json({ ok: true });
+    }
+    if (url.pathname === "/viewing" && req.method === "POST") {
+      // この会話を今開いている人（通知のプッシュを送らないため。Worker の中からだけ呼ぶ）
+      const { pageId, userIds } = await req.json<{ pageId: string; userIds: string[] }>();
+      const wanted = new Set(userIds);
+      const out = new Set<string>();
+      for (const c of this.getConnections()) {
+        const s = c.state as HubConnState | null;
+        if (s && s.pageId === pageId && wanted.has(s.userId)) out.add(s.userId);
+      }
+      return Response.json({ userIds: [...out] });
     }
     if (url.pathname === "/kick" && req.method === "POST") {
       // この人たちの接続をすぐ切る（外部ゲストを外したときなど）

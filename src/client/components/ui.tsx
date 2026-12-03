@@ -290,12 +290,13 @@ export function Spinner({ className }: { className?: string }) {
   return <div className={clsx("h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent opacity-50", className)} />;
 }
 
-export function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+export function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label?: string }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={clsx("relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors", checked ? "bg-[var(--accent)]" : "bg-black/20 dark:bg-white/20", disabled && "opacity-50")}

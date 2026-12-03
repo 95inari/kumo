@@ -32,6 +32,7 @@ import {
   Languages,
   BookOpen,
   MessagesSquare,
+  BellRing,
 } from "lucide-react";
 import type { PageSummary, PageType } from "../../shared/types";
 import { Api } from "../lib/api";
@@ -43,6 +44,8 @@ import { LanguageDialog, currentLanguageName } from "./LanguagePicker";
 import { t } from "../lib/i18n";
 import { AiConnectionsDialog } from "./AiConnectionsDialog";
 import { useChatBadge } from "../chat/api";
+import { NotifyDialog } from "./NotifyDialog";
+import { disableNotifications } from "../lib/notify";
 
 const EXPANDED_KEY = "kumo-expanded";
 
@@ -75,6 +78,7 @@ export function Sidebar({
   const [expanded, setExpanded] = useState<Set<string>>(loadExpanded);
   const [languageOpen, setLanguageOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
   const config = useQuery({ queryKey: ["auth-config"], queryFn: Api.authConfig, staleTime: Infinity });
   // チャンネルはチャットの画面にまとめる（ページの一覧には出さない）
   const children = useMemo(() => buildChildren(pages.filter((p) => p.type !== "chat")), [pages]);
@@ -141,10 +145,13 @@ export function Sidebar({
             { label: t("言語"), icon: <Languages size={15} />, onClick: () => setLanguageOpen(true), hint: currentLanguageName },
             ...(!config.data?.demo ? [{ label: t("AI 連携"), icon: <Link2 size={15} />, onClick: () => setAiOpen(true) }] : []),
             { divider: true, label: "" },
+            { label: t("通知"), icon: <BellRing size={15} />, onClick: () => setNotifyOpen(true) },
             {
               label: t("ログアウト"),
               icon: <LogOut size={15} />,
               onClick: async () => {
+                // このブラウザの通知も止める（ほかの人がログインしたときに届かないように）
+                await disableNotifications().catch(() => {});
                 await Api.logout();
                 location.href = "/login";
               },
@@ -156,6 +163,7 @@ export function Sidebar({
         </button>
         <LanguageDialog open={languageOpen} onClose={() => setLanguageOpen(false)} />
         {aiOpen && <AiConnectionsDialog onClose={() => setAiOpen(false)} />}
+        <NotifyDialog open={notifyOpen} onClose={() => setNotifyOpen(false)} />
       </div>
 
       <div className="px-2 space-y-0.5 shrink-0">

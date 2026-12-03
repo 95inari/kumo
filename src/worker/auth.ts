@@ -406,7 +406,8 @@ authRoutes.post("/logout", async (c) => {
   if (token) {
     const sid = await sha256(token);
     const session = await readSessionToken(c.env, token);
-    await c.env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(sid).run();
+    // このログインで登録した通知の端末も消す（ログアウトした端末に通知を送らない）
+    await c.env.DB.batch([c.env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(sid), c.env.DB.prepare("DELETE FROM push_subscriptions WHERE session_id = ?").bind(sid)]);
     if (session) {
       await logAccess(c.env, { event: "logout", info: clientInfo(c.req.raw), userId: session.user.id, email: session.user.email, sessionId: sid, deviceId: ensureDeviceId(c) });
     }

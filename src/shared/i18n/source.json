@@ -5,6 +5,9 @@
   "#{0} に参加しました": [
     "src/client/chat/dialogs.tsx:230"
   ],
+  "#{0} のスレッド": [
+    "src/worker/notify.ts:166"
+  ],
   "#{0} へのメッセージ": [
     "src/client/chat/ChatView.tsx:405"
   ],
@@ -84,7 +87,7 @@
   ],
   "AI 連携": [
     "src/client/components/AiConnectionsDialog.tsx:49",
-    "src/client/components/Sidebar.tsx:142",
+    "src/client/components/Sidebar.tsx:146",
     "src/worker/mcp/auth.ts:69"
   ],
   "Anthropic の API キーを Worker のシークレットに入れます（料金は Anthropic から請求されます）。": [
@@ -237,6 +240,12 @@
   "Kumo をカスタムコネクタとして追加してください。MCP URL は {0}、接続方式は Streamable HTTP、認証は OAuth（動的クライアント登録）です。追加したら、Kumo にログインするボタンを表示してください。": [
     "src/client/components/AiConnectionsDialog.tsx:59"
   ],
+  "Kumo を閉じていても届きます（スマホは、ホーム画面に追加した Kumo から）。": [
+    "src/client/components/NotifyDialog.tsx:76"
+  ],
+  "Kumo を開いている間だけ通知します（この環境ではプッシュを使えません）": [
+    "src/client/components/NotifyDialog.tsx:33"
+  ],
   "Markdown でエクスポート": [
     "src/client/pages/PageView.tsx:221"
   ],
@@ -266,7 +275,7 @@
     "src/client/pages/HomePage.tsx:52"
   ],
   "Notion から取り込む…": [
-    "src/client/components/Sidebar.tsx:116"
+    "src/client/components/Sidebar.tsx:120"
   ],
   "Notion で「Markdown と CSV」形式で書き出した ZIP をそのまま読み込めます": [
     "src/client/pages/HomePage.tsx:53"
@@ -330,6 +339,9 @@
   ],
   "formatDate(日付, \"YYYY/MM/DD\")": [
     "src/client/database/formula.ts:502"
+  ],
+  "iPhone・iPad は、Safari の共有メニューから「ホーム画面に追加」した Kumo を開き、そこで通知をオンにしてください（iOS 16.4 以降）。": [
+    "src/client/components/NotifyDialog.tsx:137"
   ],
   "if(条件, 真のとき, 偽のとき)": [
     "src/client/database/formula.ts:475"
@@ -525,6 +537,8 @@
     "src/client/chat/dialogs.tsx:430"
   ],
   "{0} 時": [
+    "src/client/components/NotifyDialog.tsx:103",
+    "src/client/components/NotifyDialog.tsx:113",
     "src/client/pages/AdminIntegrations.tsx:130"
   ],
   "{0} 行": [
@@ -733,7 +747,7 @@
     "src/worker/routes/templates.ts:460"
   ],
   "あとで読む": [
-    "src/client/chat/ChatSidebar.tsx:110",
+    "src/client/chat/ChatSidebar.tsx:114",
     "src/client/chat/MessageItem.tsx:128",
     "src/client/chat/lists.tsx:252"
   ],
@@ -766,7 +780,7 @@
   ],
   "お気に入り": [
     "src/client/chat/lists.tsx:93",
-    "src/client/components/Sidebar.tsx:180"
+    "src/client/components/Sidebar.tsx:188"
   ],
   "お気に入りから外す": [
     "src/client/chat/ChatView.tsx:646",
@@ -779,7 +793,7 @@
     "src/client/chat/lists.tsx:130"
   ],
   "お気に入りに追加": [
-    "src/client/components/Sidebar.tsx:381",
+    "src/client/components/Sidebar.tsx:389",
     "src/client/pages/PageView.tsx:181"
   ],
   "お気に入りのスレッドはまだありません。スレッドの ☆ を押すと、ここにまとまり、新しい返信も届きます。": [
@@ -905,8 +919,8 @@
     "src/client/components/AiConnectionsDialog.tsx:65"
   ],
   "このドメインのメールアドレスは招待できません（管理者の設定）": [
-    "src/worker/guests.ts:179",
-    "src/worker/guests.ts:180"
+    "src/worker/guests.ts:184",
+    "src/worker/guests.ts:185"
   ],
   "このネットワークまたは端末からのアクセスは、管理者によって制限されています。心当たりがない場合は管理者に連絡してください。": [
     "src/client/App.tsx:24"
@@ -916,6 +930,19 @@
   ],
   "このビューのプロパティ": [
     "src/client/database/Panels.tsx:385"
+  ],
+  "このブラウザで通知を受け取ります": [
+    "src/client/components/NotifyDialog.tsx:33"
+  ],
+  "このブラウザで通知を受け取る": [
+    "src/client/components/NotifyDialog.tsx:70",
+    "src/client/components/NotifyDialog.tsx:79"
+  ],
+  "このブラウザの通知をオフにしました": [
+    "src/client/components/NotifyDialog.tsx:36"
+  ],
+  "このブラウザは通知に対応していません。": [
+    "src/client/components/NotifyDialog.tsx:73"
   ],
   "このブロックを解除しますか？": [
     "src/client/pages/AdminSecurity.tsx:502"
@@ -977,10 +1004,10 @@
     "src/client/pages/AdminSecurity.tsx:190"
   ],
   "この人は Kumo のメンバーです。メンバーとしてチャンネルに追加してください": [
-    "src/worker/guests.ts:181"
+    "src/worker/guests.ts:186"
   ],
   "この人は管理者に外されています。招待するには管理者に相談してください": [
-    "src/worker/guests.ts:183"
+    "src/worker/guests.ts:188"
   ],
   "この凡例をボードに貼る": [
     "src/client/board/ui/NodePalette.tsx:302"
@@ -1025,6 +1052,9 @@
     "src/worker/lib/capture.ts:178",
     "src/worker/lib/capture.ts:274",
     "src/worker/lib/capture.ts:277"
+  ],
+  "この通知の送り先は使えません": [
+    "src/worker/notify.ts:265"
   ],
   "この選択肢を表示する条件（任意・自由記述）": [
     "src/client/editor/scenario/views.tsx:473"
@@ -1101,7 +1131,7 @@
     "src/client/database/formula.ts:474"
   ],
   "その他::メニュー": [
-    "src/client/components/Sidebar.tsx:376"
+    "src/client/components/Sidebar.tsx:384"
   ],
   "その他…": [
     "src/client/chat/MessageItem.tsx:299"
@@ -1125,9 +1155,9 @@
     "src/client/database/formula.ts:477"
   ],
   "なし": [
+    "src/client/components/NotifyDialog.tsx:100",
     "src/client/database/Panels.tsx:525",
-    "src/client/database/Panels.tsx:546",
-    "src/client/database/timeline/Settings.tsx:75"
+    "src/client/database/Panels.tsx:546"
   ],
   "ねえ、どっちに行く？": [
     "src/worker/routes/templates.ts:465"
@@ -1226,7 +1256,7 @@
     "src/worker/routes/templates.ts:417"
   ],
   "アカウント": [
-    "src/client/chat/ChatSidebar.tsx:194"
+    "src/client/chat/ChatSidebar.tsx:198"
   ],
   "アクセスがブロックされています": [
     "src/client/App.tsx:23"
@@ -1241,7 +1271,7 @@
     "src/client/components/ShareDialog.tsx:10"
   ],
   "アクティビティ": [
-    "src/client/chat/ChatSidebar.tsx:109",
+    "src/client/chat/ChatSidebar.tsx:113",
     "src/client/chat/lists.tsx:189"
   ],
   "アセット": [
@@ -1288,6 +1318,9 @@
   ],
   "オフにすると、ゲストは全員すぐに使えなくなります（参加の記録は残るので、オンに戻すと期限内の人はまた使えます）。ワークスペースのメンバーやドメインで許可した人は、ゲストとしては招待できません。": [
     "src/client/pages/AdminGuests.tsx:113"
+  ],
+  "オフにすると「新しいメッセージがあります」とだけ出します（ロック画面に内容を出したくないとき）。": [
+    "src/client/components/NotifyDialog.tsx:84"
   ],
   "オフにするとこのページに直接並びます": [
     "src/client/import/ImportDialog.tsx:231"
@@ -1432,7 +1465,7 @@
     "src/client/database/meta.tsx:147"
   ],
   "ゲスト": [
-    "src/client/lib/app.tsx:191",
+    "src/client/lib/app.tsx:204",
     "src/worker/do/BoardRoom.ts:41"
   ],
   "ゲスト {0}": [
@@ -1484,7 +1517,7 @@
     "src/shared/board.ts:67"
   ],
   "ゲーム開発プロジェクト…": [
-    "src/client/components/Sidebar.tsx:115"
+    "src/client/components/Sidebar.tsx:119"
   ],
   "ゲーム開発プロジェクトを作成": [
     "src/client/components/GameProjectDialog.tsx:48",
@@ -1530,7 +1563,7 @@
   ],
   "ゴミ箱": [
     "src/client/components/Dialogs.tsx:125",
-    "src/client/components/Sidebar.tsx:213"
+    "src/client/components/Sidebar.tsx:221"
   ],
   "ゴミ箱にあるページだけ完全に削除できます": [
     "src/worker/routes/pages.ts:401"
@@ -1542,7 +1575,7 @@
     "src/client/chat/dialogs.tsx:248"
   ],
   "ゴミ箱に移動": [
-    "src/client/components/Sidebar.tsx:386",
+    "src/client/components/Sidebar.tsx:394",
     "src/client/pages/PageView.tsx:242"
   ],
   "ゴミ箱に移動しました": [
@@ -1556,11 +1589,11 @@
     "src/client/components/Dialogs.tsx:127"
   ],
   "サイドバーを閉じる": [
-    "src/client/components/Sidebar.tsx:154"
+    "src/client/components/Sidebar.tsx:161"
   ],
   "サイドバーを開く": [
-    "src/client/chat/ChatSidebar.tsx:86",
-    "src/client/chat/ChatSidebar.tsx:86",
+    "src/client/chat/ChatSidebar.tsx:89",
+    "src/client/chat/ChatSidebar.tsx:89",
     "src/client/chat/ChatView.tsx:249"
   ],
   "サウンド": [
@@ -1575,7 +1608,7 @@
     "src/client/board/ui/ConnectionBanner.tsx:45"
   ],
   "システムに合わせる": [
-    "src/client/components/Sidebar.tsx:139"
+    "src/client/components/Sidebar.tsx:143"
   ],
   "シナリオ": [
     "src/client/components/GameProjectDialog.tsx:18",
@@ -1642,7 +1675,7 @@
     "src/client/chat/dialogs.tsx:207"
   ],
   "スター付き": [
-    "src/client/chat/ChatSidebar.tsx:118"
+    "src/client/chat/ChatSidebar.tsx:122"
   ],
   "ステージ": [
     "src/client/board/templates/templates.ts:142"
@@ -1676,7 +1709,7 @@
     "src/worker/routes/templates.ts:253"
   ],
   "スレッド": [
-    "src/client/chat/ChatSidebar.tsx:108",
+    "src/client/chat/ChatSidebar.tsx:112",
     "src/client/chat/ChatView.tsx:641",
     "src/client/chat/lists.tsx:88"
   ],
@@ -1794,7 +1827,7 @@
     "src/worker/routes/templates.ts:440"
   ],
   "ダイレクトメッセージ": [
-    "src/client/chat/ChatSidebar.tsx:156"
+    "src/client/chat/ChatSidebar.tsx:160"
   ],
   "ダイレクトメッセージは、参加している人だけが見られます（管理者も見られません）。": [
     "src/client/chat/dialogs.tsx:200"
@@ -1818,7 +1851,7 @@
     "src/shared/board.ts:64"
   ],
   "ダーク": [
-    "src/client/components/Sidebar.tsx:138"
+    "src/client/components/Sidebar.tsx:142"
   ],
   "チェックあり": [
     "src/client/database/BoardView.tsx:98",
@@ -1844,8 +1877,8 @@
   ],
   "チャット": [
     "src/client/chat/ChatPage.tsx:49",
-    "src/client/chat/ChatSidebar.tsx:92",
-    "src/client/components/Sidebar.tsx:167"
+    "src/client/chat/ChatSidebar.tsx:95",
+    "src/client/components/Sidebar.tsx:175"
   ],
   "チャットに戻る": [
     "src/client/chat/ChatView.tsx:45"
@@ -1854,7 +1887,7 @@
     "src/client/chat/ChatPage.tsx:103"
   ],
   "チャンネル": [
-    "src/client/chat/ChatSidebar.tsx:124",
+    "src/client/chat/ChatSidebar.tsx:128",
     "src/client/chat/Composer.tsx:238",
     "src/worker/knowledge/apply.ts:84"
   ],
@@ -1895,7 +1928,7 @@
   ],
   "チャンネルを作成": [
     "src/client/chat/ChatPage.tsx:109",
-    "src/client/chat/ChatSidebar.tsx:77",
+    "src/client/chat/ChatSidebar.tsx:80",
     "src/client/chat/dialogs.tsx:598"
   ],
   "チャンネルを名前やトピックで探す": [
@@ -1903,13 +1936,13 @@
   ],
   "チャンネルを探す": [
     "src/client/chat/ChatPage.tsx:112",
-    "src/client/chat/ChatSidebar.tsx:78",
+    "src/client/chat/ChatSidebar.tsx:81",
     "src/client/chat/dialogs.tsx:648"
   ],
   "チャンネルを追加": [
-    "src/client/chat/ChatSidebar.tsx:133",
-    "src/client/chat/ChatSidebar.tsx:133",
-    "src/client/chat/ChatSidebar.tsx:147"
+    "src/client/chat/ChatSidebar.tsx:137",
+    "src/client/chat/ChatSidebar.tsx:137",
+    "src/client/chat/ChatSidebar.tsx:151"
   ],
   "チャンネルを選ぶ": [
     "src/client/pages/AdminIntegrations.tsx:205"
@@ -1932,6 +1965,18 @@
   "テキストを入力…": [
     "src/client/database/PropertyEditor.tsx:194"
   ],
+  "テストの通知です。届いていれば設定は完了です。": [
+    "src/worker/notify.ts:294"
+  ],
+  "テストの通知を送りました": [
+    "src/client/components/NotifyDialog.tsx:129"
+  ],
+  "テストの通知を送りました（{0} 台）": [
+    "src/client/components/NotifyDialog.tsx:129"
+  ],
+  "テストの通知を送る": [
+    "src/client/components/NotifyDialog.tsx:133"
+  ],
   "テスト用の動作": [
     "src/client/pages/AdminIntegrations.tsx:86"
   ],
@@ -1941,7 +1986,7 @@
     "src/client/components/Dialogs.tsx:223"
   ],
   "テンプレートから作成…": [
-    "src/client/components/Sidebar.tsx:114"
+    "src/client/components/Sidebar.tsx:118"
   ],
   "テンプレートにする": [
     "src/client/pages/PageView.tsx:209"
@@ -1992,7 +2037,7 @@
     "src/shared/board.ts:70"
   ],
   "データベース": [
-    "src/client/components/Sidebar.tsx:103",
+    "src/client/components/Sidebar.tsx:107",
     "src/client/editor/DocEditor.tsx:333",
     "src/client/import/ImportDialog.tsx:215"
   ],
@@ -2097,7 +2142,7 @@
     "src/client/editor/scenario/styles.ts:66"
   ],
   "ドキュメント": [
-    "src/client/components/Sidebar.tsx:101",
+    "src/client/components/Sidebar.tsx:105",
     "src/client/pages/HomePage.tsx:59",
     "src/worker/lib/knowledge.ts:16"
   ],
@@ -2114,7 +2159,7 @@
     "src/worker/routes/admin.ts:97"
   ],
   "ドメインの書き方を確かめてください（例: example.com）": [
-    "src/worker/guests.ts:365"
+    "src/worker/guests.ts:372"
   ],
   "ドラッグして別のバーにつなぐ（前提タスク）": [
     "src/client/database/TimelineView.tsx:566"
@@ -2161,7 +2206,7 @@
     "src/worker/knowledge/run.ts:140"
   ],
   "ナレッジベース": [
-    "src/client/components/Sidebar.tsx:105"
+    "src/client/components/Sidebar.tsx:109"
   ],
   "ナレッジベースを作りました": [
     "src/client/pages/AdminIntegrations.tsx:239"
@@ -2331,6 +2376,12 @@
   "フローの設定": [
     "src/client/database/FlowView.tsx:674"
   ],
+  "ブラウザで通知がブロックされています。ブラウザの設定で、このサイトの通知を許可してください。": [
+    "src/client/components/NotifyDialog.tsx:75"
+  ],
+  "ブラウザで通知が許可されていません。ブラウザの設定で、このサイトの通知を許可してください。": [
+    "src/client/components/NotifyDialog.tsx:32"
+  ],
   "ブラウン": [
     "src/client/database/meta.tsx:148"
   ],
@@ -2483,12 +2534,12 @@
     "src/client/import/ImportDialog.tsx:269"
   ],
   "ページ::複数": [
-    "src/client/components/Sidebar.tsx:187",
+    "src/client/components/Sidebar.tsx:195",
     "src/client/editor/DocEditor.tsx:291",
     "src/client/editor/DocEditor.tsx:422"
   ],
   "ページがありません": [
-    "src/client/components/Sidebar.tsx:199",
+    "src/client/components/Sidebar.tsx:207",
     "src/client/database/GalleryView.tsx:84",
     "src/client/database/ListView.tsx:23"
   ],
@@ -2530,7 +2581,7 @@
     "src/client/components/Dialogs.tsx:57"
   ],
   "ページを追加": [
-    "src/client/components/Sidebar.tsx:191"
+    "src/client/components/Sidebar.tsx:199"
   ],
   "ページを選択": [
     "src/client/database/Panels.tsx:156"
@@ -2539,7 +2590,7 @@
     "src/client/pages/PageView.tsx:176"
   ],
   "ホーム": [
-    "src/client/components/Sidebar.tsx:163",
+    "src/client/components/Sidebar.tsx:171",
     "src/client/pages/HomePage.tsx:20"
   ],
   "ホームに戻る": [
@@ -2577,14 +2628,14 @@
     "src/client/editor/DocEditor.tsx:374"
   ],
   "ボード（ホワイトボード）": [
-    "src/client/components/Sidebar.tsx:102",
+    "src/client/components/Sidebar.tsx:106",
     "src/client/editor/DocEditor.tsx:311"
   ],
   "ポーズ": [
     "src/client/board/templates/templates.ts:118"
   ],
   "マイタスク": [
-    "src/client/components/Sidebar.tsx:164",
+    "src/client/components/Sidebar.tsx:172",
     "src/client/pages/MyTasksPage.tsx:109",
     "src/client/pages/MyTasksPage.tsx:229"
   ],
@@ -2641,7 +2692,7 @@
     "src/client/chat/MessageItem.tsx:85"
   ],
   "メッセージを送る相手を選ぶ": [
-    "src/client/chat/ChatSidebar.tsx:171"
+    "src/client/chat/ChatSidebar.tsx:175"
   ],
   "メッセージを開く": [
     "src/client/chat/dialogs.tsx:732"
@@ -2660,6 +2711,9 @@
   ],
   "メンションやスレッドへの返信が届くと、ここに出ます。": [
     "src/client/chat/lists.tsx:209"
+  ],
+  "メンション・ダイレクトメッセージ・自分のスレッド（返信した・お気に入り）への返信を知らせます。通知をオフにした会話は、メンションだけ知らせます。その会話を開いているときは送りません。": [
+    "src/client/components/NotifyDialog.tsx:59"
   ],
   "メンバー": [
     "src/client/chat/ChatView.tsx:280",
@@ -2683,7 +2737,7 @@
     "src/shared/capture.ts:51"
   ],
   "メールアドレスを確かめてください": [
-    "src/worker/guests.ts:177"
+    "src/worker/guests.ts:182"
   ],
   "メールアドレスを追加": [
     "src/client/components/ShareDialog.tsx:156"
@@ -2730,7 +2784,7 @@
     "src/client/database/Panels.tsx:146"
   ],
   "ライト": [
-    "src/client/components/Sidebar.tsx:137"
+    "src/client/components/Sidebar.tsx:141"
   ],
   "ライバル": [
     "src/worker/routes/templates.ts:221"
@@ -2833,8 +2887,8 @@
     "src/worker/routes/templates.ts:446"
   ],
   "ログアウト": [
-    "src/client/chat/ChatSidebar.tsx:204",
-    "src/client/components/Sidebar.tsx:145",
+    "src/client/chat/ChatSidebar.tsx:209",
+    "src/client/components/Sidebar.tsx:150",
     "src/client/pages/AdminSecurity.tsx:25"
   ],
   "ログアウトさせました": [
@@ -3009,10 +3063,10 @@
     "src/client/database/Panels.tsx:561"
   ],
   "中にページはありません": [
-    "src/client/components/Sidebar.tsx:405"
+    "src/client/components/Sidebar.tsx:413"
   ],
   "中にページを追加": [
-    "src/client/components/Sidebar.tsx:392"
+    "src/client/components/Sidebar.tsx:400"
   ],
   "中央値": [
     "src/client/database/meta.tsx:128"
@@ -3109,8 +3163,8 @@
     "src/worker/routes/templates.ts:374"
   ],
   "会話を絞り込む": [
-    "src/client/chat/ChatSidebar.tsx:104",
-    "src/client/chat/ChatSidebar.tsx:104"
+    "src/client/chat/ChatSidebar.tsx:108",
+    "src/client/chat/ChatSidebar.tsx:108"
   ],
   "会議メモ": [
     "src/client/pages/AdminIntegrations.tsx:161",
@@ -3578,7 +3632,7 @@
   ],
   "受信トレイ": [
     "src/client/components/Dialogs.tsx:292",
-    "src/client/components/Sidebar.tsx:174"
+    "src/client/components/Sidebar.tsx:182"
   ],
   "古い": [
     "src/worker/lib/knowledge.ts:35"
@@ -3636,10 +3690,10 @@
     "src/client/database/Card.tsx:113"
   ],
   "名前順に並べ直しました": [
-    "src/client/chat/ChatSidebar.tsx:59"
+    "src/client/chat/ChatSidebar.tsx:62"
   ],
   "名前順に並べ直す": [
-    "src/client/chat/ChatSidebar.tsx:79"
+    "src/client/chat/ChatSidebar.tsx:82"
   ],
   "命中率・回避率": [
     "src/client/board/templates/templates.ts:180"
@@ -3702,10 +3756,10 @@
     "src/client/pages/AdminGuests.tsx:59"
   ],
   "外部ゲストが参加できるチャンネル": [
-    "src/client/chat/ChatSidebar.tsx:350"
+    "src/client/chat/ChatSidebar.tsx:356"
   ],
   "外部ゲストとして参加しています": [
-    "src/client/chat/ChatSidebar.tsx:200"
+    "src/client/chat/ChatSidebar.tsx:204"
   ],
   "外部ゲストとして参加しています。見られるのはこのチャンネルだけです。": [
     "src/client/chat/ChatView.tsx:310"
@@ -3714,7 +3768,7 @@
     "src/worker/routes/chat.ts:618"
   ],
   "外部ゲストの {0}（{1}）が #{2} に参加しました（招待: {3}）": [
-    "src/worker/guests.ts:246"
+    "src/worker/guests.ts:251"
   ],
   "外部ゲストの人数が上限（{0} 人）に達しています": [
     "src/worker/routes/chat.ts:550"
@@ -4149,12 +4203,15 @@
     "src/client/editor/blocks/EmbedBlock.tsx:154"
   ],
   "新しいページ": [
-    "src/client/components/Sidebar.tsx:209"
+    "src/client/components/Sidebar.tsx:217"
   ],
   "新しいメッセージ": [
     "src/client/chat/ChatPage.tsx:115",
-    "src/client/chat/ChatSidebar.tsx:95",
-    "src/client/chat/ChatSidebar.tsx:95"
+    "src/client/chat/ChatSidebar.tsx:98",
+    "src/client/chat/ChatSidebar.tsx:98"
+  ],
+  "新しいメッセージがあります": [
+    "src/worker/notify.ts:163"
   ],
   "新しい行": [
     "src/client/capture/CaptureDialog.tsx:275",
@@ -4495,7 +4552,7 @@
     "src/worker/routes/templates.ts:410"
   ],
   "検索": [
-    "src/client/components/Sidebar.tsx:162",
+    "src/client/components/Sidebar.tsx:170",
     "src/client/database/FormulaEditor.tsx:80",
     "src/client/database/Panels.tsx:91"
   ],
@@ -4756,7 +4813,7 @@
     "src/client/board/templates/templates.ts:83"
   ],
   "移動…": [
-    "src/client/components/Sidebar.tsx:384",
+    "src/client/components/Sidebar.tsx:392",
     "src/client/pages/PageView.tsx:207"
   ],
   "種別": [
@@ -4896,7 +4953,7 @@
     "src/client/pages/AdminPage.tsx:170"
   ],
   "管理（ユーザー・足跡）": [
-    "src/client/components/Sidebar.tsx:175"
+    "src/client/components/Sidebar.tsx:183"
   ],
   "範囲": [
     "src/client/database/meta.tsx:131"
@@ -4973,6 +5030,9 @@
   ],
   "自分だけのメモ用のスペースです。下書きやリンク、やることを置いておけます。": [
     "src/client/chat/ChatView.tsx:527"
+  ],
+  "自分のタイムゾーンの時刻です。": [
+    "src/client/components/NotifyDialog.tsx:120"
   ],
   "自分のタスク": [
     "src/worker/routes/templates.ts:329"
@@ -5085,7 +5145,7 @@
     "src/client/database/Panels.tsx:92"
   ],
   "複製": [
-    "src/client/components/Sidebar.tsx:383",
+    "src/client/components/Sidebar.tsx:391",
     "src/client/database/Card.tsx:114",
     "src/client/database/TableView.tsx:172"
   ],
@@ -5147,7 +5207,7 @@
     "src/client/pages/AdminSecurity.tsx:505"
   ],
   "言語": [
-    "src/client/chat/ChatSidebar.tsx:202",
+    "src/client/chat/ChatSidebar.tsx:206",
     "src/client/components/LanguagePicker.tsx:16",
     "src/client/components/LanguagePicker.tsx:35"
   ],
@@ -5277,6 +5337,24 @@
   "通常攻撃": [
     "src/client/board/templates/templates.ts:177"
   ],
+  "通知": [
+    "src/client/chat/ChatSidebar.tsx:207",
+    "src/client/components/NotifyDialog.tsx:56",
+    "src/client/components/Sidebar.tsx:148"
+  ],
+  "通知しない時間帯": [
+    "src/client/components/NotifyDialog.tsx:89"
+  ],
+  "通知しない時間帯の始まり": [
+    "src/client/components/NotifyDialog.tsx:94"
+  ],
+  "通知しない時間帯の終わり": [
+    "src/client/components/NotifyDialog.tsx:110"
+  ],
+  "通知に内容を出す": [
+    "src/client/components/NotifyDialog.tsx:83",
+    "src/client/components/NotifyDialog.tsx:86"
+  ],
   "通知はありません": [
     "src/client/components/Dialogs.tsx:297"
   ],
@@ -5291,6 +5369,9 @@
   ],
   "通知をオンにする": [
     "src/client/chat/dialogs.tsx:210"
+  ],
+  "通知を受け取る端末: {0} 台": [
+    "src/client/components/NotifyDialog.tsx:135"
   ],
   "週": [
     "src/client/database/CalendarView.tsx:270",

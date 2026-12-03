@@ -6,6 +6,7 @@
  * - 画面の移動（HTML）はいつもネットから取る（デプロイした新しい画面がすぐ出る）。つながらないときだけ /offline.html を出す
  * - /assets/（ファイル名に中身のハッシュ入り）とボードのフォントは、一度取ったら端末のキャッシュから返す（起動を速くする）
  * - API・ログイン・WebSocket・ファイルなど Worker が返すものには触らない
+ * - 通知（Web Push）を受けて端末の通知を出し、押したらその会話を開く
  */
 const VERSION = "__KUMO_SW_VERSION__";
 const PAGES_CACHE = `kumo-pages-${VERSION}`;
@@ -66,3 +67,43 @@ async function cacheFirst(event, req) {
   }
   return res;
 }
+
+// ---- 通知（Web Push。送る側は Worker の src/worker/notify.ts） ----
+// 中身は端末の鍵で暗号化されて届き、ブラウザが復号してから渡される
+self.addEventListener("push", (event) => {
+  let n = {};
+  try {
+    n = event.data ? event.data.json() : {};
+  } catch {
+    n = { body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(n.title || "Kumo", {
+      body: n.body || "",
+      // 同じ会話の通知は置き換える（開いている画面が出した通知とも重ならない）
+      tag: n.tag || "kumo",
+      data: { url: typeof n.url === "string" && n.url.startsWith("/") ? n.url : "/chat" },
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+    }),
+  );
+});
+
+// 通知を押したら、開いている Kumo をその会話へ（無ければ新しく開く）。同じサイトの中の URL だけ
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/chat", self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const win = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (win) {
+        await win.focus();
+        win.postMessage({ type: "kumo:navigate", url: url.pathname + url.search });
+        return;
+      }
+      await self.clients.openWindow(url.href);
+    })(),
+  );
+});

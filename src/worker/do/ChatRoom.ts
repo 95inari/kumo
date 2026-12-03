@@ -15,6 +15,7 @@ import type { User } from "../../shared/types";
 import { getPageAccess } from "../access";
 import { toUser, type UserRow } from "../auth";
 import { notify, notifyUsers } from "../hub";
+import { deliverChatNotices, type NoticeReason } from "../notify";
 import { canWrite, connStateFrom, recheckConnection, type ConnState } from "../lib/room";
 import { newId } from "../lib/util";
 
@@ -305,9 +306,9 @@ export class ChatRoom extends Server<Env> {
   private async afterSend(sender: User, row: Row, parent: Row | undefined) {
     const env = this.env;
     const pageId = this.name;
-    const info = await env.DB.prepare("SELECT p.dm, coalesce(h.everyone, 0) AS everyone FROM pages p LEFT JOIN chat_heads h ON h.page_id = p.id WHERE p.id = ?")
+    const info = await env.DB.prepare("SELECT p.dm, p.title, coalesce(h.everyone, 0) AS everyone FROM pages p LEFT JOIN chat_heads h ON h.page_id = p.id WHERE p.id = ?")
       .bind(pageId)
-      .first<{ dm: number; everyone: number }>();
+      .first<{ dm: number; title: string; everyone: number }>();
     const mentioned = mentionIds(row.body).filter((u) => u !== sender.id).slice(0, 20);
     const names = await this.names([...new Set([...mentionIds(row.body), ...(parent ? mentionIds(parent.body) : [])])]);
     const text = plainBody(row.body, (id) => names.get(id)) || fileNames(row);
@@ -375,12 +376,14 @@ export class ChatRoom extends Server<Env> {
     await env.DB.batch(stmts);
     // 画面への知らせ: 全員のチャンネルは全員に、それ以外は参加者だけに（DM や非公開チャンネルのことを、ほかの人に知らせない）
     const event = { type: "chat" as const, pageId, seq: row.seq, userId: sender.id, parent: parent?.seq ?? null };
+    const followers = parent
+      ? (
+          await env.DB.prepare("SELECT user_id FROM chat_threads WHERE page_id = ? AND root_seq = ? AND starred = 1").bind(pageId, parent.seq).all<{ user_id: string }>()
+        ).results.map((f) => f.user_id)
+      : [];
     if (parent) {
       // スレッドの返信は、参加している人と、お気に入りにした人へ
-      const { results: followers } = await env.DB.prepare("SELECT user_id FROM chat_threads WHERE page_id = ? AND root_seq = ? AND starred = 1")
-        .bind(pageId, parent.seq)
-        .all<{ user_id: string }>();
-      await notifyUsers(env, [...new Set([...participants, ...followers.map((f) => f.user_id)])], event);
+      await notifyUsers(env, [...new Set([...participants, ...followers])], event);
     } else if (info?.everyone && !info.dm) {
       await notify(env, event);
     } else {
@@ -388,6 +391,23 @@ export class ChatRoom extends Server<Env> {
       await notifyUsers(env, [...new Set([sender.id, ...results.map((r) => r.user_id), ...notified])], event);
     }
     for (const u of notified) await notifyUsers(env, [u], { type: "notifications", userId: u });
+    // 通知（プッシュと、開いている画面）: メンション・DM・自分のスレッド（参加・お気に入り）への返信
+    const reasons = new Map<string, NoticeReason>();
+    for (const u of notified) reasons.set(u, targets.get(u) === "mention" ? "mention" : "reply");
+    for (const f of followers) if (f !== sender.id && !reasons.has(f)) reasons.set(f, "reply");
+    if (info?.dm) {
+      const { results } = await env.DB.prepare("SELECT user_id FROM chat_members WHERE page_id = ?").bind(pageId).all<{ user_id: string }>();
+      for (const m of results) if (m.user_id !== sender.id && !reasons.has(m.user_id)) reasons.set(m.user_id, "dm");
+    }
+    await deliverChatNotices(env, {
+      pageId,
+      channelName: info?.title ?? "",
+      dm: !!info?.dm,
+      senderName: sender.name,
+      text,
+      url: `/chat/${pageId}?m=${anchor}`,
+      reasons,
+    });
   }
 
   private async reindex(row: Row) {
