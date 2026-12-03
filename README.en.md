@@ -1,8 +1,8 @@
-# Kumo — a Notion + Miro style workspace for Cloudflare
+# Kumo — an open-source Notion + Miro + Slack style workspace for Cloudflare
 
 [日本語](README.md) | English
 
-Kumo is a team workspace that combines a block editor (like Notion) and a whiteboard (like Miro), running entirely on Cloudflare Workers. You deploy it to your own Cloudflare account, and small teams can stay within the free tier.
+Kumo is an open-source team workspace that combines a block editor (like Notion), a whiteboard (like Miro), and team chat (like Slack), running entirely on Cloudflare Workers. You deploy it to your own Cloudflare account, and small teams can stay within the free tier.
 
 The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어, Español, Français, Deutsch, and Português (Brasil) (see [Languages and time zones](#languages-and-time-zones)).
 

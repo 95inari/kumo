@@ -1,8 +1,8 @@
-# Kumo — Notion + Miro 風ワークスペース（Cloudflare 版）
+# Kumo — Notion + Miro + Slack 風の OSS（Cloudflare 版）
 
 日本語 | [English](README.en.md) | [Kumo の使い方](docs/kumo-guide.md)
 
-ブロックエディタ（Notion 風）とホワイトボード（Miro 風）を、Cloudflare Workers だけで動かすチーム向けアプリです。自分の Cloudflare アカウントに立てて使います。少人数なら無料枠のままで動きます。
+ブロックエディタ（Notion 風）・ホワイトボード（Miro 風）・チャット（Slack 風）を、Cloudflare Workers だけで動かすチーム向けのオープンソースのアプリです。自分の Cloudflare アカウントに立てて使います。少人数なら無料枠のままで動きます。
 
 画面は日本語・English・简体中文・繁體中文・한국어・Español・Français・Deutsch・Português (Brasil) に対応しています（[言語とタイムゾーン](#言語とタイムゾーン)）。
 
