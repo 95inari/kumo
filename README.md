@@ -58,7 +58,7 @@
 - 自分が今使っている IP・端末・国はブロックできません（締め出し防止）。万一管理者が入れなくなったら `npx wrangler d1 execute DB --remote --command "DELETE FROM blocks"` ですべて解除できます。
 - **料金はかかりません**：IP・国・都市・回線は Cloudflare がリクエストに無料で付ける情報を使い、保存は D1（無料枠: 1日10万回の書き込み）だけ。記録するのはログイン・ログアウト・ブロックなどの出来事と、ログイン中の端末の最終アクセス（5分に1回まで）だけなので、チームで使う規模なら無料枠に十分収まります。足跡は90日で自動削除されます。
 
-## ChatGPT・Claude・Gemini と連携する
+## ChatGPT・Claude・Gemini・Muse と連携する
 
 Kumo の左上にある自分の名前 → **AI 連携** で MCP URL をコピーします。接続すると、たとえば Claude で「企画Aの下にこの会話の議事録を保存して、決まった作業を担当者と期限つきでタスクDBに登録して」と頼み、後から ChatGPT や Gemini で同じタスクを検索・更新できます。タスクDBも会話から新規作成できます。
 
@@ -69,8 +69,11 @@ Kumo の左上にある自分の名前 → **AI 連携** で MCP URL をコピ�
 OAuth の同意画面で Kumo のアカウント・接続先を確認します。議事録やタスクを保存するには **ページの作成・編集も許可する** にチェックします。接続後もユーザーのページ権限が操作ごとに適用されます。接続は **AI 連携 → 接続済みのアプリ** で取り消せます。
 
 ### Gemini API
+- **Meta Muse** は、Kumo の「AI 連携」で「Muse のチャットに貼る接続文をコピー」を押し、Muse のチャットに貼り付けます。Muse が表示した接続ボタンから Kumo にログインします。[Muse のカスタムコネクタ](https://www.meta.com/en-gb/help/superintelligence/1687253048996149/)
 
 「AI 連携」で個人用 API トークンを発行します。次は Google Gen AI SDK（Python）の例です。`KUMO_MCP_URL` と `KUMO_MCP_TOKEN` に上で取得した値、`GEMINI_API_KEY` に Google の API キー、`GEMINI_MODEL` にリモート MCP 対応モデルの ID を設定してください。[Google の API 仕様](https://ai.google.dev/gemini-api/docs/function-calling#mcp)
+
+OAuth では PKCE で認可コードを保護し、個人用 API トークンは照合用ハッシュを保存します。[AI 連携のセキュリティ](docs/kumo-guide.md#ai-連携のセキュリティ)
 
 ```python
 import os

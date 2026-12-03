@@ -14,14 +14,18 @@ interface Connection {
 }
 const route = "/api/ai/connections";
 
-function CopyField({ label, value }: { label: string; value: string }) {
+function CopyButton({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
   return <div className="flex items-center gap-2">
     <input className="input min-w-0 flex-1 font-mono text-xs" aria-label={label} readOnly value={value} onFocus={(e) => e.target.select()} />
-    <button type="button" className="btn" onClick={async () => {
-      try { await navigator.clipboard.writeText(value); setCopied(true); }
-      catch (error) { toast((error as Error).message, "error"); }
-    }}>{copied ? <Check size={14} /> : <Copy size={14} />}{t("コピー")}</button>
+  return <button type="button" className="btn" onClick={async () => {
+    try { await navigator.clipboard.writeText(value); setCopied(true); }
+    catch (error) { toast((error as Error).message, "error"); }
+  }}>{copied ? <Check size={14} /> : <Copy size={14} />}{label}</button>;
+}
+
+function CopyField({ label, value }: { label: string; value: string }) {
+    <CopyButton label={t("コピー")} value={value} />
   </div>;
 }
 
@@ -50,6 +54,8 @@ export function AiConnectionsDialog({ onClose }: { onClose: () => void }) {
           <CopyField label="MCP URL" value={query.data.endpoint} />
         </section>
         <section className="border-t border-c pt-4 space-y-2">
+          <CopyButton label={t("Muse のチャットに貼る接続文をコピー")}
+            value={t("Kumo をカスタムコネクタとして追加してください。MCP URL は {0}、接続方式は Streamable HTTP、認証は OAuth（動的クライアント登録）です。追加したら、Kumo にログインするボタンを表示してください。", query.data.endpoint)} />
           <h2 className="font-semibold">{t("個人用 API トークン")}</h2>
           <p className="text-soft">{t("Gemini API などで使うトークンは、発行から30日間有効です。")}</p>
           {issued ? <div className="space-y-2" role="status">

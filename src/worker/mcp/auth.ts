@@ -60,7 +60,8 @@ mcpRoutes.on(["GET", "POST"], "/oauth/authorize", guard, async (c) => {
       const { handle, headers } = await oauth.beginConsent(auth);
       headers.set("Content-Type", "text/html; charset=utf-8");
       headers.set("Cache-Control", "no-store");
-      headers.set("Referrer-Policy", "no-referrer");
+      // Keep Origin on the consent form POST while hiding the referrer from the OAuth client.
+      headers.set("Referrer-Policy", "same-origin");
       headers.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
       const page = html`<!doctype html><html lang="${c.get("locale")}"><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1"><title>Kumo · ${t("AI 連携")}</title>

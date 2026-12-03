@@ -62,12 +62,12 @@
     "src/client/pages/AdminSecurity.tsx:104"
   ],
   "AI の接続設定にこの URL を入力し、Kumo にログインしてください。": [
-    "src/client/components/AiConnectionsDialog.tsx:49"
+    "src/client/components/AiConnectionsDialog.tsx:53"
   ],
   "AI 連携": [
-    "src/client/components/AiConnectionsDialog.tsx:42",
+    "src/client/components/AiConnectionsDialog.tsx:46",
     "src/client/components/Sidebar.tsx:128",
-    "src/worker/mcp/auth.ts:66"
+    "src/worker/mcp/auth.ts:67"
   ],
   "Aルート": [
     "src/worker/routes/templates.ts:224",
@@ -94,7 +94,7 @@
     "src/client/database/FlowView.tsx:801"
   ],
   "Gemini API などで使うトークンは、発行から30日間有効です。": [
-    "src/client/components/AiConnectionsDialog.tsx:54"
+    "src/client/components/AiConnectionsDialog.tsx:60"
   ],
   "Google でログイン": [
     "src/client/pages/LoginPage.tsx:83"
@@ -183,6 +183,9 @@
   "Kumo は MIT ライセンスのオープンソースです。Cloudflare のアカウントがあれば、自分の環境に無料で立てられます。": [
     "src/worker/demo.ts:119"
   ],
+  "Kumo をカスタムコネクタとして追加してください。MCP URL は {0}、接続方式は Streamable HTTP、認証は OAuth（動的クライアント登録）です。追加したら、Kumo にログインするボタンを表示してください。": [
+    "src/client/components/AiConnectionsDialog.tsx:58"
+  ],
   "Markdown でエクスポート": [
     "src/client/pages/PageView.tsx:218"
   ],
@@ -194,6 +197,9 @@
   ],
   "Miroのような無限キャンバスを埋め込み": [
     "src/client/editor/DocEditor.tsx:308"
+  ],
+  "Muse のチャットに貼る接続文をコピー": [
+    "src/client/components/AiConnectionsDialog.tsx:57"
   ],
   "Notion から取り込み（{0}）": [
     "src/client/import/ImportDialog.tsx:93"
@@ -652,7 +658,7 @@
     "src/client/board/ui/QuickConnect.tsx:133"
   ],
   "このアカウントが閲覧できるページの検索と読み取りを許可します。": [
-    "src/worker/mcp/auth.ts:70"
+    "src/worker/mcp/auth.ts:71"
   ],
   "このアカウントはまだ招待されていません。管理者にメールアドレスの登録を依頼してください。": [
     "src/client/pages/LoginPage.tsx:9"
@@ -683,7 +689,7 @@
     "src/client/database/FlowView.tsx:737"
   ],
   "このトークンは一度だけ表示されます。コピーして保管してください。": [
-    "src/client/components/AiConnectionsDialog.tsx:56"
+    "src/client/components/AiConnectionsDialog.tsx:62"
   ],
   "このネットワークまたは端末からのアクセスは、管理者によって制限されています。心当たりがない場合は管理者に連絡してください。": [
     "src/client/App.tsx:24"
@@ -1169,7 +1175,7 @@
     "src/worker/routes/templates.ts:360"
   ],
   "コピー": [
-    "src/client/components/AiConnectionsDialog.tsx:24",
+    "src/client/components/AiConnectionsDialog.tsx:28",
     "src/client/components/ShareDialog.tsx:212"
   ],
   "コメント": [
@@ -1552,7 +1558,7 @@
     "src/client/components/MoveDialog.tsx:35"
   ],
   "トークンを発行": [
-    "src/client/components/AiConnectionsDialog.tsx:65"
+    "src/client/components/AiConnectionsDialog.tsx:71"
   ],
   "ト書き": [
     "src/client/editor/BlockMenu.tsx:56",
@@ -1937,8 +1943,8 @@
     "src/client/import/runner.ts:124"
   ],
   "ページの作成・編集も許可する": [
-    "src/client/components/AiConnectionsDialog.tsx:64",
-    "src/worker/mcp/auth.ts:73"
+    "src/client/components/AiConnectionsDialog.tsx:70",
+    "src/worker/mcp/auth.ts:74"
   ],
   "ページへのリンク": [
     "src/client/editor/DocEditor.tsx:370"
@@ -2495,8 +2501,8 @@
     "src/client/components/ShareDialog.tsx:177"
   ],
   "個人用 API トークン": [
-    "src/client/components/AiConnectionsDialog.tsx:53",
-    "src/client/components/AiConnectionsDialog.tsx:57"
+    "src/client/components/AiConnectionsDialog.tsx:59",
+    "src/client/components/AiConnectionsDialog.tsx:63"
   ],
   "値": [
     "src/client/database/Panels.tsx:31"
@@ -2789,7 +2795,7 @@
     "src/client/editor/scenario/views.tsx:542"
   ],
   "名前": [
-    "src/client/components/AiConnectionsDialog.tsx:63",
+    "src/client/components/AiConnectionsDialog.tsx:69",
     "src/client/database/TimelineView.tsx:920",
     "src/client/import/notion.ts:187"
   ],
@@ -3064,19 +3070,19 @@
     "src/client/board/templates/templates.ts:98"
   ],
   "接続はまだありません。": [
-    "src/client/components/AiConnectionsDialog.tsx:70"
+    "src/client/components/AiConnectionsDialog.tsx:76"
   ],
   "接続を取り消す": [
-    "src/client/components/AiConnectionsDialog.tsx:77"
+    "src/client/components/AiConnectionsDialog.tsx:83"
   ],
   "接続中…": [
     "src/client/pages/PageView.tsx:153"
   ],
   "接続先": [
-    "src/worker/mcp/auth.ts:68"
+    "src/worker/mcp/auth.ts:69"
   ],
   "接続済みのアプリ": [
-    "src/client/components/AiConnectionsDialog.tsx:69"
+    "src/client/components/AiConnectionsDialog.tsx:75"
   ],
   "推敲": [
     "src/worker/routes/templates.ts:213"
@@ -3324,7 +3330,7 @@
     "src/client/database/meta.tsx:98"
   ],
   "期限": [
-    "src/client/components/AiConnectionsDialog.tsx:73",
+    "src/client/components/AiConnectionsDialog.tsx:79",
     "src/client/pages/MyTasksPage.tsx:540",
     "src/worker/lib/database.ts:65"
   ],
@@ -3836,7 +3842,7 @@
     "src/client/components/Dialogs.tsx:285"
   ],
   "編集できる": [
-    "src/client/components/AiConnectionsDialog.tsx:73",
+    "src/client/components/AiConnectionsDialog.tsx:79",
     "src/client/components/ShareDialog.tsx:10"
   ],
   "編集できる人が、プロパティの追加 →「リレーション」→ このデータベース を選ぶと作れます。": [
@@ -4037,7 +4043,7 @@
     "src/client/board/templates/templates.ts:124"
   ],
   "許可する": [
-    "src/worker/mcp/auth.ts:74"
+    "src/worker/mcp/auth.ts:75"
   ],
   "許可済みのメールアドレス": [
     "src/client/pages/LoginPage.tsx:92"
@@ -4184,7 +4190,7 @@
   "閉じる": [
     "src/client/board/ui/NodePalette.tsx:262",
     "src/client/board/ui/NodePalette.tsx:282",
-    "src/client/components/AiConnectionsDialog.tsx:58"
+    "src/client/components/AiConnectionsDialog.tsx:64"
   ],
   "閉じる（Esc）": [
     "src/client/components/RowPeek.tsx:100"
@@ -4224,7 +4230,7 @@
     "src/client/components/Dialogs.tsx:285"
   ],
   "閲覧のみ": [
-    "src/client/components/AiConnectionsDialog.tsx:73",
+    "src/client/components/AiConnectionsDialog.tsx:79",
     "src/client/components/ShareDialog.tsx:10"
   ],
   "閲覧のみの権限です": [

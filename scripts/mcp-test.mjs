@@ -44,6 +44,8 @@ assert.match(first.headers.get("location"), /login\?return_to=/);
 async function consent(action, account = admin, canWrite = true) {
   const start = await fetch(authorizeUrl, { headers: { cookie: account.cookie } });
   assert.equal(start.status, 200);
+  assert.equal(start.headers.get("referrer-policy"), "same-origin",
+    "The consent page must preserve Origin on browser form submissions");
   const handle = (await start.text()).match(/name="handle" value="([^"]+)"/)?.[1];
   assert(handle, "Consent form should have a browser-bound handle");
   const end = await fetch(as.authorization_endpoint, { method: "POST", redirect: "manual",

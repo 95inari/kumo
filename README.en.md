@@ -47,7 +47,7 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 
 The admin page lists sign-ins, sign-outs, attempts by unregistered accounts, failures, and blocked requests, with time, user, location (country and city), IP, network, and device. Admins can see active devices, sign them out, and block IPs (including ranges such as `203.0.113.0/24`), devices, or countries, with an optional expiry. Sign-ins from a new country and attempts by unregistered accounts are reported to admins' inboxes. This uses request metadata that Cloudflare provides for free and stores events in D1, so it adds no cost. The log is deleted after 90 days.
 
-## Connect ChatGPT, Claude or Gemini
+## Connect ChatGPT, Claude, Gemini or Muse
 
 Open **your name → AI connections** and copy the MCP URL. You can ask one assistant to file meeting minutes under a project and create tasks with assignees and due dates, then use another to find or update the same records. The tools can also create a task database with table and board views.
 
@@ -58,9 +58,12 @@ Open **your name → AI connections** and copy the MCP URL. You can ask one assi
 Sign in to Kumo and review the OAuth consent screen. Select **Also allow creating and editing pages** to save notes and tasks. Every request uses your current Kumo page permissions. Revoke access at any time under **AI connections → Connected apps**.
 
 For the **Gemini API**, create a personal API token under AI connections. Set `KUMO_MCP_URL` and `KUMO_MCP_TOKEN` to the values from Kumo, `GEMINI_API_KEY` to your Google API key, and `GEMINI_MODEL` to a model that supports remote MCP. With the Google Gen AI Python SDK you can then search your workspace. [Gemini API documentation](https://ai.google.dev/gemini-api/docs/function-calling#mcp)
+- **Meta Muse** can create a custom connector from a chat. In Kumo, select **Copy setup message for Muse chat**, paste it into Muse, and use the connection button to sign in to Kumo. [Muse custom connectors](https://www.meta.com/en-gb/help/superintelligence/1687253048996149/)
 
 ```python
 import os
+OAuth uses PKCE to protect authorization codes. Kumo stores only a hash of each personal API token and expires the token after 30 days. Removing a member invalidates their existing connections even if they are invited again.
+
 from google import genai
 
 response = genai.Client(api_key=os.environ["GEMINI_API_KEY"]).interactions.create(
