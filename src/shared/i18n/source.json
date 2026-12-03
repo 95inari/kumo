@@ -1781,8 +1781,10 @@
     "src/client/components/InstallGuide.tsx:38"
   ],
   "スレッド": [
+    "src/client/chat/ChatView.tsx:641"
+  ],
+  "スレッド::複数": [
     "src/client/chat/ChatSidebar.tsx:113",
-    "src/client/chat/ChatView.tsx:641",
     "src/client/chat/lists.tsx:88"
   ],
   "スレッドで返信": [
@@ -1962,9 +1964,12 @@
     "src/client/chat/ChatPage.tsx:103"
   ],
   "チャンネル": [
+    "src/worker/knowledge/apply.ts:84",
+    "src/worker/lib/knowledge.ts:16"
+  ],
+  "チャンネル::複数": [
     "src/client/chat/ChatSidebar.tsx:129",
-    "src/client/chat/Composer.tsx:238",
-    "src/worker/knowledge/apply.ts:84"
+    "src/client/chat/Composer.tsx:238"
   ],
   "チャンネルから外す": [
     "src/client/chat/dialogs.tsx:326"

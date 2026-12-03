@@ -110,7 +110,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
         </div>
       </div>
       <nav className="flex-1 overflow-y-auto scrollbar-thin px-2 py-2 text-[14px]">
-        <SectionLink to="/chat/threads" icon={<MessagesSquare size={16} />} label={t("スレッド")} active={current === "threads"} count={overview.data?.threadsUnread ?? 0} />
+        <SectionLink to="/chat/threads" icon={<MessagesSquare size={16} />} label={t("スレッド::複数")} active={current === "threads"} count={overview.data?.threadsUnread ?? 0} />
         <SectionLink to="/chat/activity" icon={<AtSign size={16} />} label={t("アクティビティ")} active={current === "activity"} count={overview.data?.activityUnread ?? 0} badge />
         <SectionLink to="/chat/saved" icon={<Bookmark size={16} />} label={t("あとで読む")} active={current === "saved"} count={0} />
 
@@ -126,7 +126,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
           <>
             <Group
               id="channels"
-              title={t("チャンネル")}
+              title={t("チャンネル::複数")}
               folded={folded}
               onFold={fold}
               items={channels}

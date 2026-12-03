@@ -85,7 +85,7 @@ export function ThreadsView() {
       .catch((e: Error) => toast(e.message, "error"));
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <ListHeader icon={<MessagesSquare size={18} />} title={t("スレッド")}>
+      <ListHeader icon={<MessagesSquare size={18} />} title={t("スレッド::複数")}>
         <div className="flex rounded-md border border-c p-0.5 text-[12.5px]">
           {(
             [

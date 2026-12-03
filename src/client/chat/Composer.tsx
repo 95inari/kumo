@@ -235,7 +235,7 @@ export function Composer({
     <div className={clsx("relative rounded-lg border border-c bg-[var(--bg)] focus-within:border-[color-mix(in_srgb,var(--fg)_35%,transparent)] focus-within:shadow-sm", disabled && "opacity-60")}>
       {suggest && candidateCount > 0 && (
         <div className="absolute bottom-full left-2 mb-1 popover p-1 w-72 z-20">
-          <div className="px-2 py-1 text-[11px] text-faint">{suggest.kind === "@" ? t("メンバー") : t("チャンネル")}</div>
+          <div className="px-2 py-1 text-[11px] text-faint">{suggest.kind === "@" ? t("メンバー") : t("チャンネル::複数")}</div>
           {suggest.kind === "@"
             ? userCandidates.map((u, i) => (
                 <button
