@@ -76,7 +76,9 @@ export const Api = {
   authConfig: () => api<{ google: boolean; devLogin: boolean; demo: { repoUrl: string } | null }>("/auth/config"),
   /** デモモードで、ゲストとして入る */
   demoLogin: () => api<{ ok: true }>("/auth/demo/login", { method: "POST" }),
-  devLogin: (email: string, name?: string) => api<{ ok: true; user: User }>("/auth/dev-login", { method: "POST", json: { email, name } }),
+  devLogin: (email: string, name?: string) => api<{ ok: true; user: User; pageId?: string }>("/auth/dev-login", { method: "POST", json: { email, name } }),
+  /** 外部ゲストの招待リンクから来たときの、招待の中身 */
+  inviteInfo: () => api<{ invite: { channel: string; inviter: string; email: string; expiresAt: number } | null }>("/auth/invite-info"),
   logout: () => api("/auth/logout", { method: "POST" }),
   me: () => api<User>("/api/me"),
   /** 画面の言語とタイムゾーンを保存する */
@@ -171,8 +173,9 @@ export const Api = {
   },
 };
 
-export async function uploadFile(file: File): Promise<{ url: string; name: string; size: number; type: string }> {
+/** channel: チャットの添付（そのチャンネルを見られる人にだけ配信される） */
+export async function uploadFile(file: File, opts: { channel?: string } = {}): Promise<{ url: string; name: string; size: number; type: string }> {
   const form = new FormData();
   form.append("file", file);
-  return api("/api/files", { method: "POST", body: form });
+  return api(`/api/files${opts.channel ? `?channel=${encodeURIComponent(opts.channel)}` : ""}`, { method: "POST", body: form });
 }

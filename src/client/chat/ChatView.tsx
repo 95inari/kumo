@@ -2,11 +2,11 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { ChevronDown, ChevronLeft, DatabaseZap, Hash, Lock, Menu as MenuIcon, Pin, Star, UserPlus, Wifi, WifiOff, X } from "lucide-react";
-import { messageAnchor, plainBody, type ChatConversation, type ChatMessage, type ChatOverview } from "../../shared/chat";
+import { ChevronDown, ChevronLeft, DatabaseZap, Globe, Hash, Lock, Menu as MenuIcon, Pin, Star, UserPlus, Wifi, WifiOff, X } from "lucide-react";
+import { messageAnchor, plainBody, type ChatChannelDetail, type ChatConversation, type ChatMessage, type ChatOverview } from "../../shared/chat";
 import type { CaptureInfo } from "../../shared/capture";
-import type { Page, User } from "../../shared/types";
-import { Api, type ApiError } from "../lib/api";
+import type { User } from "../../shared/types";
+import type { ApiError } from "../lib/api";
 import { useApp } from "../lib/app";
 import { formatDate, t } from "../lib/i18n";
 import { Avatar, Spinner, toast } from "../components/ui";
@@ -25,7 +25,7 @@ const dayOf = (ms: number) => new Date(ms).toDateString();
 
 /** 会話（チャンネル・DM）の画面。ページを読み込んでから開く */
 export function ConversationView({ id }: { id: string }) {
-  const q = useQuery({ queryKey: ["page", id], queryFn: () => Api.page(id), retry: false });
+  const q = useQuery({ queryKey: ["chat-channel", id], queryFn: () => ChatApi.channel(id), retry: false });
   const overview = useChatOverview();
   const conv = overview.data?.conversations.find((c) => c.id === id);
   if (q.isLoading) {
@@ -35,8 +35,8 @@ export function ConversationView({ id }: { id: string }) {
       </div>
     );
   }
-  const page = q.data?.page;
-  if (!page || page.type !== "chat") {
+  const ch = q.data;
+  if (!ch) {
     const status = (q.error as ApiError | undefined)?.status;
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-3 text-soft p-6 text-center">
@@ -47,15 +47,15 @@ export function ConversationView({ id }: { id: string }) {
       </div>
     );
   }
-  return <Conversation key={id} page={page} conv={conv} />;
+  return <Conversation key={id} ch={ch} conv={conv} />;
 }
 
-function Conversation({ page, conv }: { page: Page; conv: ChatConversation | undefined }) {
+function Conversation({ ch, conv }: { ch: ChatChannelDetail; conv: ChatConversation | undefined }) {
   const { me, userById: userOf, online, sidebarOpen, setSidebarOpen } = useApp();
   const userById = useCallback((id: string) => userOf(id), [userOf]);
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const chat = useChat(page.id, me.id);
+  const chat = useChat(ch.id, me.id);
   const saved = useSaved();
   const channelList = useChannelList();
   const channelNames = useMemo(() => {
@@ -70,14 +70,16 @@ function Conversation({ page, conv }: { page: Page; conv: ChatConversation | und
   const listRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
 
-  const isDm = !!page.dm;
-  const membersQ = useQuery({ queryKey: ["chat-members", page.id], queryFn: () => ChatApi.members(page.id), staleTime: 30_000 });
+  const isDm = !!ch.dm;
+  // 外部ゲスト: データベースに入れる・ピン留め・人の追加はできない
+  const guest = me.role === "guest";
+  const membersQ = useQuery({ queryKey: ["chat-members", ch.id], queryFn: () => ChatApi.members(ch.id), staleTime: 30_000 });
   const members = membersQ.data?.members ?? conv?.members ?? [];
   const member = isDm || !!conv;
-  const archived = !!page.archivedAt;
-  const canWrite = member && !archived && (page.access === "edit" || page.access === "full") && (chat.access === "edit" || chat.access === "full");
+  const archived = !!ch.archived;
+  const canWrite = member && !archived && (ch.access === "edit" || ch.access === "full") && (chat.access === "edit" || chat.access === "full");
   const canModerate = chat.access === "full";
-  const name = conv ? conversationName(conv, me, userById) : isDm ? conversationName({ dm: true, name: page.title, members }, me, userById) : page.title;
+  const name = conv ? conversationName(conv, me, userById) : isDm ? conversationName({ dm: true, name: ch.name, members }, me, userById) : ch.name;
   const others = isDm ? members.filter((u) => u !== me.id) : [];
   const dmPeer = others.length === 1 ? userById(others[0]) : undefined;
 
@@ -86,18 +88,18 @@ function Conversation({ page, conv }: { page: Page; conv: ChatConversation | und
   }, [isDm, name]);
 
   // 離れるときにサイドバーの未読を読み直す（読んだところはサーバーに送ってある）
-  useEffect(() => () => void setTimeout(() => qc.invalidateQueries({ queryKey: ["chat-overview"] }), 300), [page.id, qc]);
+  useEffect(() => () => void setTimeout(() => qc.invalidateQueries({ queryKey: ["chat-overview"] }), 300), [ch.id, qc]);
   // ページの権限が変わったら、部屋にも確かめ直してもらう
-  const lastAccess = useRef(page.access);
+  const lastAccess = useRef(ch.access);
   useEffect(() => {
-    if (lastAccess.current === page.access) return;
-    lastAccess.current = page.access;
+    if (lastAccess.current === ch.access) return;
+    lastAccess.current = ch.access;
     chat.recheck();
-  }, [page.access, chat]);
+  }, [ch.access, chat]);
 
   // このチャンネルから取り込んだ行（メッセージの下に出す）
-  const prefix = `chat:${page.id}:`;
-  const captures = useQuery({ queryKey: ["captures", "source", prefix], queryFn: () => CaptureApi.forSource(prefix), staleTime: 15_000 });
+  const prefix = `chat:${ch.id}:`;
+  const captures = useQuery({ queryKey: ["captures", "source", prefix], queryFn: () => CaptureApi.forSource(prefix), staleTime: 15_000, enabled: !guest });
   const capturesBySeq = useMemo(() => {
     const m = new Map<number, CaptureInfo[]>();
     for (const c of captures.data ?? []) {
@@ -111,8 +113,8 @@ function Conversation({ page, conv }: { page: Page; conv: ChatConversation | und
     const author = userById(m.userId)?.name ?? "";
     openCapture(text ?? plainBody(m.body, (id) => userById(id)?.name), {
       kind: "chat",
-      ref: `chat:${page.id}:${m.seq}`,
-      url: `/chat/${page.id}?m=${messageAnchor(m)}`,
+      ref: `chat:${ch.id}:${m.seq}`,
+      url: `/chat/${ch.id}?m=${messageAnchor(m)}`,
       label: `${isDm ? name : `#${name}`} · ${author}`,
     });
   };
@@ -125,15 +127,15 @@ function Conversation({ page, conv }: { page: Page; conv: ChatConversation | und
     edit: chat.edit,
     remove: chat.remove,
     openThread,
-    capture,
-    link: (m) => `${location.origin}/chat/${page.id}?m=${messageAnchor(m)}`,
-    pin: chat.pin,
+    capture: guest ? undefined : capture,
+    link: (m) => `${location.origin}/chat/${ch.id}?m=${messageAnchor(m)}`,
+    pin: guest ? undefined : chat.pin,
     save: (m) =>
       void saved
-        .toggle(page.id, m.seq)
+        .toggle(ch.id, m.seq)
         .then((on) => toast(on ? t("あとで読むに保存しました") : t("保存を外しました")))
         .catch((e: Error) => toast(e.message, "error")),
-    isSaved: (seq) => saved.has(page.id, seq),
+    isSaved: (seq) => saved.has(ch.id, seq),
     startEdit: setEditing,
     stopEdit: () => setEditing(null),
     channelName: channelNames,
@@ -164,7 +166,7 @@ function Conversation({ page, conv }: { page: Page; conv: ChatConversation | und
     readSent.current = seq;
     chat.markRead(seq);
     qc.setQueryData<ChatOverview>(["chat-overview"], (o) =>
-      o ? { ...o, conversations: o.conversations.map((c) => (c.id === page.id ? { ...c, unread: false, unreadCount: 0 } : c)) } : o,
+      o ? { ...o, conversations: o.conversations.map((c) => (c.id === ch.id ? { ...c, unread: false, unreadCount: 0 } : c)) } : o,
     );
   };
   useEffect(() => {
@@ -223,12 +225,12 @@ function Conversation({ page, conv }: { page: Page; conv: ChatConversation | und
   };
 
   const toggleStar = () =>
-    void ChatApi.setMine(page.id, { starred: !conv?.starred })
+    void ChatApi.setMine(ch.id, { starred: !conv?.starred })
       .then(() => qc.invalidateQueries({ queryKey: ["chat-overview"] }))
       .catch((e: Error) => toast(e.message, "error"));
   const join = () =>
-    void ChatApi.join(page.id)
-      .then(() => Promise.all([qc.invalidateQueries({ queryKey: ["chat-overview"] }), qc.invalidateQueries({ queryKey: ["chat-members", page.id] })]))
+    void ChatApi.join(ch.id)
+      .then(() => Promise.all([qc.invalidateQueries({ queryKey: ["chat-overview"] }), qc.invalidateQueries({ queryKey: ["chat-members", ch.id] })]))
       .catch((e: Error) => toast(e.message, "error"));
 
   // 「新着」の線は参加している会話だけ（のぞいているだけのチャンネルには出さない）
@@ -258,7 +260,9 @@ function Conversation({ page, conv }: { page: Page; conv: ChatConversation | und
                 ) : (
                   <Avatar user={userById(others[0] ?? me.id)} size={22} />
                 )
-              ) : page.restricted ? (
+              ) : ch.guests ? (
+                <Globe size={16} className="shrink-0" />
+              ) : ch.private ? (
                 <Lock size={16} className="shrink-0" />
               ) : (
                 <Hash size={17} className="shrink-0" />
@@ -299,6 +303,14 @@ function Conversation({ page, conv }: { page: Page; conv: ChatConversation | und
               {t("このチャンネルはゴミ箱にあります。読むことだけできます。")}
             </div>
           )}
+          {ch.guests && !archived && (
+            <div className="shrink-0 px-4 py-1.5 text-[12.5px] flex items-center gap-2 bg-sky-50 text-sky-900 border-b border-sky-200 dark:bg-sky-950/40 dark:text-sky-200 dark:border-sky-900">
+              <Globe size={13} className="shrink-0" />
+              {guest
+                ? t("外部ゲストとして参加しています。見られるのはこのチャンネルだけです。")
+                : t("このチャンネルには外部ゲスト（ワークスペースの外の人）が参加できます。外部に見せてよい内容だけを書いてください。")}
+            </div>
+          )}
 
           {/* メッセージ */}
           <div
@@ -324,11 +336,12 @@ function Conversation({ page, conv }: { page: Page; conv: ChatConversation | und
                   <Intro
                     isDm={isDm}
                     name={name}
-                    page={page}
+                    ch={ch}
                     others={others}
                     me={me}
                     userById={userById}
-                    canInvite={!isDm && canWrite}
+                    canInvite={!isDm && canWrite && !guest}
+                    guest={guest}
                     onInvite={() => setDetails("members")}
                     onTopic={() => setDetails("about")}
                   />
@@ -386,8 +399,9 @@ function Conversation({ page, conv }: { page: Page; conv: ChatConversation | und
           <div className="px-4 sm:px-5 shrink-0">
             {canWrite ? (
               <Composer
-                key={page.id}
-                draftKey={page.id}
+                key={ch.id}
+                draftKey={ch.id}
+                channelId={ch.id}
                 placeholder={isDm ? t("{0} へのメッセージ", name) : t("#{0} へのメッセージ", name)}
                 channels={channelList}
                 onTyping={() => chat.sendTyping(null)}
@@ -400,14 +414,14 @@ function Conversation({ page, conv }: { page: Page; conv: ChatConversation | und
             ) : !member && !archived ? (
               <div className="rounded-lg border border-c bg-soft px-4 py-4 flex flex-col items-center gap-2.5 text-center">
                 <div className="text-[14px] flex items-center gap-1.5">
-                  {page.restricted ? <Lock size={15} /> : <Hash size={15} />}
+                  {ch.private ? <Lock size={15} /> : <Hash size={15} />}
                   <span className="font-semibold">{name}</span>
                 </div>
                 <div className="flex gap-2">
                   <button className="btn" onClick={() => setDetails("about")}>
                     {t("詳細")}
                   </button>
-                  {(page.access === "edit" || page.access === "full") && (
+                  {(ch.access === "edit" || ch.access === "full") && (
                     <button className="btn btn-primary" onClick={join}>
                       {t("チャンネルに参加")}
                     </button>
@@ -437,14 +451,14 @@ function Conversation({ page, conv }: { page: Page; conv: ChatConversation | und
             onClose={() => setThread(null)}
           />
         )}
-        {sel && (
+        {sel && !guest && (
           <button className="fixed z-[800] btn btn-primary text-xs shadow-lg" style={{ top: sel.top, left: sel.left }} onMouseDown={(e) => e.preventDefault()} onClick={sel.run}>
             <DatabaseZap size={14} /> {t("データベースに入れる")}
           </button>
         )}
         {details && (
           <ChannelDetails
-            page={page}
+            ch={ch}
             conv={conv}
             name={name}
             members={members}
@@ -478,21 +492,23 @@ function HeaderButton({ title, onClick, children }: { title: string; onClick: ()
 function Intro({
   isDm,
   name,
-  page,
+  ch,
   others,
   me,
   userById,
   canInvite,
+  guest,
   onInvite,
   onTopic,
 }: {
   isDm: boolean;
   name: string;
-  page: Page;
+  ch: ChatChannelDetail;
   others: string[];
   me: User;
   userById: (id: string) => User | undefined;
   canInvite: boolean;
+  guest?: boolean;
   onInvite: () => void;
   onTopic: () => void;
 }) {
@@ -513,18 +529,18 @@ function Intro({
       </div>
     );
   }
-  const creator = page.createdBy ? userById(page.createdBy) : undefined;
+  const creator = ch.createdBy ? userById(ch.createdBy) : undefined;
   return (
     <div className="px-5 pt-8 pb-4">
       <div className="h-12 w-12 rounded-xl bg-soft border border-c flex items-center justify-center mb-3">
-        {page.restricted ? <Lock size={24} className="text-soft" /> : <Hash size={26} className="text-soft" />}
+        {ch.private ? <Lock size={24} className="text-soft" /> : <Hash size={26} className="text-soft" />}
       </div>
       <div className="text-2xl font-bold">{t("#{0} へようこそ", name)}</div>
       <div className="text-soft text-sm mt-1">
         {creator
-          ? t("{0} が {1} に作成したチャンネルの始まりです。", creator.name, formatDate(page.createdAt, { year: "numeric", month: "long", day: "numeric" }))
-          : t("チャンネルの始まりです。")}{" "}
-        {t("メッセージの一部を選ぶと、データベースの行や項目にそのまま入れられます。")}
+          ? t("{0} が {1} に作成したチャンネルの始まりです。", creator.name, formatDate(ch.createdAt, { year: "numeric", month: "long", day: "numeric" }))
+          : t("チャンネルの始まりです。")}
+        {!guest && <> {t("メッセージの一部を選ぶと、データベースの行や項目にそのまま入れられます。")}</>}
       </div>
       <div className="flex flex-wrap gap-2 mt-3">
         {canInvite && (
@@ -533,7 +549,7 @@ function Intro({
           </button>
         )}
         <button className="btn text-[13px]" onClick={onTopic}>
-          {t("トピックを見る・変える")}
+          {guest ? t("チャンネルの詳細") : t("トピックを見る・変える")}
         </button>
       </div>
     </div>
@@ -601,7 +617,7 @@ function ThreadPanel({
   const ref = useRef<HTMLDivElement>(null);
   const panelSel = useSelectionCapture(ref, (seq, text) => {
     const m = chat.byId(seq);
-    if (m) actions.capture(m, text);
+    if (m && actions.capture) actions.capture(m, text);
   });
   useLayoutEffect(() => {
     if (ref.current && !highlight) ref.current.scrollTop = ref.current.scrollHeight;
@@ -691,6 +707,7 @@ function ThreadPanel({
             compact
             autoFocus
             draftKey={`${parent}@${chat.pageId}`}
+            channelId={chat.pageId}
             placeholder={t("返信…")}
             channels={actions.channels}
             onTyping={() => chat.sendTyping(parent)}
@@ -700,7 +717,7 @@ function ThreadPanel({
           <TypingLine users={typing} userById={userById} />
         </div>
       )}
-      {panelSel && (
+      {panelSel && actions.capture && (
         <button className="fixed z-[800] btn btn-primary text-xs shadow-lg" style={{ top: panelSel.top, left: panelSel.left }} onMouseDown={(e) => e.preventDefault()} onClick={panelSel.run}>
           <DatabaseZap size={14} /> {t("データベースに入れる")}
         </button>

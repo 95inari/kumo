@@ -90,6 +90,8 @@ export interface ChatConversation {
   /** DM の参加者（自分を含む） */
   members: string[];
   createdBy: string | null;
+  /** 外部ゲストを招待できるチャンネル */
+  guests: boolean;
   muted: boolean;
   starred: boolean;
   unread: boolean;
@@ -160,6 +162,52 @@ export interface ChatSavedItem {
   authorId: string | null;
   messageAt: number;
   savedAt: number;
+}
+
+/** 会話 1 つの情報（/api/chat/channels/:id）。会話の画面のヘッダーと詳細に使う */
+export interface ChatChannelDetail {
+  id: string;
+  name: string;
+  dm: boolean;
+  private: boolean;
+  everyone: boolean;
+  /** 外部ゲストを招待できる */
+  guests: boolean;
+  topic: string;
+  createdBy: string | null;
+  createdAt: number;
+  access: Access;
+  archived: boolean;
+  /** 非公開・全員参加・外部ゲストの切り替えと、人を外すことができる（作った人か管理者） */
+  owner: boolean;
+  /** 外部ゲストを招待できる（管理者が機能をオンにしていて、招待できる人に入っている） */
+  canInviteGuests: boolean;
+}
+
+/** 外部ゲストの招待（トークンは作ったときに一度だけ返す） */
+export interface GuestInvite {
+  id: string;
+  email: string;
+  invitedBy: string | null;
+  createdAt: number;
+  expiresAt: number;
+  accessDays: number | null;
+  acceptedAt: number | null;
+  revokedAt: number | null;
+}
+
+/** 外部ゲストの設定（管理者） */
+export interface GuestSettings {
+  /** 外部ゲストを使う（既定はオフ） */
+  enabled: boolean;
+  /** 招待できる人: owners = 管理者とチャンネルを作った人 / admins = 管理者だけ */
+  inviters: "owners" | "admins";
+  /** ゲストの人数の上限 */
+  maxGuests: number;
+  /** 招待できるメールのドメイン（空ならどこでも） */
+  allowDomains: string[];
+  /** 招待できないメールのドメイン */
+  denyDomains: string[];
 }
 
 /** チャンネル名: 前後の空白と先頭の # を除き、空白は - に、英字は小文字に（80 文字まで） */

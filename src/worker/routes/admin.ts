@@ -157,6 +157,7 @@ adminRoutes.get("/security/logs", async (c) => {
   const where: string[] = ["l.created_at < ?"];
   const args: unknown[] = [before];
   if (event === "problem") where.push("l.event IN ('login_denied', 'login_failed', 'blocked')");
+  else if (event === "guest") where.push("l.event IN ('guest_invited', 'guest_joined', 'guest_removed', 'invite_revoked')");
   else if (event) {
     where.push("l.event = ?");
     args.push(event);

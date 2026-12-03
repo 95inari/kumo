@@ -4,6 +4,7 @@ import { Menu as MenuIcon, Shield, Trash2, UserPlus, Globe } from "lucide-react"
 import type { BlockKind, Role } from "../../shared/types";
 import { AccessLogPanel, BlockDialog, BlocksPanel, SecuritySummaryCards, SessionsPanel } from "./AdminSecurity";
 import { KnowledgePanel } from "./AdminIntegrations";
+import { GuestsPanel } from "./AdminGuests";
 import { Api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { formatDateTime, formatNumber, t } from "../lib/i18n";
@@ -20,9 +21,9 @@ export default function AdminPage() {
   const [domain, setDomain] = useState("");
   const [domainRole, setDomainRole] = useState<Role>("member");
   const [filter, setFilter] = useState("");
-  const [tab, setTab] = useState<"users" | "logs" | "sessions" | "blocks" | "integrations">(() => {
+  const [tab, setTab] = useState<"users" | "logs" | "sessions" | "blocks" | "guests" | "integrations">(() => {
     const v = new URLSearchParams(location.search).get("tab");
-    return v === "logs" || v === "sessions" || v === "blocks" || v === "integrations" ? v : "users";
+    return v === "logs" || v === "sessions" || v === "blocks" || v === "guests" || v === "integrations" ? v : "users";
   });
   const [blockDraft, setBlockDraft] = useState<{ kind: BlockKind; value: string } | null>(null);
 
@@ -72,6 +73,7 @@ export default function AdminPage() {
                 ["logs", t("足跡")],
                 ["sessions", t("端末::複数")],
                 ["blocks", t("ブロック::タブ")],
+                ["guests", t("外部ゲスト")],
                 ["integrations", t("ナレッジの自動まとめ")],
               ] as const
             ).map(([k, label]) => (
@@ -86,12 +88,13 @@ export default function AdminPage() {
           </div>
         </div>
 
+        {tab === "guests" && <GuestsPanel />}
         {tab === "integrations" && (
           <div className="space-y-6">
             <KnowledgePanel />
           </div>
         )}
-        {tab !== "users" && tab !== "integrations" && (
+        {tab !== "users" && tab !== "integrations" && tab !== "guests" && (
           <div className="space-y-4">
             <SecuritySummaryCards />
             {tab === "logs" && <AccessLogPanel onBlock={setBlockDraft} />}

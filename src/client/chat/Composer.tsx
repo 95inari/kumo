@@ -34,6 +34,7 @@ export function Composer({
   onEditLast,
   draftKey,
   channels = [],
+  channelId,
 }: {
   placeholder: string;
   onSend: (body: string, files: ChatFile[]) => void;
@@ -49,6 +50,8 @@ export function Composer({
   draftKey?: string;
   /** # で選べるチャンネル */
   channels?: { id: string; name: string }[];
+  /** 添付をこのチャンネルに結びつける（見られる人にだけ配信される） */
+  channelId?: string;
 }) {
   const { users } = useApp();
   const editing = !!initialPicked;
@@ -194,7 +197,7 @@ export function Composer({
     for (const f of arr) {
       setUploading((n) => n + 1);
       try {
-        const r = await uploadFile(f);
+        const r = await uploadFile(f, { channel: channelId });
         setFiles((fs) => [...fs, { url: r.url, name: r.name, size: r.size, type: r.type }]);
       } catch (e) {
         toast((e as Error).message, "error");

@@ -3,7 +3,8 @@ import { useCallback, useMemo } from "react";
 import { api } from "../lib/api";
 import { t } from "../lib/i18n";
 import type { User } from "../../shared/types";
-import type { ChatActivityItem, ChatBrowseItem, ChatConversation, ChatOverview, ChatSavedItem, ChatThreadItem } from "../../shared/chat";
+import type { ChatActivityItem, ChatBrowseItem, ChatChannelDetail, ChatConversation, ChatOverview, ChatSavedItem, ChatThreadItem, GuestInvite, GuestSettings } from "../../shared/chat";
+import { useApp } from "../lib/app";
 
 /** チャット画面の API（/api/chat）。メッセージそのものは useChat（WebSocket） */
 export const ChatApi = {
@@ -11,7 +12,12 @@ export const ChatApi = {
   browse: () => api<ChatBrowseItem[]>("/api/chat/browse"),
   createChannel: (body: { name: string; private?: boolean; topic?: string; members?: string[] }) =>
     api<{ id: string; name: string }>("/api/chat/channels", { method: "POST", json: body }),
-  updateChannel: (id: string, body: { name?: string; topic?: string; private?: boolean; everyone?: boolean }) =>
+  channel: (id: string) => api<ChatChannelDetail>(`/api/chat/channels/${encodeURIComponent(id)}`),
+  invites: (id: string) => api<GuestInvite[]>(`/api/chat/channels/${encodeURIComponent(id)}/invites`),
+  createInvite: (id: string, body: { email: string; days: 7 | 30 | 90 | null }) =>
+    api<{ id: string; url: string; expiresAt: number }>(`/api/chat/channels/${encodeURIComponent(id)}/invites`, { method: "POST", json: body }),
+  revokeInvite: (id: string, inviteId: string) => api(`/api/chat/channels/${encodeURIComponent(id)}/invites/${encodeURIComponent(inviteId)}`, { method: "DELETE" }),
+  updateChannel: (id: string, body: { name?: string; topic?: string; private?: boolean; everyone?: boolean; guests?: boolean }) =>
     api(`/api/chat/channels/${encodeURIComponent(id)}`, { method: "PATCH", json: body }),
   join: (id: string) => api(`/api/chat/channels/${encodeURIComponent(id)}/join`, { method: "POST" }),
   leave: (id: string) => api(`/api/chat/channels/${encodeURIComponent(id)}/leave`, { method: "POST" }),
@@ -72,10 +78,26 @@ export function conversationName(c: Pick<ChatConversation, "dm" | "name" | "memb
 /** 一覧の並び: スターなし・ありはそれぞれ、チャンネルは名前順、DM は新しい順 */
 export const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
+/** 外部ゲストの管理（管理者） */
+export interface GuestAdmin {
+  settings: GuestSettings;
+  demo: boolean;
+  guests: { id: string; name: string; email: string; lastLoginAt: number | null; channels: { id: string; name: string; expiresAt: number | null; joinedAt: number; invitedBy: string | null }[] }[];
+  invites: { id: string; email: string; channel: { id: string; name: string }; invitedBy: string | null; createdAt: number; expiresAt: number }[];
+}
+export const GuestAdminApi = {
+  get: () => api<GuestAdmin>("/api/admin/guests"),
+  saveSettings: (s: GuestSettings) => api("/api/admin/guests/settings", { method: "PUT", json: s }),
+  remove: (userId: string) => api(`/api/admin/guests/${encodeURIComponent(userId)}`, { method: "DELETE" }),
+  revokeInvite: (id: string) => api(`/api/admin/guests/invites/${encodeURIComponent(id)}`, { method: "DELETE" }),
+};
+
 /** 見られるチャンネルの一覧（参加していないものも）。名前の表示と # の候補に使う */
 export function useChannelList(): { id: string; name: string }[] {
+  const { me } = useApp();
   const overview = useChatOverview().data;
-  const browse = useQuery({ queryKey: ["chat-browse"], queryFn: ChatApi.browse, staleTime: 5 * 60_000 });
+  // 外部ゲストは、参加しているチャンネルだけ（チャンネルを探す API は使えない）
+  const browse = useQuery({ queryKey: ["chat-browse"], queryFn: ChatApi.browse, staleTime: 5 * 60_000, enabled: me.role !== "guest" });
   return useMemo(() => {
     const map = new Map<string, string>();
     for (const c of browse.data ?? []) map.set(c.id, c.name);

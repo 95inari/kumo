@@ -1,6 +1,7 @@
 import type { Env } from "./env";
 import type { Access, User } from "../shared/types";
 import { ACCESS_RANK } from "../shared/types";
+import { guestChannelIds, guestPageAccess } from "./guests";
 
 interface ChainRow {
   id: string;
@@ -23,6 +24,8 @@ function decide(user: User, restrictedRow: ChainRow | undefined, perms: Map<stri
 
 /** 1ページの実効権限（祖先で最も近い restricted ページの設定を継承） */
 export async function getPageAccess(env: Env, user: User, pageId: string): Promise<{ access: Access; exists: boolean; archived: boolean }> {
+  // 外部ゲストは、参加しているチャンネルだけ（ほかのページは「無い」ことにする）。管理者の判定より前に置く
+  if (user.role === "guest") return guestPageAccess(env, user, pageId);
   const { results } = await env.DB.prepare(
     `WITH RECURSIVE chain(id, parent_id, restricted, default_access, created_by, archived_at, dm, depth) AS (
        SELECT id, parent_id, restricted, default_access, created_by, archived_at, dm, 0 FROM pages WHERE id = ?
@@ -67,6 +70,12 @@ class AccessMap extends Map<string, Access> {
  * 読み取り行数を抑えるため、管理者は計算せずフルアクセス、それ以外は「権限を絞ったページとその中のページ」だけを読む。
  */
 export async function getAccessMap(env: Env, user: User): Promise<Map<string, Access>> {
+  // 外部ゲストは「無し」が既定で、参加しているチャンネルだけ編集（DM も含めない）
+  if (user.role === "guest") {
+    const map = new AccessMap("none");
+    for (const id of await guestChannelIds(env, user.id)) map.set(id, "edit");
+    return map;
+  }
   const map = await pageAccessMap(env, user);
   // ダイレクトメッセージは参加者だけ（管理者でも見られない）
   const { results: dms } = await env.DB.prepare(

@@ -29,6 +29,10 @@ const EVENT_LABEL: Record<AccessLog["event"], { text: string; cls: string }> = {
   session_revoked: { text: t("強制ログアウト"), cls: "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300" },
   block_added: { text: t("ブロック追加"), cls: "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300" },
   block_removed: { text: t("ブロック解除"), cls: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300" },
+  guest_invited: { text: t("ゲストの招待"), cls: "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300" },
+  guest_joined: { text: t("ゲストの参加"), cls: "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300" },
+  guest_removed: { text: t("ゲストを外す"), cls: "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300" },
+  invite_revoked: { text: t("招待の取り消し"), cls: "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300" },
 };
 
 function DeviceIcon({ ua }: { ua: string | null }) {
@@ -152,6 +156,7 @@ const EVENT_FILTERS: [string, string][] = [
   ["session_revoked", t("強制ログアウト")],
   ["block_added", t("ブロック追加")],
   ["block_removed", t("ブロック解除")],
+  ["guest", t("外部ゲスト（招待・参加・外す）")],
 ];
 
 export function AccessLogPanel({ onBlock }: { onBlock: (d: BlockDraft) => void }) {

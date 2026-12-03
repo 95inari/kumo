@@ -1,4 +1,5 @@
-export type Role = "admin" | "member";
+/** guest = 外部ゲスト（招待されたチャンネルだけ。許可リストではなく招待で決まる） */
+export type Role = "admin" | "member" | "guest";
 /** chat = チャンネル（Slack 風のチャット。本文は ChatRoom に保存） */
 export type PageType = "doc" | "board" | "database" | "chat";
 /** none < view < edit < full（full = 共有設定を変更できる） */
@@ -288,7 +289,11 @@ export type AccessEvent =
   | "blocked"
   | "session_revoked"
   | "block_added"
-  | "block_removed";
+  | "block_removed"
+  | "guest_invited"
+  | "guest_joined"
+  | "guest_removed"
+  | "invite_revoked";
 
 export interface AccessLog {
   id: string;

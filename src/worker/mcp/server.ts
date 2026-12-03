@@ -223,7 +223,8 @@ export async function handleMcp(req: Request, env: Env, grant: McpGrant) {
   // Recheck membership and role on each call, including tokens granted before a role change.
   const row = await env.DB.prepare("SELECT * FROM users WHERE id = ? AND disabled = 0").bind(grant.userId).first<UserRow & { mcp_grant_generation: number }>();
   const role = row && await resolveAllowedRole(env, row.email);
-  if (!row || !role) return Response.json({ error: "access_denied" }, { status: 403 });
+  // 外部ゲストは AI 連携を使えない（前に作ったトークンでも）
+  if (!row || !role || role === "guest") return Response.json({ error: "access_denied" }, { status: 403 });
   if (grant.generation !== undefined && grant.generation !== row.mcp_grant_generation) {
     const metadata = new URL("/.well-known/oauth-protected-resource/mcp", env.APP_URL || req.url);
     return new Response(null, { status: 401, headers: { "WWW-Authenticate": `Bearer error="invalid_token", resource_metadata="${metadata}"` } });

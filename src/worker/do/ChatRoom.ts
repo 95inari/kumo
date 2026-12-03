@@ -277,7 +277,8 @@ export class ChatRoom extends Server<Env> {
       }
       case "pin": {
         const row = this.one(Number(msg.seq));
-        if (!row || row.deleted_at || !canWrite(s)) return fail("forbidden");
+        // 外部ゲストはピン留めできない
+        if (!row || row.deleted_at || !canWrite(s) || user.role === "guest") return fail("forbidden");
         if (row.pinned_at) this.store.exec("UPDATE messages SET pinned_at = NULL, pinned_by = NULL WHERE seq = ?", row.seq);
         else this.store.exec("UPDATE messages SET pinned_at = ?, pinned_by = ? WHERE seq = ?", Date.now(), user.id, row.seq);
         this.broadcastMessage(this.one(row.seq));
@@ -423,7 +424,9 @@ export class ChatRoom extends Server<Env> {
     const r = await recheckConnection(this.env, this.name, s, shareOk);
     if ("close" in r) return conn.close(...r.close);
     const changed = r.access !== s.access;
-    if (changed) conn.setState({ ...s, access: r.access });
+    // 役割が変わっていたら覚え直す（ゲストになった人に、メンバーの操作を残さない）
+    const user = s.user && r.role && r.role !== s.user.role ? { ...s.user, role: r.role } : s.user;
+    if (changed || user !== s.user) conn.setState({ ...s, access: r.access, user });
     if (changed || reply) this.send(conn, { t: "access", access: r.access, archived: r.archived });
   }
 
@@ -511,6 +514,16 @@ export class ChatRoom extends Server<Env> {
       if (!row || row.deleted_at) return Response.json({ error: "not found" }, { status: 404 });
       const names = await this.names(mentionIds(row.body));
       return Response.json({ seq: row.seq, parent: row.parent_seq, userId: row.user_id, at: row.created_at, text: plainBody(row.body, (id) => names.get(id)) || fileNames(row) });
+    }
+    if (url.pathname === "/kick" && req.method === "POST") {
+      // この人たちの接続をすぐ切る（外部ゲストを外したときなど。Worker の中からだけ呼ぶ）
+      const { userIds } = await req.json<{ userIds: string[] }>();
+      const ids = new Set(userIds);
+      for (const conn of this.getConnections()) {
+        const s = conn.state as ConnState | null;
+        if (s?.user && ids.has(s.user.id)) conn.close(4003, "forbidden");
+      }
+      return Response.json({ ok: true });
     }
     if (url.pathname === "/purge" && req.method === "POST") {
       for (const conn of this.getConnections()) conn.close(4004, "deleted");

@@ -89,6 +89,8 @@ export async function resetDemo(env: Env): Promise<void> {
     env.DB.prepare("DELETE FROM chat_members"),
     env.DB.prepare("DELETE FROM chat_threads"),
     env.DB.prepare("DELETE FROM chat_saved"),
+    env.DB.prepare("DELETE FROM guest_channels"),
+    env.DB.prepare("DELETE FROM guest_invites"),
     env.DB.prepare("DELETE FROM chat_fts"),
     env.DB.prepare("DELETE FROM captures"),
     env.DB.prepare("DELETE FROM capture_presets"),

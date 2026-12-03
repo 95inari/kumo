@@ -85,7 +85,15 @@ export default function ChatPage({ section }: { section?: Section }) {
 
 /** まだ会話がないとき */
 function Welcome() {
+  const { me } = useApp();
   const [dialog, setDialog] = useState<null | "create" | "browse" | "dm">(null);
+  if (me.role === "guest") {
+    return (
+      <div className="flex-1 flex items-center justify-center p-6 text-center text-soft text-[14px]">
+        {t("参加しているチャンネルがありません。招待した人に確かめてください。")}
+      </div>
+    );
+  }
   return (
     <div className="flex-1 flex items-center justify-center p-6">
       <div className="max-w-md text-center">

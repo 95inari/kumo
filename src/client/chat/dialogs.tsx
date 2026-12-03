@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Bell, BellOff, Check, Hash, Lock, LogOut, Pin, PinOff, Search, Star, Trash2, UserMinus, Users } from "lucide-react";
-import { channelName, type ChatConversation, type ChatMessage } from "../../shared/chat";
-import type { Page, User } from "../../shared/types";
+import { Bell, BellOff, Check, Copy, Globe, Hash, Lock, LogOut, Pin, PinOff, Search, Star, Trash2, UserMinus, Users } from "lucide-react";
+import { channelName, type ChatChannelDetail, type ChatConversation, type ChatMessage, type GuestInvite } from "../../shared/chat";
+import type { User } from "../../shared/types";
 import { Api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { formatDate, formatDateTime, t } from "../lib/i18n";
@@ -13,21 +13,28 @@ import type { ChatHandle } from "./useChat";
 import { MessageBody } from "./body";
 import { ChatApi } from "./api";
 import { PresenceAvatar } from "./presence";
+import { GuestBadge } from "./MessageItem";
 
-export type DetailsTab = "about" | "members" | "pins";
+export type DetailsTab = "about" | "members" | "pins" | "guests";
 
 const refresh = (qc: ReturnType<typeof useQueryClient>, pageId?: string) =>
   Promise.all([
     qc.invalidateQueries({ queryKey: ["chat-overview"] }),
     qc.invalidateQueries({ queryKey: ["chat-browse"] }),
-    ...(pageId ? [qc.invalidateQueries({ queryKey: ["chat-members", pageId] }), qc.invalidateQueries({ queryKey: ["page", pageId] })] : []),
+    ...(pageId
+      ? [
+          qc.invalidateQueries({ queryKey: ["chat-members", pageId] }),
+          qc.invalidateQueries({ queryKey: ["chat-channel", pageId] }),
+          qc.invalidateQueries({ queryKey: ["chat-invites", pageId] }),
+        ]
+      : []),
   ]);
 
 const fail = (e: unknown) => toast((e as Error).message, "error");
 
 /** チャンネル（DM）の詳細: 概要・メンバー・ピン留め */
 export function ChannelDetails({
-  page,
+  ch,
   conv,
   name,
   members,
@@ -38,7 +45,7 @@ export function ChannelDetails({
   onClose,
   onJump,
 }: {
-  page: Page;
+  ch: ChatChannelDetail;
   conv: ChatConversation | undefined;
   name: string;
   members: string[];
@@ -49,11 +56,12 @@ export function ChannelDetails({
   onClose: () => void;
   onJump: (m: ChatMessage) => void;
 }) {
-  const isDm = !!page.dm;
+  const isDm = !!ch.dm;
   const tabs: { id: DetailsTab; label: string }[] = [
     { id: "about", label: t("概要") },
     { id: "members", label: t("メンバー（{0}）", members.length) },
     { id: "pins", label: t("ピン留め") },
+    ...(ch.guests && ch.canInviteGuests ? [{ id: "guests" as const, label: t("外部ゲスト") }] : []),
   ];
   return (
     <Modal
@@ -62,7 +70,7 @@ export function ChannelDetails({
       width={580}
       title={
         <span className="flex items-center gap-1.5">
-          {isDm ? null : page.restricted ? <Lock size={16} /> : <Hash size={17} />}
+          {isDm ? null : ch.guests ? <Globe size={16} /> : ch.private ? <Lock size={16} /> : <Hash size={17} />}
           {name}
         </span>
       }
@@ -79,32 +87,35 @@ export function ChannelDetails({
         ))}
       </div>
       <div className="p-4 min-h-[260px]">
-        {tab === "about" && <AboutTab page={page} conv={conv} isDm={isDm} members={members} onClose={onClose} />}
-        {tab === "members" && <MembersTab page={page} isDm={isDm} members={members} everyone={everyone} />}
+        {tab === "about" && <AboutTab ch={ch} conv={conv} isDm={isDm} members={members} onClose={onClose} />}
+        {tab === "members" && <MembersTab ch={ch} isDm={isDm} members={members} everyone={everyone} />}
         {tab === "pins" && <PinsTab chat={chat} onJump={onJump} />}
+        {tab === "guests" && <GuestsTab ch={ch} />}
       </div>
     </Modal>
   );
 }
 
-function AboutTab({ page, conv, isDm, members, onClose }: { page: Page; conv: ChatConversation | undefined; isDm: boolean; members: string[]; onClose: () => void }) {
+function AboutTab({ ch, conv, isDm, members, onClose }: { ch: ChatChannelDetail; conv: ChatConversation | undefined; isDm: boolean; members: string[]; onClose: () => void }) {
   const { me, userById } = useApp();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const canEdit = (page.access === "edit" || page.access === "full") && !page.archivedAt;
-  // 非公開・全員参加の切り替えとゴミ箱は、作った人と管理者だけ
-  const isOwner = (me.role === "admin" || page.createdBy === me.id) && !page.archivedAt;
+  // 外部ゲストは、名前・トピックの変更や抜けることはできない（見るだけ）
+  const guest = me.role === "guest";
+  const canEdit = (ch.access === "edit" || ch.access === "full") && !ch.archived && !guest;
+  // 非公開・全員参加・外部ゲストの切り替えとゴミ箱は、作った人と管理者だけ
+  const isOwner = ch.owner && !ch.archived;
   const member = isDm || !!conv;
-  const [nameDraft, setNameDraft] = useState(page.title);
+  const [nameDraft, setNameDraft] = useState(ch.name);
   const [topic, setTopic] = useState(conv?.topic ?? "");
   const [busy, setBusy] = useState(false);
-  const creator = page.createdBy ? userById(page.createdBy) : undefined;
+  const creator = ch.createdBy ? userById(ch.createdBy) : undefined;
 
   const run = async (fn: () => Promise<unknown>, done?: string) => {
     setBusy(true);
     try {
       await fn();
-      await refresh(qc, page.id);
+      await refresh(qc, ch.id);
       if (done) toast(done);
     } catch (e) {
       fail(e);
@@ -123,8 +134,8 @@ function AboutTab({ page, conv, isDm, members, onClose }: { page: Page; conv: Ch
                 <Hash size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
                 <input className="input pl-7" value={nameDraft} disabled={!canEdit} maxLength={80} onChange={(e) => setNameDraft(e.target.value)} />
               </div>
-              {canEdit && channelName(nameDraft) !== page.title && (
-                <button className="btn btn-primary" disabled={busy || !channelName(nameDraft)} onClick={() => void run(() => ChatApi.updateChannel(page.id, { name: nameDraft }), t("名前を変えました"))}>
+              {canEdit && channelName(nameDraft) !== ch.name && (
+                <button className="btn btn-primary" disabled={busy || !channelName(nameDraft)} onClick={() => void run(() => ChatApi.updateChannel(ch.id, { name: nameDraft }), t("名前を変えました"))}>
                   {t("保存")}
                 </button>
               )}
@@ -134,31 +145,43 @@ function AboutTab({ page, conv, isDm, members, onClose }: { page: Page; conv: Ch
             <div className="flex gap-2">
               <input className="input flex-1" value={topic} disabled={!canEdit} maxLength={250} placeholder={t("例: 毎週の進み具合を共有する")} onChange={(e) => setTopic(e.target.value)} />
               {canEdit && topic.trim() !== (conv?.topic ?? "") && (
-                <button className="btn btn-primary" disabled={busy} onClick={() => void run(() => ChatApi.updateChannel(page.id, { topic }), t("トピックを変えました"))}>
+                <button className="btn btn-primary" disabled={busy} onClick={() => void run(() => ChatApi.updateChannel(ch.id, { topic }), t("トピックを変えました"))}>
                   {t("保存")}
                 </button>
               )}
             </div>
           </Field>
           <div className="text-[12.5px] text-soft">
-            {creator ? t("{0} が {1} に作成", creator.name, formatDate(page.createdAt, { year: "numeric", month: "long", day: "numeric" })) : formatDate(page.createdAt)}
+            {creator ? t("{0} が {1} に作成", creator.name, formatDate(ch.createdAt, { year: "numeric", month: "long", day: "numeric" })) : formatDate(ch.createdAt)}
           </div>
           {isOwner && (
             <div className="rounded-lg border border-c divide-y divide-[var(--border)]">
               <SettingRow
                 title={t("非公開チャンネル")}
                 desc={t("招待された人だけが見られます。チャンネルを探す画面にも出ません。")}
-                checked={page.restricted}
-                disabled={busy || !!conv?.everyone}
-                onChange={(v) => void run(() => ChatApi.updateChannel(page.id, { private: v }), v ? t("非公開にしました") : t("公開にしました"))}
+                checked={ch.private}
+                disabled={busy || ch.everyone || ch.guests}
+                onChange={(v) => void run(() => ChatApi.updateChannel(ch.id, { private: v }), v ? t("非公開にしました") : t("公開にしました"))}
               />
               <SettingRow
                 title={t("全員が参加するチャンネル")}
                 desc={t("ワークスペースの全員のサイドバーに出て、抜けられなくなります（お知らせ用など）。")}
-                checked={!!conv?.everyone}
-                disabled={busy || page.restricted}
-                onChange={(v) => void run(() => ChatApi.updateChannel(page.id, { everyone: v }))}
+                checked={ch.everyone}
+                disabled={busy || ch.private}
+                onChange={(v) => void run(() => ChatApi.updateChannel(ch.id, { everyone: v }))}
               />
+              {ch.private && (ch.canInviteGuests || ch.guests) && (
+                <SettingRow
+                  title={t("外部ゲストを招待できる")}
+                  desc={t("ワークスペースの外の人を、招待のリンクでこのチャンネルだけに招けます（相手は Google アカウントでログイン）。オフにすると、ゲストは全員外れます。")}
+                  checked={ch.guests}
+                  disabled={busy}
+                  onChange={(v) => {
+                    if (!v && !confirm(t("外部ゲストを全員外し、使われていない招待も取り消します。よろしいですか？"))) return;
+                    void run(() => ChatApi.updateChannel(ch.id, { guests: v }), v ? t("外部ゲストを招待できるようにしました") : t("外部ゲストをやめました"));
+                  }}
+                />
+              )}
             </div>
           )}
         </>
@@ -180,22 +203,22 @@ function AboutTab({ page, conv, isDm, members, onClose }: { page: Page; conv: Ch
       <div className="flex flex-wrap gap-2 pt-1">
         {member ? (
           <>
-            <button className="btn" disabled={busy} onClick={() => void run(() => ChatApi.setMine(page.id, { starred: !conv?.starred }))}>
+            <button className="btn" disabled={busy} onClick={() => void run(() => ChatApi.setMine(ch.id, { starred: !conv?.starred }))}>
               <Star size={14} className={clsx(conv?.starred && "fill-amber-400 text-amber-400")} /> {conv?.starred ? t("スターを外す") : t("スターを付ける")}
             </button>
-            <button className="btn" disabled={busy} onClick={() => void run(() => ChatApi.setMine(page.id, { muted: !conv?.muted }), conv?.muted ? t("通知をオンにしました") : t("通知をオフにしました"))}>
+            <button className="btn" disabled={busy} onClick={() => void run(() => ChatApi.setMine(ch.id, { muted: !conv?.muted }), conv?.muted ? t("通知をオンにしました") : t("通知をオフにしました"))}>
               {conv?.muted ? <Bell size={14} /> : <BellOff size={14} />} {conv?.muted ? t("通知をオンにする") : t("通知をオフにする")}
             </button>
-            {!isDm && !conv?.everyone && conv && (
+            {!isDm && !conv?.everyone && conv && !guest && (
               <button
                 className="btn"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
-                    await ChatApi.leave(page.id);
+                    await ChatApi.leave(ch.id);
                     onClose();
                     navigate("/chat");
-                  }, t("#{0} から抜けました", page.title))
+                  }, t("#{0} から抜けました", ch.name))
                 }
               >
                 <LogOut size={14} /> {t("チャンネルから抜ける")}
@@ -204,7 +227,7 @@ function AboutTab({ page, conv, isDm, members, onClose }: { page: Page; conv: Ch
           </>
         ) : (
           canEdit && (
-            <button className="btn btn-primary" disabled={busy} onClick={() => void run(() => ChatApi.join(page.id), t("#{0} に参加しました", page.title))}>
+            <button className="btn btn-primary" disabled={busy} onClick={() => void run(() => ChatApi.join(ch.id), t("#{0} に参加しました", ch.name))}>
               {t("チャンネルに参加")}
             </button>
           )
@@ -214,9 +237,9 @@ function AboutTab({ page, conv, isDm, members, onClose }: { page: Page; conv: Ch
             className="btn text-red-600 dark:text-red-400 ml-auto"
             disabled={busy}
             onClick={() => {
-              if (!confirm(t("#{0} をゴミ箱に移しますか？ゴミ箱から元に戻せます。", page.title))) return;
+              if (!confirm(t("#{0} をゴミ箱に移しますか？ゴミ箱から元に戻せます。", ch.name))) return;
               void run(async () => {
-                await Api.archivePage(page.id);
+                await Api.archivePage(ch.id);
                 onClose();
                 navigate("/chat");
               }, t("ゴミ箱に移しました"));
@@ -230,20 +253,20 @@ function AboutTab({ page, conv, isDm, members, onClose }: { page: Page; conv: Ch
   );
 }
 
-function MembersTab({ page, isDm, members, everyone }: { page: Page; isDm: boolean; members: string[]; everyone: boolean }) {
+function MembersTab({ ch, isDm, members, everyone }: { ch: ChatChannelDetail; isDm: boolean; members: string[]; everyone: boolean }) {
   const { me, userById, online } = useApp();
   const qc = useQueryClient();
   const [adding, setAdding] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
-  const canInvite = !isDm && !everyone && (page.access === "edit" || page.access === "full") && !page.archivedAt;
-  const canRemove = !isDm && !everyone && (me.role === "admin" || page.createdBy === me.id) && !page.archivedAt;
+  const canInvite = !isDm && !everyone && (ch.access === "edit" || ch.access === "full") && !ch.archived && me.role !== "guest";
+  const canRemove = !isDm && !everyone && ch.owner && !ch.archived;
   const sorted = useMemo(() => [...members].sort((a, b) => Number(online.has(b)) - Number(online.has(a)) || (userById(a)?.name ?? "").localeCompare(userById(b)?.name ?? "")), [members, online, userById]);
 
   const invite = async () => {
     setBusy(true);
     try {
-      const r = await ChatApi.addMembers(page.id, [...adding]);
-      await refresh(qc, page.id);
+      const r = await ChatApi.addMembers(ch.id, [...adding]);
+      await refresh(qc, ch.id);
       setAdding(new Set());
       toast(r.skipped.length ? t("{0} 人を追加しました（{1} 人はこのチャンネルを見られないため追加できませんでした）", r.added.length, r.skipped.length) : t("{0} 人を追加しました", r.added.length));
     } catch (e) {
@@ -278,7 +301,12 @@ function MembersTab({ page, isDm, members, everyone }: { page: Page; isDm: boole
               <div className="min-w-0 flex-1">
                 <div className="text-[14px] font-medium truncate">
                   {user?.name ?? "?"} {u === me.id && <span className="text-faint font-normal">{t("（自分）")}</span>}
-                  {u === page.createdBy && !isDm && <span className="ml-1.5 text-[11px] rounded bg-soft border border-c px-1 py-px text-soft">{t("作成者")}</span>}
+                  {u === ch.createdBy && !isDm && <span className="ml-1.5 text-[11px] rounded bg-soft border border-c px-1 py-px text-soft">{t("作成者")}</span>}
+                  {user?.role === "guest" && (
+                    <span className="ml-1.5">
+                      <GuestBadge />
+                    </span>
+                  )}
                 </div>
                 <div className="text-[12px] text-faint truncate">{user?.email}</div>
               </div>
@@ -288,8 +316,8 @@ function MembersTab({ page, isDm, members, everyone }: { page: Page; isDm: boole
                   title={t("チャンネルから外す")}
                   onClick={() => {
                     if (!confirm(t("{0} をチャンネルから外しますか？", user?.name ?? ""))) return;
-                    void ChatApi.removeMember(page.id, u)
-                      .then(() => refresh(qc, page.id))
+                    void ChatApi.removeMember(ch.id, u)
+                      .then(() => refresh(qc, ch.id))
                       .catch(fail);
                   }}
                 >
@@ -354,6 +382,112 @@ function PinsTab({ chat, onJump }: { chat: ChatHandle; onJump: (m: ChatMessage) 
   );
 }
 
+/** 外部ゲストの招待（リンクを作る・一覧・取り消す） */
+function GuestsTab({ ch }: { ch: ChatChannelDetail }) {
+  const { userById } = useApp();
+  const qc = useQueryClient();
+  const invites = useQuery({ queryKey: ["chat-invites", ch.id], queryFn: () => ChatApi.invites(ch.id), enabled: ch.canInviteGuests });
+  const [email, setEmail] = useState("");
+  const [days, setDays] = useState<"7" | "30" | "90" | "none">("30");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [link, setLink] = useState<{ url: string; email: string; expiresAt: number } | null>(null);
+  const create = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await ChatApi.createInvite(ch.id, { email: email.trim(), days: days === "none" ? null : (Number(days) as 7 | 30 | 90) });
+      setLink({ url: r.url, email: email.trim(), expiresAt: r.expiresAt });
+      setEmail("");
+      await qc.invalidateQueries({ queryKey: ["chat-invites", ch.id] });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const status = (i: GuestInvite) =>
+    i.revokedAt ? t("取り消し済み") : i.acceptedAt ? t("参加済み") : i.expiresAt < Date.now() ? t("期限切れ") : t("未使用（{0} まで）", formatDateTime(i.expiresAt));
+  return (
+    <div className="space-y-4 text-[14px]">
+      <p className="text-[12.5px] text-soft">
+        {t("ワークスペースの外の人を、このチャンネルだけに招待します。相手は、招待したメールアドレスの Google アカウントでログインします。リンクは 1 回だけ使え、7 日で使えなくなります。")}
+      </p>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void create();
+        }}
+      >
+        <Field label={t("招待する人のメールアドレス")}>
+          <input className="input" type="email" required maxLength={254} value={email} placeholder="name@example.com" onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <Field label={t("参加できる期間")}>
+          <select className="input" value={days} onChange={(e) => setDays(e.target.value as typeof days)}>
+            <option value="7">{t("{0} 日", 7)}</option>
+            <option value="30">{t("{0} 日", 30)}</option>
+            <option value="90">{t("{0} 日", 90)}</option>
+            <option value="none">{t("期限なし")}</option>
+          </select>
+        </Field>
+        {error && <div className="text-[13px] text-red-600 dark:text-red-400">{error}</div>}
+        <button className="btn btn-primary" disabled={busy || !email.trim()}>
+          {t("招待のリンクを作る")}
+        </button>
+      </form>
+      {link && (
+        <div className="rounded-lg border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-900 p-3 space-y-2">
+          <div className="text-[13px] font-medium">{t("{0} さんへの招待のリンクができました", link.email)}</div>
+          <div className="flex gap-2">
+            <input readOnly className="input font-mono text-[12px]" value={link.url} onFocus={(e) => e.currentTarget.select()} aria-label={t("招待のリンク")} />
+            <button type="button" className="btn shrink-0" onClick={() => void navigator.clipboard.writeText(link.url).then(() => toast(t("リンクをコピーしました")))}>
+              <Copy size={14} /> {t("コピー")}
+            </button>
+          </div>
+          <div className="text-[12px] text-soft">
+            {t("このリンクは、ここで一度だけ表示されます。相手にだけ渡してください。使える期限: {0}", formatDateTime(link.expiresAt))}
+          </div>
+        </div>
+      )}
+      <div>
+        <div className="text-[12.5px] font-semibold mb-1">{t("招待の一覧")}</div>
+        {invites.isLoading ? (
+          <Spinner />
+        ) : !invites.data?.length ? (
+          <div className="text-[13px] text-faint">{t("まだありません。")}</div>
+        ) : (
+          <div className="divide-y divide-[var(--border)] border-y border-c">
+            {invites.data.map((i) => (
+              <div key={i.id} className="flex items-center gap-2 py-2 text-[13px]">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">{i.email}</div>
+                  <div className="text-[12px] text-soft truncate">
+                    {status(i)} · {t("招待: {0}", userById(i.invitedBy ?? "")?.name ?? "")} · {i.accessDays ? t("参加できる期間 {0} 日", i.accessDays) : t("期限なし")}
+                  </div>
+                </div>
+                {!i.acceptedAt && !i.revokedAt && i.expiresAt > Date.now() && (
+                  <button
+                    className="btn text-xs"
+                    onClick={() =>
+                      void ChatApi.revokeInvite(ch.id, i.id)
+                        .then(() => qc.invalidateQueries({ queryKey: ["chat-invites", ch.id] }))
+                        .then(() => toast(t("招待を取り消しました")))
+                        .catch(fail)
+                    }
+                  >
+                    {t("取り消す")}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div>
@@ -398,7 +532,7 @@ export function UserPicker({
   const [q, setQ] = useState("");
   const query = q.trim().toLowerCase();
   const list = users
-    .filter((u) => (includeMe || u.id !== me.id) && !exclude?.has(u.id))
+    .filter((u) => (includeMe || u.id !== me.id) && !exclude?.has(u.id) && u.role !== "guest")
     .filter((u) => !query || u.name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query))
     .sort((a, b) => Number(selected.has(b.id)) - Number(selected.has(a.id)) || a.name.localeCompare(b.name));
   const toggle = (id: string) => {

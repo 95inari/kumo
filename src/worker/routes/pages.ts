@@ -4,6 +4,7 @@ import type { AppEnv, Env } from "../env";
 import { H_USER } from "../env";
 import type { Access, PageType, User, SearchResult, Notification } from "../../shared/types";
 import { atLeast } from "../../shared/types";
+import { guestPeers } from "../guests";
 import { getAccessMap, getPageAccess } from "../access";
 import { notify } from "../hub";
 import { headerJson, newId, normEmail, now, parseJson, randomToken } from "../lib/util";
@@ -58,6 +59,15 @@ pageRoutes.patch("/me", async (c) => {
 });
 
 pageRoutes.get("/users", async (c) => {
+  const user = c.get("user");
+  if (user.role === "guest") {
+    // 外部ゲストには、同じチャンネルの人の名前とアイコンだけ（ほかの人のメールアドレスは渡さない）
+    const peers = await guestPeers(c.env, user.id);
+    const { results } = await c.env.DB.prepare("SELECT * FROM users WHERE disabled = 0 AND id IN (SELECT value FROM json_each(?)) ORDER BY name")
+      .bind(JSON.stringify(peers))
+      .all<UserRow>();
+    return c.json(results.map((r) => ({ ...toUser(r), email: r.id === user.id ? r.email : "" })));
+  }
   const { results } = await c.env.DB.prepare("SELECT * FROM users WHERE disabled = 0 ORDER BY name").all<UserRow>();
   return c.json(results.map(toUser));
 });
@@ -424,6 +434,8 @@ pageRoutes.delete("/pages/:id/permanent", async (c) => {
       c.env.DB.prepare("DELETE FROM chat_members WHERE page_id = ?").bind(pid),
       c.env.DB.prepare("DELETE FROM chat_threads WHERE page_id = ?").bind(pid),
       c.env.DB.prepare("DELETE FROM chat_saved WHERE page_id = ?").bind(pid),
+      c.env.DB.prepare("DELETE FROM guest_channels WHERE page_id = ?").bind(pid),
+      c.env.DB.prepare("DELETE FROM guest_invites WHERE page_id = ?").bind(pid),
     );
     // チャンネルのメッセージの索引（page_id は索引の対象外なので、チャンネルのときだけ消す）
     if (batch.find((b) => b.id === pid)?.type === "chat") stmts.push(c.env.DB.prepare("DELETE FROM chat_fts WHERE page_id = ?").bind(pid));
@@ -630,7 +642,16 @@ pageRoutes.get("/notifications", async (c) => {
     anchor: (n.anchor as string) ?? null,
     pageTitle: (n.page_title as string) ?? null,
     actor: n.a_id
-      ? toUser({ id: n.a_id as string, email: n.a_email as string, name: n.a_name as string, avatar_url: n.a_avatar as string, role: n.a_role as string, color: n.a_color as string, disabled: 0 })
+      ? toUser({
+          id: n.a_id as string,
+          // 外部ゲストには、ほかの人のメールアドレスを渡さない
+          email: user.role === "guest" ? "" : (n.a_email as string),
+          name: n.a_name as string,
+          avatar_url: n.a_avatar as string,
+          role: n.a_role as string,
+          color: n.a_color as string,
+          disabled: 0,
+        })
       : null,
     body: (n.body as string) ?? "",
     readAt: (n.read_at as number) ?? null,

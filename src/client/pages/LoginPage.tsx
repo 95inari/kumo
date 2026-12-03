@@ -12,6 +12,9 @@ const ERRORS: Record<string, string> = {
   userinfo: t("Google アカウント情報を取得できませんでした。"),
   unverified: t("メールアドレスが確認済みの Google アカウントでログインしてください。"),
   blocked: t("このネットワークまたは端末からのアクセスは管理者によってブロックされています。"),
+  invite_invalid: t("招待のリンクが無効か、期限が切れています。招待した人に新しいリンクを頼んでください。"),
+  invite_email: t("招待されたメールアドレスと違うアカウントです。招待されたメールアドレスの Google アカウントを選んで、もう一度ログインしてください。"),
+  invite_closed: t("この招待は使えなくなりました（チャンネルの設定が変わったなど）。招待した人に確かめてください。"),
 };
 
 export function LoginPage() {
@@ -23,15 +26,20 @@ export function LoginPage() {
   const [name, setName] = useState("");
   const [devError, setDevError] = useState<string | null>(null);
   const [guestBusy, setGuestBusy] = useState(false);
+  // 外部ゲストの招待リンクから来たとき（リンクのトークンはサーバーがクッキーに移してある）
+  const fromInvite = params.get("invite") === "1";
+  const invite = useQuery({ queryKey: ["invite-info"], queryFn: Api.inviteInfo, enabled: fromInvite, retry: false });
+  const inv = invite.data?.invite ?? null;
 
   const devLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setDevError(null);
     try {
-      await Api.devLogin(email, name || undefined);
-      location.href = returnTo;
+      const r = await Api.devLogin(email, name || undefined);
+      location.href = r.pageId ? `/chat/${encodeURIComponent(r.pageId)}` : returnTo;
     } catch (err) {
-      setDevError((err as Error).message === "not_allowed" ? ERRORS.not_allowed : (err as Error).message);
+      const code = (err as Error).message;
+      setDevError(ERRORS[code] ?? code);
     }
   };
 
@@ -42,8 +50,15 @@ export function LoginPage() {
           <img src="/favicon.svg" alt="" className="h-8 w-8" />
           <div className="text-xl font-semibold">Kumo</div>
         </div>
-        <h1 className="text-lg font-semibold mb-1">{t("ログイン")}</h1>
-        {!(cfg.data?.demo && !cfg.data.google) && <p className="text-sm text-soft mb-6">{t("管理者に招待されたアカウントでログインしてください。")}</p>}
+        <h1 className="text-lg font-semibold mb-1">{inv ? t("#{0} への招待", inv.channel) : t("ログイン")}</h1>
+        {inv ? (
+          <div className="text-sm text-soft mb-6 space-y-2">
+            <p>{t("{0} さんが、外部ゲストとして #{1} に招待しています。参加すると、このチャンネルだけを見たり書いたりできます。", inv.inviter, inv.channel)}</p>
+            <p>{t("招待されたメールアドレス（{0}）の Google アカウントでログインしてください。", inv.email)}</p>
+          </div>
+        ) : (
+          !(cfg.data?.demo && !cfg.data.google) && <p className="text-sm text-soft mb-6">{t("管理者に招待されたアカウントでログインしてください。")}</p>
+        )}
         {error && (
           <div className="mb-4 rounded-md border border-red-300 bg-red-50 dark:bg-red-950/40 dark:border-red-900 px-3 py-2 text-sm text-red-700 dark:text-red-300">
             {ERRORS[error] ?? t("ログインに失敗しました。")}

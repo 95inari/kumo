@@ -2,21 +2,29 @@ import { Server, type Connection, type ConnectionContext } from "partyserver";
 import type { Env } from "../env";
 import { H_USER } from "../env";
 import type { User } from "../../shared/types";
+import { guestPeers } from "../guests";
 
 interface HubConnState {
   userId: string;
   pageId: string | null;
+  /** 外部ゲスト: ワークスペース全体の知らせは送らず、在席は同じチャンネルの人だけ */
+  guest?: boolean;
+  /** ゲストと同じチャンネルにいる人（つないだときに調べる） */
+  peers?: string[];
 }
 
 /** ワークスペース全体のイベント配信（ページ更新・在席表示・通知） */
 export class WorkspaceHub extends Server<Env> {
-  onConnect(conn: Connection, ctx: ConnectionContext) {
+  async onConnect(conn: Connection, ctx: ConnectionContext) {
     const user = JSON.parse(ctx.request.headers.get(H_USER) ?? "null") as User | null;
     if (!user) {
       conn.close(4001, "unauthorized");
       return;
     }
-    conn.setState({ userId: user.id, pageId: null } satisfies HubConnState);
+    const guest = user.role === "guest";
+    conn.setState({ userId: user.id, pageId: null, ...(guest ? { guest } : {}) } satisfies HubConnState);
+    // ゲストと同じチャンネルの人は、あとから調べて覚える（調べ終わるまでは自分だけ）
+    if (guest) conn.setState({ ...(conn.state as HubConnState), peers: await guestPeers(this.env, user.id) });
     this.sendPresence();
   }
 
@@ -25,7 +33,8 @@ export class WorkspaceHub extends Server<Env> {
     try {
       const msg = JSON.parse(message) as { type: string; pageId?: string | null };
       if (msg.type === "presence") {
-        const s = conn.state as HubConnState;
+        const s = conn.state as HubConnState | null;
+        if (!s) return;
         conn.setState({ ...s, pageId: msg.pageId ?? null });
         this.sendPresence();
       }
@@ -50,13 +59,29 @@ export class WorkspaceHub extends Server<Env> {
       if (!viewers[s.pageId].includes(s.userId)) viewers[s.pageId].push(s.userId);
     }
     viewers["__online__"] = [...online];
-    this.broadcast(JSON.stringify({ type: "presence", viewers }));
+    const all = JSON.stringify({ type: "presence", viewers });
+    for (const c of this.getConnections()) {
+      const s = c.state as HubConnState | null;
+      if (!s) continue;
+      if (!s.guest) {
+        c.send(all);
+        continue;
+      }
+      // ゲストには、同じチャンネルの人がオンラインかどうかだけ（だれがどのページを見ているかは送らない）
+      const peers = new Set(s.peers ?? [s.userId]);
+      c.send(JSON.stringify({ type: "presence", viewers: { __online__: [...online].filter((u) => peers.has(u)) } }));
+    }
   }
 
   async onRequest(req: Request): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === "/broadcast" && req.method === "POST") {
-      this.broadcast(await req.text());
+      // ワークスペース全体への知らせは、外部ゲストには送らない
+      const data = await req.text();
+      for (const c of this.getConnections()) {
+        const s = c.state as HubConnState | null;
+        if (s && !s.guest) c.send(data);
+      }
       return Response.json({ ok: true });
     }
     if (url.pathname === "/send" && req.method === "POST") {
@@ -67,6 +92,16 @@ export class WorkspaceHub extends Server<Env> {
       for (const c of this.getConnections()) {
         const s = c.state as HubConnState | null;
         if (s && users.has(s.userId)) c.send(data);
+      }
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === "/kick" && req.method === "POST") {
+      // この人たちの接続をすぐ切る（外部ゲストを外したときなど）
+      const { userIds } = await req.json<{ userIds: string[] }>();
+      const ids = new Set(userIds);
+      for (const c of this.getConnections()) {
+        const s = c.state as HubConnState | null;
+        if (s && ids.has(s.userId)) c.close(4003, "forbidden");
       }
       return Response.json({ ok: true });
     }

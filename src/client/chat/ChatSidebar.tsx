@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import clsx from "clsx";
-import { AtSign, Bookmark, ChevronDown, ChevronRight, Hash, Lock, Menu as MenuIcon, MessagesSquare, Plus, Search, SquarePen, Star } from "lucide-react";
+import { AtSign, Bookmark, ChevronDown, ChevronRight, Globe, Hash, Languages, Lock, LogOut, Menu as MenuIcon, MessagesSquare, Plus, Search, SquarePen, Star } from "lucide-react";
 import type { ChatConversation } from "../../shared/chat";
 import { useApp } from "../lib/app";
+import { Api } from "../lib/api";
+import { LanguageDialog } from "../components/LanguagePicker";
 import { t } from "../lib/i18n";
 import { Avatar, MenuButton, Spinner } from "../components/ui";
 import { byName, conversationName, useChatOverview } from "./api";
@@ -28,6 +30,9 @@ export function ChatSidebar({ current }: { current: string | null }) {
   const [dialog, setDialog] = useState<null | "create" | "browse" | "dm">(null);
   const [folded, setFolded] = useState<Set<string>>(loadFolded);
   const [filter, setFilter] = useState("");
+  const [languageOpen, setLanguageOpen] = useState(false);
+  // 外部ゲストは、参加しているチャンネルだけ（作る・探す・DM はなし）
+  const guest = me.role === "guest";
   const convs = overview.data?.conversations ?? [];
   const named = convs.map((c) => ({ ...c, name: conversationName(c, me, userById) }));
   const q = filter.trim().toLowerCase();
@@ -57,7 +62,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
   return (
     <div className="h-full w-full flex flex-col bg-[color-mix(in_srgb,var(--accent)_3%,var(--bg))]">
       <div className="h-[52px] shrink-0 flex items-center gap-1 px-2 border-b border-c">
-        {!sidebarOpen && (
+        {!sidebarOpen && !guest && (
           <button className="btn btn-ghost p-1.5" onClick={() => setSidebarOpen(true)} title={t("サイドバーを開く")} aria-label={t("サイドバーを開く")}>
             <MenuIcon size={18} />
           </button>
@@ -66,9 +71,12 @@ export function ChatSidebar({ current }: { current: string | null }) {
           <MessagesSquare size={18} className="text-[var(--accent)]" />
           {t("チャット")}
         </span>
-        <button className="btn btn-ghost p-1.5" title={t("新しいメッセージ")} aria-label={t("新しいメッセージ")} onClick={() => setDialog("dm")}>
-          <SquarePen size={17} />
-        </button>
+        {guest ? <GuestMenu onLanguage={() => setLanguageOpen(true)} /> : (
+          <button className="btn btn-ghost p-1.5" title={t("新しいメッセージ")} aria-label={t("新しいメッセージ")} onClick={() => setDialog("dm")}>
+            <SquarePen size={17} />
+          </button>
+        )}
+        <LanguageDialog open={languageOpen} onClose={() => setLanguageOpen(false)} />
       </div>
       <div className="px-2 pt-2 shrink-0">
         <div className="relative">
@@ -99,7 +107,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
               items={channels}
               current={current}
               action={
-                <MenuButton
+                guest ? undefined : <MenuButton
                   button={({ onClick }) => (
                     <button className="p-0.5 rounded hover-bg text-faint opacity-0 group-hover:opacity-100" onClick={onClick} title={t("チャンネルを追加")} aria-label={t("チャンネルを追加")}>
                       <Plus size={14} />
@@ -109,7 +117,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
                 />
               }
               footer={
-                <MenuButton
+                guest ? undefined : <MenuButton
                   button={({ onClick }) => (
                     <button className="w-full flex items-center gap-2 h-[30px] px-2 rounded-md hover-bg text-soft" onClick={onClick}>
                       <span className="w-5 h-5 rounded bg-soft border border-c flex items-center justify-center">
@@ -122,7 +130,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
                 />
               }
             />
-            <Group
+            {!guest && <Group
               id="dms"
               title={t("ダイレクトメッセージ")}
               folded={folded}
@@ -142,7 +150,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
                   {t("メッセージを送る相手を選ぶ")}
                 </button>
               }
-            />
+            />}
           </>
         )}
       </nav>
@@ -152,6 +160,35 @@ export function ChatSidebar({ current }: { current: string | null }) {
       {/* 一覧の項目のキーボード操作: ⌥↑↓ で前後の会話へ */}
       <KeyNav ids={[...starred, ...channels, ...dms].map((c) => c.id)} current={current} onGo={(id) => navigate(`/chat/${id}`)} />
     </div>
+  );
+}
+
+/** 外部ゲストのアカウントのメニュー（言語・ログアウトだけ） */
+function GuestMenu({ onLanguage }: { onLanguage: () => void }) {
+  const { me } = useApp();
+  return (
+    <MenuButton
+      placement="bottom-end"
+      button={({ onClick }) => (
+        <button className="rounded-full hover:ring-2 hover:ring-[var(--border)]" onClick={onClick} title={me.name} aria-label={t("アカウント")}>
+          <Avatar user={me} size={26} />
+        </button>
+      )}
+      items={[
+        { label: <span className="text-faint text-xs">{me.email}</span>, disabled: true },
+        { label: <span className="text-faint text-xs">{t("外部ゲストとして参加しています")}</span>, disabled: true },
+        { divider: true, label: "" },
+        { label: t("言語"), icon: <Languages size={15} />, onClick: onLanguage },
+        {
+          label: t("ログアウト"),
+          icon: <LogOut size={15} />,
+          onClick: async () => {
+            await Api.logout();
+            location.href = "/login";
+          },
+        },
+      ]}
+    />
   );
 }
 
@@ -238,6 +275,8 @@ function ConversationRow({ c, active }: { c: ChatConversation; active: boolean }
           ) : (
             <Avatar user={me} size={18} />
           )
+        ) : c.guests ? (
+          <Globe size={14} aria-label={t("外部ゲストが参加できるチャンネル")} />
         ) : c.private ? (
           <Lock size={14} />
         ) : (

@@ -2,7 +2,7 @@ import type { Env } from "../env";
 import { H_ACCESS, H_SESSION, H_SHARE, H_USER } from "../env";
 import type { Access, User } from "../../shared/types";
 import { getPageAccess } from "../access";
-import { isSessionStillValid } from "../auth";
+import { sessionRole } from "../auth";
 import { canViewWithShareToken } from "./share";
 
 /**
@@ -48,7 +48,7 @@ export function isRecheckRequest(message: string): boolean {
   }
 }
 
-export type Recheck = { close: [code: number, reason: string] } | { access: Access; archived: boolean };
+export type Recheck = { close: [code: number, reason: string] } | { access: Access; archived: boolean; role?: User["role"] };
 
 /**
  * 接続のセッション・権限を確かめ直す。
@@ -61,9 +61,10 @@ export async function recheckConnection(env: Env, pageId: string, s: ConnState, 
     if (!shareOk.has(s.share)) shareOk.set(s.share, canViewWithShareToken(env, s.share, pageId));
     return (await shareOk.get(s.share)) ? { access: s.access, archived: false } : { close: [4003, "share revoked"] };
   }
-  if (s.sessionId && !(await isSessionStillValid(env, s.sessionId))) return { close: [4001, "session revoked"] };
-  const { access, archived } = await getPageAccess(env, s.user, pageId);
+  const role = s.sessionId ? await sessionRole(env, s.sessionId) : s.user.role;
+  if (!role) return { close: [4001, "session revoked"] };
+  const { access, archived } = await getPageAccess(env, { ...s.user, role }, pageId);
   if (access === "none") return { close: [4003, "forbidden"] };
   // ゴミ箱のページは閲覧のみ（接続したときと同じ扱い）
-  return { access: archived ? "view" : access, archived };
+  return { access: archived ? "view" : access, archived, role };
 }

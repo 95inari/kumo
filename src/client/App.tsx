@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Api } from "./lib/api";
 import { hasChosenLocale, locale, setLocale, t, timeZone } from "./lib/i18n";
@@ -61,6 +61,27 @@ function AuthedApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meId]);
   if (me.isLoading || !me.data) return <FullSpinner />;
+  // 外部ゲストは、チャット画面だけ（Kumo のサイドバーやページは出さない）
+  if (me.data.role === "guest") {
+    return (
+      <AppProvider me={me.data}>
+        <div className="h-full flex overflow-hidden">
+          <main className="flex-1 min-w-0 h-full overflow-hidden flex flex-col">
+            <Suspense fallback={<FullSpinner />}>
+              <Routes>
+                <Route path="/chat" element={<ChatPage />} />
+                <Route path="/chat/threads" element={<ChatPage section="threads" />} />
+                <Route path="/chat/activity" element={<ChatPage section="activity" />} />
+                <Route path="/chat/saved" element={<ChatPage section="saved" />} />
+                <Route path="/chat/:id" element={<ChatPage />} />
+                <Route path="*" element={<Navigate to="/chat" replace />} />
+              </Routes>
+            </Suspense>
+          </main>
+        </div>
+      </AppProvider>
+    );
+  }
   return (
     <AppProvider me={me.data}>
       <Layout>

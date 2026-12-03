@@ -34,6 +34,7 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 | Permissions and sharing | Per-page access (everyone, or per user: full, edit, view, none; inherited by subpages) / public web links (view-only, no sign-in) |
 | Import | Import a Notion export ("Markdown & CSV" ZIP) with page hierarchy, content, databases, and images |
 | Chat | Public and private channels plus direct messages, with threads, reactions, @mentions, pins, save for later, typing indicators, unread markers, and search. Sidebar → "Chat" ([details](#chat-and-add-to-database)) |
+| External guests | Invite people outside the workspace (partners, clients) to chosen private channels only, with an invite link ([details](#external-guests)) |
 | Add to database | Select text in a document or channel and put it straight into a database row or field (date, select, person, number, …), with a link back to the source and undo |
 | Knowledge summaries | Muse (or the Claude API) turns decisions, how-tos, FAQs and more from channels and Google Meet notes ("Notes by Gemini") into a knowledge base ([details](#knowledge-summaries)) |
 
@@ -100,6 +101,22 @@ To put text into a database, open **Add to database** from:
 - **Documents**: 🗄 in the formatting toolbar that appears when you select text
 
 Pick the database, the row (a new row or an existing one), and the field, and check the preview. "12/5" or "next Friday" become dates, "15k" becomes a number, select options are matched by name (or added), and "@name" becomes a person. A new row gets the selected text as a quote with a link to the source, and the row's **Sources** section links back. Right after sending you can **Undo**. Save frequent destinations as presets for one-click use.
+
+### External guests
+
+Invite people from outside the workspace, such as partners or clients, to specific private channels only.
+
+1. An admin turns it on in **Admin → External guests** (off by default) and chooses who can invite (admins and channel creators, or admins only), the maximum number of guests, and allowed or blocked email domains.
+2. The channel's creator or an admin turns on **Allow inviting external guests** in the private channel's details, then creates an invite link in the **External guests** tab with the person's email address and an access period (7, 30, or 90 days, or no expiry). Kumo doesn't send email, so you send the link yourself.
+3. The guest opens the link and signs in with the Google account of the invited email address.
+
+How it's protected:
+
+- Guests can only use the chat in the channels they were invited to. Pages, databases, other channels, DMs, search, AI connections, and admin pages are closed to them, and they can't see members' email addresses. The server allowlists the APIs a guest may call and refuses everything else, so new APIs stay closed to guests by default.
+- An invite link works once and expires after 7 days. It can only be accepted with a Google-verified email address that matches the invitation, so a forwarded link is useless to anyone else. Kumo stores only a hash of the link.
+- Guests sign in again every 7 days. Removing a guest, an expired access period, turning off external guests in the channel, or an admin turning the feature off takes effect immediately, including open connections.
+- Members see an "external guests" banner in channels that allow guests, and chat attachments are served only to people who can see the channel.
+- Creating, accepting, and revoking invites and removing guests are recorded in **Admin → Access log**.
 
 ## Knowledge summaries
 
@@ -231,7 +248,7 @@ For a custom domain, set `APP_URL` in `wrangler.jsonc` and register the redirect
 
 ## Updating
 
-- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (chat and knowledge summaries add migrations `0008`–`0013` and the `ChatRoom` Durable Object; both are applied by this step. `0013` removes the Slack integration's settings).
+- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (chat, external guests, and knowledge summaries add migrations `0008`–`0014` and the `ChatRoom` Durable Object; both are applied by this step. `0013` removes the Slack integration's settings).
 - **Deployed with the Deploy button:** bring this repository's changes into the repository that was created for you and push; it deploys automatically.
 
 ## Cost
@@ -246,6 +263,7 @@ Small teams can run Kumo within the Workers Free plan (D1, R2, and SQLite-backed
 - Databases: one-way relations only / month view only for calendars / grouping only in the board view (no summary row in tables) / single-level AND/OR filters
 - Synced blocks and Notion AI are out of scope
 - Chat: notifications appear only inside Kumo (no push or email notifications). Knowledge summaries don't revisit replies added to a thread after it was summarized
+- External guests: sign-in is Google only. Nothing can stop a guest from copying what they saw or keeping files they downloaded. Files attached before external guests were enabled keep working as unguessable links
 
 ## Support
 

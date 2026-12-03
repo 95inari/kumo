@@ -52,6 +52,8 @@ mcpRoutes.on(["GET", "POST"], "/oauth/authorize", guard, async (c) => {
     if (req.method === "POST") return c.json({ error: "session_expired" }, 401);
     return c.redirect(`/login?return_to=${encodeURIComponent("/oauth/authorize" + new URL(req.url).search)}`);
   }
+  // 外部ゲストは AI 連携を使えない
+  if (session.user.role === "guest") return c.json({ error: "forbidden" }, 403);
   const t = c.get("t");
   try {
     if (req.method === "GET") {

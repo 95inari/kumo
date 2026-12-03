@@ -67,7 +67,8 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
   const qc = useQueryClient();
   const theme = useThemeState();
   const usersQ = useQuery({ queryKey: ["users"], queryFn: Api.users });
-  const pagesQ = useQuery({ queryKey: ["pages"], queryFn: Api.pages });
+  // 外部ゲストはページの一覧を使えない（チャットだけ）
+  const pagesQ = useQuery({ queryKey: ["pages"], queryFn: Api.pages, enabled: me.role !== "guest" });
   const [viewers, setViewers] = useState<Record<string, string[]>>({});
   const [hubConnected, setHubConnected] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 768);
@@ -104,6 +105,7 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
           case "pages":
             void qc.invalidateQueries({ queryKey: ["pages"] });
             void qc.invalidateQueries({ queryKey: ["page"] });
+            void qc.invalidateQueries({ queryKey: ["chat-channel"] });
             void qc.invalidateQueries({ queryKey: ["recents"] });
             void qc.invalidateQueries({ queryKey: ["trash"] });
             void qc.invalidateQueries({ queryKey: ["templates"] });
@@ -125,8 +127,10 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
             if (e.parent) void qc.invalidateQueries({ queryKey: ["chat-threads"] });
             break;
           case "chat-sync":
-            // ほかの端末で読んだ・招待された など
+            // ほかの端末で読んだ・招待された・チャンネルの設定が変わった など
             void qc.invalidateQueries({ queryKey: ["chat-overview"] });
+            void qc.invalidateQueries({ queryKey: ["chat-channel", e.pageId] });
+            void qc.invalidateQueries({ queryKey: ["chat-members", e.pageId] });
             void qc.invalidateQueries({ queryKey: ["chat-threads"] });
             void qc.invalidateQueries({ queryKey: ["chat-activity"] });
             break;

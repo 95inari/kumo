@@ -5,6 +5,7 @@ import type { Role, User } from "../shared/types";
 import { colorFor, isLocalHost, newId, normEmail, now, randomToken, sha256, base64url } from "./lib/util";
 import { clientInfo, ensureDeviceId, logAccess, notifyAdmins, touchSession, type ClientInfo } from "./security";
 import { DEMO_REPO_URL, isDemo, isGuestEmail } from "./lib/demo-flags";
+import { GUEST_SESSION_TTL, INVITE_COOKIE, acceptInvite, guestChannel, hasGuestAccess, isInviteToken, maskEmail, openInvite } from "./guests";
 
 const SESSION_COOKIE = "kumo_session";
 const OAUTH_COOKIE = "kumo_oauth";
@@ -49,19 +50,30 @@ const allowedDomainsFromEnv = (env: Env) =>
 export const devLoginEnabled = (env: Env, url: URL) => env.DEV_LOGIN === "true" && isLocalHost(url);
 
 /** メールアドレスがログインを許可されているか。許可されていればロールを返す */
+/**
+ * ログインできる人の役割。管理者・メンバー（許可リスト・ドメイン）が先で、どちらでもなければ外部ゲスト（有効な参加があるときだけ）。
+ * セッションを読むたびに呼ぶので、許可リストから外す・ゲストの参加をなくすと、次のリクエストからログアウト扱いになる
+ */
 export async function resolveAllowedRole(env: Env, emailRaw: string): Promise<Role | null> {
+  const member = await memberRole(env, emailRaw);
+  if (member) return member;
+  return (await hasGuestAccess(env, normEmail(emailRaw))) ? "guest" : null;
+}
+
+/** 管理者・メンバーとしての役割（外部ゲストは含めない） */
+export async function memberRole(env: Env, emailRaw: string): Promise<"admin" | "member" | null> {
   const email = normEmail(emailRaw);
   if (bootstrapAdmins(env).includes(email)) return "admin";
   // デモのゲストはメンバーとして入れる（デモモードのときだけ）
   if (isDemo(env) && isGuestEmail(email)) return "member";
   const disabled = await env.DB.prepare("SELECT 1 FROM users WHERE email = ? AND disabled = 1").bind(email).first();
   const explicit = await env.DB.prepare("SELECT role FROM allowed_emails WHERE email = ?").bind(email).first<{ role: string }>();
-  if (explicit) return explicit.role as Role;
+  if (explicit) return explicit.role === "admin" ? "admin" : "member";
   // 管理者に削除されたユーザーはドメイン許可でも入れない（個別に再登録すれば解除）
   if (disabled) return null;
   const domain = email.split("@")[1] ?? "";
   const d = await env.DB.prepare("SELECT role FROM allowed_domains WHERE domain = ?").bind(domain).first<{ role: string }>();
-  if (d) return d.role as Role;
+  if (d) return d.role === "admin" ? "admin" : "member";
   if (allowedDomainsFromEnv(env).includes(domain)) return "member";
   return null;
 }
@@ -92,12 +104,14 @@ export async function createSession(c: Context<AppEnv>, user: User) {
   const token = randomToken();
   const id = await sha256(token);
   const t = now();
+  // 外部ゲストは短く（延長もしない）
+  const ttl = user.role === "guest" ? GUEST_SESSION_TTL : SESSION_TTL;
   const info = clientInfo(c.req.raw);
   const deviceId = ensureDeviceId(c);
   await c.env.DB.prepare(
     "INSERT INTO sessions (id, user_id, expires_at, created_at, user_agent, ip, country, city, device_id, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   )
-    .bind(id, user.id, t + SESSION_TTL, t, info.userAgent, info.ip, info.country, info.city, deviceId, t)
+    .bind(id, user.id, t + ttl, t, info.userAgent, info.ip, info.country, info.city, deviceId, t)
     .run();
   await logAccess(c.env, { event: "login", info, userId: user.id, email: user.email, sessionId: id, deviceId });
   c.executionCtx.waitUntil(checkNewLocation(c.env, user, info).catch((e) => console.warn("checkNewLocation", e)));
@@ -107,7 +121,7 @@ export async function createSession(c: Context<AppEnv>, user: User) {
     secure: url.protocol === "https:",
     sameSite: "Lax",
     path: "/",
-    maxAge: SESSION_TTL / 1000,
+    maxAge: ttl / 1000,
   });
 }
 
@@ -166,10 +180,10 @@ export async function readSession(env: Env, cookieHeader: string | null | undefi
 export async function readSessionToken(env: Env, token: string): Promise<SessionInfo | null> {
   const id = await sha256(token);
   const row = await env.DB.prepare(
-    `SELECT s.id AS sid, s.expires_at, u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
+    `SELECT s.id AS sid, s.expires_at, s.created_at AS s_created, u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
   )
     .bind(id)
-    .first<UserRow & { sid: string; expires_at: number }>();
+    .first<UserRow & { sid: string; expires_at: number; s_created: number }>();
   if (!row || row.expires_at < now() || row.disabled) return null;
   // 許可リストからの削除・ロール変更を即時反映
   const role = await resolveAllowedRole(env, row.email);
@@ -177,6 +191,11 @@ export async function readSessionToken(env: Env, token: string): Promise<Session
   if (role !== row.role) {
     await env.DB.prepare("UPDATE users SET role = ? WHERE id = ?").bind(role, row.id).run();
     row.role = role;
+  }
+  // 外部ゲストは、ログインしてから決まった日数で必ずログインし直す（メンバーからゲストになった人の古いセッションも）
+  if (role === "guest") {
+    if (row.s_created + GUEST_SESSION_TTL < now()) return null;
+    return { user: toUser(row), sessionId: id };
   }
   // 期限の半分を切ったら延長
   if (row.expires_at - now() < SESSION_TTL / 2) {
@@ -187,13 +206,20 @@ export async function readSessionToken(env: Env, token: string): Promise<Session
 
 /** セッションIDが今も有効か（Durable Object からの再検証用） */
 export async function isSessionStillValid(env: Env, sessionId: string): Promise<boolean> {
+  return (await sessionRole(env, sessionId)) !== null;
+}
+
+/** セッションの今の役割（無効なら null）。接続したあとで役割が変わっても、確かめ直すときはこちらを使う */
+export async function sessionRole(env: Env, sessionId: string): Promise<Role | null> {
   const row = await env.DB.prepare(
-    "SELECT u.email, u.disabled, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?",
+    "SELECT u.email, u.disabled, s.expires_at, s.created_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?",
   )
     .bind(sessionId)
-    .first<{ email: string; disabled: number; expires_at: number }>();
-  if (!row || row.disabled || row.expires_at < now()) return false;
-  return (await resolveAllowedRole(env, row.email)) !== null;
+    .first<{ email: string; disabled: number; expires_at: number; created_at: number }>();
+  if (!row || row.disabled || row.expires_at < now()) return null;
+  const role = await resolveAllowedRole(env, row.email);
+  if (role === "guest" && row.created_at + GUEST_SESSION_TTL < now()) return null;
+  return role;
 }
 
 export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
@@ -298,6 +324,20 @@ authRoutes.get("/google/callback", async (c) => {
     await logAccess(c.env, { event: "login_failed", info: clientInfo(c.req.raw), email: info.email ?? null, deviceId: ensureDeviceId(c), detail: "unverified" });
     return c.redirect("/login?error=unverified");
   }
+  // 外部ゲストの招待リンクから来たとき
+  const invite = getCookie(c, INVITE_COOKIE);
+  if (invite) {
+    const r = await acceptInvite(c, invite, { email: info.email, name: info.name, picture: info.picture });
+    // 違うアカウントで入ったときは、招待を残したまま選び直してもらう
+    if (!r.ok) {
+      if (r.error !== "invite_email") deleteCookie(c, INVITE_COOKIE, { path: "/auth" });
+      await logAccess(c.env, { event: "login_failed", info: clientInfo(c.req.raw), email: normEmail(info.email), deviceId: ensureDeviceId(c), detail: r.error });
+      return c.redirect(`/login?invite=1&error=${r.error}`);
+    }
+    deleteCookie(c, INVITE_COOKIE, { path: "/auth" });
+    await createSession(c, r.user);
+    return c.redirect(`/chat/${encodeURIComponent(r.pageId)}`);
+  }
   const role = await resolveAllowedRole(c.env, info.email);
   if (!role) {
     await recordDenied(c, normEmail(info.email), "not_allowed");
@@ -308,11 +348,49 @@ authRoutes.get("/google/callback", async (c) => {
   return c.redirect(safeReturnTo(saved.returnTo));
 });
 
+// ---- 外部ゲストの招待リンク ----
+/** 招待リンク: トークンを短い間だけクッキーに移し、URL から消してログイン画面へ（Referer や履歴に残さない） */
+authRoutes.get("/invite/:token", async (c) => {
+  c.header("Referrer-Policy", "no-referrer");
+  const token = c.req.param("token");
+  const info = clientInfo(c.req.raw);
+  // 無効なリンクを何度も試す相手は止める（トークンは推測できない長さだが、念のため）
+  const tries = await c.env.DB.prepare("SELECT count(*) AS n FROM access_logs WHERE event = 'login_failed' AND detail = 'invite_invalid' AND ip = ? AND created_at > ?")
+    .bind(info.ip, now() - 3600_000)
+    .first<number>("n");
+  const t = c.get("t");
+  if ((tries ?? 0) >= 30) return c.text(t("しばらくしてからもう一度お試しください"), 429);
+  if (!isInviteToken(token) || !(await openInvite(c.env, token))) {
+    await logAccess(c.env, { event: "login_failed", info, deviceId: ensureDeviceId(c), detail: "invite_invalid" });
+    return c.redirect("/login?error=invite_invalid");
+  }
+  setCookie(c, INVITE_COOKIE, token, { httpOnly: true, secure: new URL(c.req.url).protocol === "https:", sameSite: "Lax", path: "/auth", maxAge: 1800 });
+  return c.redirect("/login?invite=1");
+});
+
+/** ログイン画面に出す招待の中身（チャンネル名・招待した人・どのメールアドレスで入るか） */
+authRoutes.get("/invite-info", async (c) => {
+  const token = getCookie(c, INVITE_COOKIE);
+  const inv = token ? await openInvite(c.env, token) : null;
+  const channel = inv ? await guestChannel(c.env, inv.page_id) : null;
+  if (!inv || !channel) return c.json({ invite: null });
+  const inviter = await c.env.DB.prepare("SELECT name FROM users WHERE id = ?").bind(inv.invited_by).first<string>("name");
+  return c.json({ invite: { channel: channel.title, inviter: inviter ?? "", email: maskEmail(inv.email), expiresAt: inv.expires_at } });
+});
+
 // ---- 開発用ログイン（DEV_LOGIN=true かつ localhost のときだけ） ----
 authRoutes.post("/dev-login", async (c) => {
   if (!devLoginEnabled(c.env, new URL(c.req.url))) return c.json({ error: "disabled" }, 404);
   const body = await c.req.json<{ email?: string; name?: string }>();
   if (!body.email) return c.json({ error: "email required" }, 400);
+  const invite = getCookie(c, INVITE_COOKIE);
+  if (invite) {
+    const r = await acceptInvite(c, invite, { email: body.email, name: body.name });
+    if (!r.ok) return c.json({ error: r.error }, 403);
+    deleteCookie(c, INVITE_COOKIE, { path: "/auth" });
+    await createSession(c, r.user);
+    return c.json({ ok: true, user: r.user, pageId: r.pageId });
+  }
   const role = await resolveAllowedRole(c.env, body.email);
   if (!role) {
     await recordDenied(c, normEmail(body.email), "not_allowed (dev)");

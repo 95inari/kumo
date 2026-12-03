@@ -24,6 +24,7 @@ import { requestLocale, translator } from "./i18n";
 import { demoGuard, demoRoutes } from "./demo";
 import { connectionRoutes, mcpRoutes } from "./mcp/auth";
 import { ingestHandler, knowledgeAdminRoutes, knowledgeUserRoutes } from "./knowledge/routes";
+import { guestAdminRoutes, guestGuard } from "./guests";
 
 export { DocRoom } from "./do/DocRoom";
 // ボードの部屋は Excalidraw 版で BoardRoomV2 に改名（以前の tldraw 版のインスタンスを確実に入れ替えるため。データは移行で引き継ぐ）
@@ -59,10 +60,13 @@ app.post("/api/knowledge/ingest", demoGuard, ingestHandler);
 
 const api = new Hono<AppEnv>();
 api.use("*", requireAuth);
+// 外部ゲストは、許可した API だけ（それ以外はすべて 403。guests.ts）
+api.use("*", guestGuard);
 // デモモードでは、アップロード・取り込み・Web 公開・権限の変更を止める（ふつうの Kumo では何もしない）
 for (const path of ["/files", "/files/*", "/import/*", "/pages/:id/share", "/pages/:id/permissions"]) api.use(path, demoGuard);
 api.use("/admin/*", requireAdmin);
 api.route("/admin/knowledge", knowledgeAdminRoutes);
+api.route("/admin/guests", guestAdminRoutes);
 api.route("/admin", adminRoutes);
 api.route("/files", fileUploadRoutes);
 api.route("/databases", databaseRoutes);

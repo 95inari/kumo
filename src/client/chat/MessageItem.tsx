@@ -18,9 +18,11 @@ export interface MessageActions {
   edit: (seq: number, body: string) => void;
   remove: (seq: number) => void;
   openThread?: (seq: number) => void;
-  capture: (m: ChatMessage, text?: string) => void;
+  /** データベースに入れる（外部ゲストには無い） */
+  capture?: (m: ChatMessage, text?: string) => void;
   link: (m: ChatMessage) => string;
-  pin: (seq: number) => void;
+  /** ピン留め（外部ゲストには無い） */
+  pin?: (seq: number) => void;
   save: (m: ChatMessage) => void;
   isSaved: (seq: number) => boolean;
   startEdit: (seq: number) => void;
@@ -76,10 +78,10 @@ export function MessageItem({
 
   const copyLink = () => void navigator.clipboard.writeText(actions.link(m)).then(() => toast(t("リンクをコピーしました")));
   const menuItems: MenuItem[] = [
-    ...(canWrite ? [{ label: pinned ? t("ピン留めを外す") : t("チャンネルにピン留め"), icon: pinned ? <PinOff size={15} /> : <Pin size={15} />, onClick: () => actions.pin(m.seq) }] : []),
+    ...(canWrite && actions.pin ? [{ label: pinned ? t("ピン留めを外す") : t("チャンネルにピン留め"), icon: pinned ? <PinOff size={15} /> : <Pin size={15} />, onClick: () => actions.pin?.(m.seq) }] : []),
     { label: saved ? t("保存を外す") : t("あとで読むに保存"), icon: saved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />, onClick: () => actions.save(m) },
     { label: t("リンクをコピー"), icon: <Link2 size={15} />, onClick: copyLink },
-    { label: t("データベースに入れる"), icon: <DatabaseZap size={15} />, onClick: () => actions.capture(m) },
+    ...(actions.capture ? [{ label: t("データベースに入れる"), icon: <DatabaseZap size={15} />, onClick: () => actions.capture?.(m) }] : []),
     ...(mine && canWrite ? [{ divider: true, label: "" }, { label: t("メッセージを編集"), icon: <Pencil size={15} />, onClick: () => actions.startEdit(m.seq), hint: "↑" }] : []),
     ...((mine && canWrite) || canModerate
       ? [
@@ -131,6 +133,7 @@ export function MessageItem({
         {showHead && (
           <div className="flex items-baseline gap-2">
             <span className="font-bold text-[14.5px]">{user?.name ?? t("不明なユーザー")}</span>
+            {user?.role === "guest" && <GuestBadge />}
             <span className="text-[11px] text-faint" title={formatDateTime(m.createdAt)}>
               {timeOf(m.createdAt)}
             </span>
@@ -248,9 +251,11 @@ export function MessageItem({
           <ToolButton title={saved ? t("保存を外す") : t("あとで読むに保存")} onClick={() => actions.save(m)} active={saved}>
             {saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
           </ToolButton>
-          <ToolButton title={t("データベースに入れる")} onClick={() => actions.capture(m)}>
-            <DatabaseZap size={16} />
-          </ToolButton>
+          {actions.capture && (
+            <ToolButton title={t("データベースに入れる")} onClick={() => actions.capture?.(m)}>
+              <DatabaseZap size={16} />
+            </ToolButton>
+          )}
           <ToolButton title={t("その他")} onClick={(e) => setMenuAnchor(e.currentTarget)}>
             <MoreHorizontal size={16} />
           </ToolButton>
@@ -297,6 +302,15 @@ export function MessageItem({
         )}
       </Popover>
     </div>
+  );
+}
+
+/** 外部ゲストの印（名前の横・メンバーの一覧） */
+export function GuestBadge() {
+  return (
+    <span className="text-[10.5px] font-medium rounded border border-sky-300 text-sky-700 bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:bg-sky-950/40 px-1 leading-4" title={t("ワークスペースの外の人です")}>
+      {t("外部ゲスト")}
+    </span>
   );
 }
 
