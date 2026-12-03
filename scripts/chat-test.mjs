@@ -282,13 +282,23 @@ await call(`/api/chat/channels/${all.id}`, { method: "PATCH", cookie: A, json: {
 await call(`/api/chat/channels/${all.id}`, { method: "PATCH", cookie: A, json: { name: `お知らせ ${run}` } });
 assert.equal((await call(`/api/pages/${all.id}`, { cookie: A })).data.page.title, `お知らせ-${run}`);
 
+// 14. 並び順: 自分の一覧にある会話だけを並べる（ほかの ID は無視し、参加もさせない）。名前順に戻せる
+const solo = (await call("/api/chat/channels", { method: "POST", cookie: A, json: { name: `ひとり-${run}` } })).data;
+const order = [all.id, priv.id, channel.id, solo.id];
+await call("/api/chat/order", { method: "PUT", cookie: M, json: { ids: order } });
+const ordered = (await call("/api/chat/overview", { cookie: M })).data.conversations;
+assert.deepEqual([all.id, priv.id, channel.id].map((id) => ordered.find((c) => c.id === id)?.position), [0, 1, 2]);
+assert(!ordered.some((c) => c.id === solo.id), "ordering never joins a channel");
+await call("/api/chat/order", { method: "PUT", cookie: M, json: { ids: [], reset: true } });
+assert((await call("/api/chat/overview", { cookie: M })).data.conversations.every((c) => c.position === null));
+
 // 後片付け（完全に削除すると部屋も消える）
 a.close();
 m.close();
 await call(`/api/pages/${channel.id}`, { method: "DELETE", cookie: A });
 await call(`/api/pages/${channel.id}/permanent`, { method: "DELETE", cookie: A });
 await call(`/api/pages/${doc.id}`, { method: "DELETE", cookie: A });
-for (const id of [priv.id, all.id]) {
+for (const id of [priv.id, all.id, solo.id]) {
   await call(`/api/pages/${id}`, { method: "DELETE", cookie: A });
   await call(`/api/pages/${id}/permanent`, { method: "DELETE", cookie: A });
 }

@@ -21,6 +21,8 @@ export const ChatApi = {
     api(`/api/chat/channels/${encodeURIComponent(id)}`, { method: "PATCH", json: body }),
   join: (id: string) => api(`/api/chat/channels/${encodeURIComponent(id)}/join`, { method: "POST" }),
   leave: (id: string) => api(`/api/chat/channels/${encodeURIComponent(id)}/leave`, { method: "POST" }),
+  /** サイドバーの並び順（ids の順に並べる。reset で名前順に戻す） */
+  setOrder: (ids: string[], reset = false) => api("/api/chat/order", { method: "PUT", json: { ids, reset } }),
   setMine: (id: string, body: { muted?: boolean; starred?: boolean }) => api(`/api/chat/channels/${encodeURIComponent(id)}/me`, { method: "PATCH", json: body }),
   members: (id: string) => api<{ members: string[]; everyone: boolean }>(`/api/chat/channels/${encodeURIComponent(id)}/members`),
   addMembers: (id: string, userIds: string[]) =>
@@ -78,6 +80,9 @@ export function conversationName(c: Pick<ChatConversation, "dm" | "name" | "memb
 
 /** 一覧の並び: スターなし・ありはそれぞれ、チャンネルは名前順、DM は新しい順 */
 export const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+/** ドラッグで並べた順（並べていないものは後ろに名前順） */
+export const byPosition = (a: { name: string; position: number | null }, b: { name: string; position: number | null }) =>
+  (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER) || byName(a, b);
 
 /** 外部ゲストの管理（管理者） */
 export interface GuestAdmin {

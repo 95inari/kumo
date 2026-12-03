@@ -7,6 +7,7 @@
  *   PATCH  /channels/:id                    名前・トピック・非公開・全員参加
  *   POST   /channels/:id/join | /leave      参加する・抜ける
  *   PATCH  /channels/:id/me                 通知を止める・スター
+ *   PUT    /order                           サイドバーの並び順（ドラッグで並べた順。reset で名前順に戻す）
  *   GET    /channels/:id/members            参加者
  *   POST   /channels/:id/members            招待する
  *   DELETE /channels/:id/members/:userId    外す
@@ -107,6 +108,7 @@ chatRoutes.get("/overview", async (c) => {
     created_by: string | null;
     muted: number;
     starred: number;
+    position: number | null;
     last_seq: number;
     last_at: number;
     top_count: number;
@@ -118,12 +120,12 @@ chatRoutes.get("/overview", async (c) => {
   };
   const [convs, notes, threads] = await env.DB.batch([
     env.DB.prepare(
-      `WITH mine(page_id, muted, starred) AS (
-         SELECT page_id, muted, starred FROM chat_members WHERE user_id = ?
+      `WITH mine(page_id, muted, starred, position) AS (
+         SELECT page_id, muted, starred, position FROM chat_members WHERE user_id = ?
          UNION ALL
-         SELECT page_id, 0, 0 FROM chat_heads WHERE everyone = 1 AND page_id NOT IN (SELECT page_id FROM chat_members WHERE user_id = ?)
+         SELECT page_id, 0, 0, NULL FROM chat_heads WHERE everyone = 1 AND page_id NOT IN (SELECT page_id FROM chat_members WHERE user_id = ?)
        )
-       SELECT p.id, p.title, p.dm, p.restricted, p.created_by, mine.muted, mine.starred,
+       SELECT p.id, p.title, p.dm, p.restricted, p.created_by, mine.muted, mine.starred, mine.position,
          coalesce(h.last_seq, 0) AS last_seq, coalesce(h.last_at, p.created_at) AS last_at, coalesce(h.top_count, 0) AS top_count,
          coalesce(h.topic, '') AS topic, coalesce(h.everyone, 0) AS everyone, coalesce(h.guests_allowed, 0) AS guests_allowed,
          coalesce(r.last_seq, 0) AS read_seq, coalesce(r.read_count, 0) AS read_count
@@ -173,6 +175,7 @@ chatRoutes.get("/overview", async (c) => {
       guests: !r.dm && !!r.guests_allowed,
       muted: !!r.muted,
       starred: !!r.starred,
+      position: r.position,
       unread,
       // 件数を数え始める前（0012 より前）に読んだチャンネルは、未読を 1 件として扱う
       unreadCount: !unread ? 0 : r.read_seq > 0 && r.read_count === 0 ? 1 : Math.max(1, r.top_count - r.read_count),
@@ -390,6 +393,39 @@ chatRoutes.patch("/channels/:id/me", async (c) => {
     ),
   ]);
   await sync(c.env, [user.id], pageId);
+  return c.json({ ok: true });
+});
+
+// ---------- サイドバーの並び順 ----------
+chatRoutes.put("/order", async (c) => {
+  const user = c.get("user");
+  const parsed = z.object({ ids: z.array(id).max(500), reset: z.boolean().optional() }).safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json(invalid, 400);
+  const db = c.env.DB;
+  if (parsed.data.reset) {
+    await db.prepare("UPDATE chat_members SET position = NULL WHERE user_id = ?").bind(user.id).run();
+  } else {
+    // 自分の一覧にある会話（参加しているもの・全員が参加するチャンネル）だけ。ほかの ID は無視する（並べ替えで参加させない）
+    const { results } = await db
+      .prepare(
+        `SELECT page_id FROM chat_members WHERE user_id = ?
+         UNION SELECT page_id FROM chat_heads WHERE everyone = 1`,
+      )
+      .bind(user.id)
+      .all<{ page_id: string }>();
+    const mine = new Set(results.map((r) => r.page_id));
+    const access = await getAccessMap(c.env, user);
+    const ids = [...new Set(parsed.data.ids)].filter((p) => mine.has(p) && (access.get(p) ?? "none") !== "none");
+    const at = now();
+    if (ids.length) {
+      await db.batch(
+        ids.map((p, i) =>
+          db.prepare("INSERT INTO chat_members (page_id, user_id, joined_at, position) VALUES (?, ?, ?, ?) ON CONFLICT(page_id, user_id) DO UPDATE SET position = excluded.position").bind(p, user.id, at, i),
+        ),
+      );
+    }
+  }
+  await sync(c.env, [user.id], "");
   return c.json({ ok: true });
 });
 

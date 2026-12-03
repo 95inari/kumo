@@ -94,6 +94,8 @@ export interface ChatConversation {
   guests: boolean;
   muted: boolean;
   starred: boolean;
+  /** サイドバーでドラッグして並べた順（null なら名前順） */
+  position: number | null;
   unread: boolean;
   /** 未読のメッセージの数（だいたい） */
   unreadCount: number;

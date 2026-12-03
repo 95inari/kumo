@@ -92,7 +92,7 @@ Open **Chat** in the sidebar for team chat: the list of channels and direct mess
 - **Channels**: create, browse, and join them from "Add channels". Public channels are open to everyone; private channels are visible only to the people invited. Turning on "Everyone channel" puts a channel in everyone's list and stops people from leaving it (for announcements; only the creator and admins can change this). Click a channel's name for its topic, members, and pinned messages
 - **Direct messages**: one-to-one, groups of up to 8, or a note-to-self. Only the participants can read them (not even admins), and they are never available to AI connections or knowledge summaries
 - **Messages**: threads, reactions, @mentions (delivered to the inbox), #channel links, attachments, formatting (bold, italic, strikethrough, code, links, lists, quotes), emoji, typing indicators, pins, and save for later. Press ↑ in an empty composer to edit your last message, and ⌥↑/↓ to move between conversations
-- **Lists**: "Threads" collects new replies in threads you're part of, "Activity" collects mentions and replies, and "Saved for later" collects saved messages. Press ☆ on a thread to add it to Favorites in "Threads"; you then get its new replies even if you never replied. Unread and mention counts appear in the sidebar
+- **Lists**: "Threads" collects new replies in threads you're part of, "Activity" collects mentions and replies, and "Saved for later" collects saved messages. Press ☆ on a thread to add it to Favorites in "Threads"; you then get its new replies even if you never replied. Drag channels into your own order (per person; "Sort by name" under "Add channels" restores it). Unread and mention counts appear in the sidebar
 - Search (⌘K) also finds messages in channels and in your own DMs. Channels are never shown through public web links
 
 To put text into a database, open **Add to database** from:
@@ -248,7 +248,7 @@ For a custom domain, set `APP_URL` in `wrangler.jsonc` and register the redirect
 
 ## Updating
 
-- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (chat, external guests, and knowledge summaries add migrations `0008`–`0015` and the `ChatRoom` Durable Object; both are applied by this step. `0013` removes the Slack integration's settings).
+- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (chat, external guests, and knowledge summaries add migrations `0008`–`0016` and the `ChatRoom` Durable Object; both are applied by this step. `0013` removes the Slack integration's settings).
 - **Deployed with the Deploy button:** bring this repository's changes into the repository that was created for you and push; it deploys automatically.
 
 ## Cost

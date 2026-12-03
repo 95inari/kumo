@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import clsx from "clsx";
-import { AtSign, Bookmark, ChevronDown, ChevronRight, Globe, Hash, Languages, Lock, LogOut, Menu as MenuIcon, MessagesSquare, Plus, Search, SquarePen, Star } from "lucide-react";
+import { ArrowDownAZ, AtSign, Bookmark, ChevronDown, ChevronRight, Globe, Hash, Languages, Lock, LogOut, Menu as MenuIcon, MessagesSquare, Plus, Search, SquarePen, Star } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import type { ChatOverview } from "../../shared/chat";
 import type { ChatConversation } from "../../shared/chat";
 import { useApp } from "../lib/app";
 import { Api } from "../lib/api";
 import { LanguageDialog } from "../components/LanguagePicker";
 import { t } from "../lib/i18n";
 import { Avatar, MenuButton, Spinner } from "../components/ui";
-import { byName, conversationName, useChatOverview } from "./api";
+import { ChatApi, byPosition, conversationName, useChatOverview } from "./api";
+import { toast } from "../components/ui";
 import { BrowseChannelsDialog, CreateChannelDialog, NewDmDialog } from "./dialogs";
 import { PresenceAvatar } from "./presence";
 
@@ -37,8 +40,24 @@ export function ChatSidebar({ current }: { current: string | null }) {
   const named = convs.map((c) => ({ ...c, name: conversationName(c, me, userById) }));
   const q = filter.trim().toLowerCase();
   const shown = q ? named.filter((c) => c.name.toLowerCase().includes(q)) : named;
-  const starred = shown.filter((c) => c.starred).sort(byName);
-  const channels = shown.filter((c) => !c.dm && !c.starred).sort(byName);
+  const starred = shown.filter((c) => c.starred).sort(byPosition);
+  const channels = shown.filter((c) => !c.dm && !c.starred).sort(byPosition);
+  // ドラッグで並べ替え（絞り込み中は並べ替えない）
+  const qc = useQueryClient();
+  const sortable = !q;
+  const reorder = (ids: string[]) => {
+    const pos = new Map(ids.map((id, i) => [id, i]));
+    qc.setQueryData<ChatOverview>(["chat-overview"], (o) => (o ? { ...o, conversations: o.conversations.map((c) => (pos.has(c.id) ? { ...c, position: pos.get(c.id)! } : c)) } : o));
+    void ChatApi.setOrder(ids).catch((e: Error) => {
+      toast(e.message, "error");
+      void qc.invalidateQueries({ queryKey: ["chat-overview"] });
+    });
+  };
+  const resetOrder = () =>
+    void ChatApi.setOrder([], true)
+      .then(() => qc.invalidateQueries({ queryKey: ["chat-overview"] }))
+      .then(() => toast(t("名前順に並べ直しました")))
+      .catch((e: Error) => toast(e.message, "error"));
   const dms = shown.filter((c) => c.dm && !c.starred).sort((a, b) => b.lastAt - a.lastAt);
 
   const fold = (id: string) =>
@@ -57,6 +76,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
   const channelMenu = [
     { label: t("チャンネルを作成"), icon: <Plus size={15} />, onClick: () => setDialog("create") },
     { label: t("チャンネルを探す"), icon: <Search size={15} />, onClick: () => setDialog("browse") },
+    ...(convs.some((c) => c.position !== null) ? [{ divider: true, label: "" }, { label: t("名前順に並べ直す"), icon: <ArrowDownAZ size={15} />, onClick: resetOrder }] : []),
   ];
 
   return (
@@ -95,7 +115,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
           </div>
         )}
         {starred.length > 0 && (
-          <Group id="starred" title={t("スター付き")} icon={<Star size={11} />} folded={folded} onFold={fold} items={starred} current={current} />
+          <Group id="starred" title={t("スター付き")} icon={<Star size={11} />} folded={folded} onFold={fold} items={starred} current={current} onReorder={sortable ? reorder : undefined} />
         )}
         {overview.data && (
           <>
@@ -106,6 +126,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
               onFold={fold}
               items={channels}
               current={current}
+              onReorder={sortable ? reorder : undefined}
               action={
                 guest ? undefined : <MenuButton
                   button={({ onClick }) => (
@@ -218,6 +239,7 @@ function Group({
   current,
   action,
   footer,
+  onReorder,
 }: {
   id: string;
   title: string;
@@ -228,10 +250,23 @@ function Group({
   current: string | null;
   action?: React.ReactNode;
   footer?: React.ReactNode;
+  /** ドラッグで並べ替えたとき（並べ替えた後の、このまとまりの ID の順） */
+  onReorder?: (ids: string[]) => void;
 }) {
   const isFolded = folded.has(id);
   // たたんでいても、未読と開いている会話は出す
   const visible = isFolded ? items.filter((c) => c.id === current || (c.unread && !c.muted) || c.mentions > 0) : items;
+  const sortable = !!onReorder && !isFolded && visible.length > 1;
+  const [over, setOver] = useState<{ id: string; where: "before" | "after" } | null>(null);
+  const drop = (target: string, where: "before" | "after") => {
+    const dragged = dragging;
+    dragging = null;
+    setOver(null);
+    if (!dragged || dragged.group !== id || dragged.id === target || !onReorder) return;
+    const ids = visible.map((c) => c.id).filter((x) => x !== dragged.id);
+    ids.splice(ids.indexOf(target) + (where === "after" ? 1 : 0), 0, dragged.id);
+    onReorder(ids);
+  };
   return (
     <div className="mt-4">
       <div className="group flex items-center gap-1 px-1 h-7 text-[13px] text-soft">
@@ -243,14 +278,49 @@ function Group({
         {action}
       </div>
       <div className="space-y-px">
-        {visible.map((c) => (
-          <ConversationRow key={c.id} c={c} active={c.id === current} />
-        ))}
+        {visible.map((c) =>
+          sortable ? (
+            <div
+              key={c.id}
+              className="relative"
+              draggable
+              onDragStart={(e) => {
+                dragging = { group: id, id: c.id };
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", c.id);
+              }}
+              onDragEnd={() => {
+                dragging = null;
+                setOver(null);
+              }}
+              onDragOver={(e) => {
+                if (!dragging || dragging.group !== id || dragging.id === c.id) return;
+                e.preventDefault();
+                const r = e.currentTarget.getBoundingClientRect();
+                const where = e.clientY - r.top < r.height / 2 ? "before" : "after";
+                if (over?.id !== c.id || over.where !== where) setOver({ id: c.id, where });
+              }}
+              onDragLeave={() => setOver((o) => (o?.id === c.id ? null : o))}
+              onDrop={(e) => {
+                e.preventDefault();
+                drop(c.id, over?.id === c.id ? over.where : "before");
+              }}
+            >
+              {over?.id === c.id && <div className={clsx("absolute left-2 right-2 h-0.5 bg-[var(--accent)] rounded z-10", over.where === "before" ? "-top-px" : "-bottom-px")} />}
+              <ConversationRow c={c} active={c.id === current} />
+            </div>
+          ) : (
+            <ConversationRow key={c.id} c={c} active={c.id === current} />
+          ),
+        )}
         {!isFolded && footer}
       </div>
     </div>
   );
 }
+
+/** いまドラッグしている会話（同じまとまりの中だけで並べ替える） */
+let dragging: { group: string; id: string } | null = null;
 
 function ConversationRow({ c, active }: { c: ChatConversation; active: boolean }) {
   const { me, userById, online } = useApp();
@@ -260,6 +330,7 @@ function ConversationRow({ c, active }: { c: ChatConversation; active: boolean }
   return (
     <Link
       to={`/chat/${c.id}`}
+      draggable={false}
       className={clsx(
         "flex items-center gap-2 h-[30px] px-2 rounded-md",
         active ? "bg-[var(--accent)] text-white" : bold ? "font-semibold hover-bg" : "text-soft hover-bg",
