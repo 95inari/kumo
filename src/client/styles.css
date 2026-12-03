@@ -31,6 +31,10 @@
 }
 
 html, body, #root { height: 100%; }
+/* ホーム画面に追加したアプリ（PWA）では、iPhone のホームバーやノッチに画面がかからないようにする */
+@media (display-mode: standalone) {
+  #root { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+}
 body {
   margin: 0;
   background: var(--bg);

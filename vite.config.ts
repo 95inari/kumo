@@ -1,4 +1,5 @@
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { cp } from "node:fs/promises";
 import path from "node:path";
 import { defineConfig, type Plugin } from "vite";
@@ -28,8 +29,29 @@ function excalidrawFonts(): Plugin {
   };
 }
 
+/**
+ * PWA の service worker（src/client/sw.js）を /sw.js として書き出す（ビルドのときだけ。開発中は登録しない）。
+ * 版は、画面のファイル名（中身のハッシュ入り）とオフラインのページから決める。
+ * 中身が変わったデプロイでだけ sw.js が変わり、ブラウザが入れ替えて古いキャッシュを消す。
+ */
+function serviceWorker(): Plugin {
+  return {
+    name: "kumo-service-worker",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      if (this.environment?.name !== "client") return;
+      const source = readFileSync(path.resolve("src/client/sw.js"), "utf8");
+      const hash = createHash("sha256").update(source).update(readFileSync(path.resolve("public/offline.html")));
+      for (const name of Object.keys(bundle).sort()) hash.update(`\n${name}`);
+      const version = hash.digest("hex").slice(0, 12);
+      this.emitFile({ type: "asset", fileName: "sw.js", source: source.replaceAll("__KUMO_SW_VERSION__", version) });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), cloudflare(), tailwindcss(), excalidrawFonts()],
+  plugins: [react(), cloudflare(), tailwindcss(), excalidrawFonts(), serviceWorker()],
   server: { port: 5173 },
   build: { chunkSizeWarningLimit: 4000 },
 });

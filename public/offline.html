@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- インターネットにつながらないときに service worker（src/client/sw.js）が出すページ。ほかのファイルを読み込まずに表示できるようにしておく -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Kumo</title>
+    <style>
+      :root { --bg: #ffffff; --fg: #37352f; --fg-soft: rgba(55, 53, 47, 0.65); --border: rgba(55, 53, 47, 0.12); --accent: #2383e2; color-scheme: light; }
+      .dark { --bg: #191919; --fg: rgba(255, 255, 255, 0.86); --fg-soft: rgba(255, 255, 255, 0.6); --border: rgba(255, 255, 255, 0.1); --accent: #529cca; color-scheme: dark; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box;
+        background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased;
+        font-family: "Inter", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+      }
+      main { max-width: 360px; text-align: center; }
+      svg { width: 56px; height: 56px; }
+      h1 { font-size: 18px; font-weight: 600; margin: 16px 0 8px; }
+      p { font-size: 14px; line-height: 1.6; color: var(--fg-soft); margin: 0 0 20px; }
+      button { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#111827" /><path d="M20 42h25a9 9 0 0 0 .8-17.96A13 13 0 0 0 21 27a8 8 0 0 0-1 15z" fill="#fff" /></svg>
+      <h1 id="title">You're offline</h1>
+      <p id="message">Kumo can't open without an internet connection. Check your connection and try again.</p>
+      <button id="reload" type="button">Reload</button>
+    </main>
+    <script>
+      // 文言は画面と同じ決め方で選ぶ（保存した言語 → ブラウザの言語 → 英語。src/client/lib/i18n.ts と src/shared/i18n/index.ts）
+      var TEXT = {
+        ja: ["オフラインです", "インターネットにつながっていないため、Kumo を開けません。接続を確認してから、もう一度お試しください。", "再読み込み"],
+        en: ["You're offline", "Kumo can't open without an internet connection. Check your connection and try again.", "Reload"],
+        "zh-CN": ["你已离线", "未连接到互联网，无法打开 Kumo。请检查网络连接后重试。", "刷新"],
+        "zh-TW": ["你已離線", "未連線到網際網路，無法開啟 Kumo。請檢查網路連線後再試一次。", "重新載入"],
+        ko: ["오프라인 상태입니다", "인터넷에 연결되어 있지 않아 Kumo를 열 수 없습니다. 연결을 확인한 뒤 다시 시도해 주세요.", "새로고침"],
+        es: ["Sin conexión", "Kumo no se puede abrir sin conexión a internet. Comprueba tu conexión e inténtalo de nuevo.", "Recargar"],
+        fr: ["Vous êtes hors ligne", "Kumo ne peut pas s'ouvrir sans connexion Internet. Vérifiez votre connexion, puis réessayez.", "Actualiser"],
+        de: ["Du bist offline", "Ohne Internetverbindung kann Kumo nicht geöffnet werden. Prüfe deine Verbindung und versuche es erneut.", "Neu laden"],
+        "pt-BR": ["Você está offline", "Não é possível abrir o Kumo sem conexão com a internet. Verifique sua conexão e tente novamente.", "Recarregar"],
+      };
+      function match(tag) {
+        var s = String(tag || "").trim().toLowerCase().replace(/_/g, "-");
+        var parts = s.split("-");
+        if (parts[0] === "zh") return /-(hant|tw|hk|mo)(-|$)/.test(s) ? "zh-TW" : "zh-CN";
+        if (parts[0] === "pt") return "pt-BR";
+        return TEXT[parts[0]] ? parts[0] : null;
+      }
+      var locale = null;
+      var dark = false;
+      try {
+        var saved = localStorage.getItem("kumo-locale");
+        if (saved && TEXT[saved]) locale = saved;
+        var theme = localStorage.getItem("kumo-theme") || "system";
+        dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+      } catch (e) {}
+      if (!locale) {
+        var tags = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+        for (var i = 0; i < tags.length && !locale; i++) locale = match(tags[i]);
+      }
+      var text = TEXT[locale] || TEXT.en;
+      document.documentElement.lang = locale || "en";
+      document.getElementById("title").textContent = text[0];
+      document.getElementById("message").textContent = text[1];
+      document.getElementById("reload").textContent = text[2];
+      if (dark) {
+        document.documentElement.classList.add("dark");
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", "#191919");
+      }
+      function reload() {
+        location.reload();
+      }
+      document.getElementById("reload").addEventListener("click", reload);
+      // つながり直したら、開こうとしていたページを読み込み直す
+      window.addEventListener("online", reload);
+    </script>
+  </body>
+</html>
