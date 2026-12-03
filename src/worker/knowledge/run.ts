@@ -21,7 +21,7 @@ import { KNOWLEDGE_MODELS, type KnowledgeSettings, type KnowledgeSource } from "
 const CHARS_PER_REQUEST = 40_000;
 
 export const knowledgeSettings = (env: Env) =>
-  getSetting<KnowledgeSettings>(env, "knowledge", { enabled: false, model: KNOWLEDGE_MODELS[0], hour: 7, timezone: "", emoji: "📝", origin: env.APP_URL ?? "" });
+  getSetting<KnowledgeSettings>(env, "knowledge", { summarizer: "external", enabled: false, model: KNOWLEDGE_MODELS[0], hour: 7, timezone: "", emoji: "📝", origin: env.APP_URL ?? "" }).then((s) => ({ ...s, summarizer: s.summarizer ?? "external" }));
 
 async function ownerOf(env: Env, id: string): Promise<User | null> {
   const row = await env.DB.prepare("SELECT * FROM users WHERE id = ? AND disabled = 0").bind(id).first<UserRow>();
@@ -148,7 +148,8 @@ async function tellOwner(env: Env, owner: User, t: Translate, source: KnowledgeS
 /** 毎時の定期実行から: 設定した時刻になったら、すべての元をまとめる */
 export async function runDueKnowledge(env: Env, now: number): Promise<void> {
   const settings = await knowledgeSettings(env);
-  if (!settings.enabled) return;
+  // Muse などの AI がまとめる設定なら、その AI の定期タスクが knowledge_backlog を読みに来る
+  if (settings.summarizer !== "builtin" || !settings.enabled) return;
   const tz = userTimeZone(env, settings.timezone);
   if (hourIn(now, tz) !== settings.hour) return;
   const { results } = await env.DB.prepare("SELECT * FROM knowledge_sources WHERE enabled = 1 ORDER BY created_at").all<KnowledgeSource>();

@@ -4,6 +4,7 @@ import { Check, Copy } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDate, t } from "../lib/i18n";
 import { Modal, Spinner, toast } from "./ui";
+import { knowledgeTaskPrompt } from "../lib/knowledgePrompt";
 
 interface Connection {
   kind: "oauth" | "token";
@@ -73,7 +74,7 @@ export function AiConnectionsDialog({ onClose }: { onClose: () => void }) {
             <button className="btn" disabled={busy || !name.trim()}>{t("トークンを発行")}</button>
           </form>}
         </section>
-        <KnowledgePrompt endpoint={query.data.endpoint} />
+        <KnowledgePrompt />
         <MeetNotesScript onIssued={() => void query.refetch()} />
         <section className="border-t border-c pt-4 space-y-2">
           <h2 className="font-semibold">{t("接続済みのアプリ")}</h2>
@@ -93,47 +94,20 @@ export function AiConnectionsDialog({ onClose }: { onClose: () => void }) {
 }
 
 /**
- * ナレッジのまとめを、AI の定期実行（Claude・ChatGPT・Gemini のスケジュール機能）に任せるためのプロンプト。
- * AI 側の Slack・Google ドライブのコネクタで読み、この MCP で Kumo のナレッジベースに書く。
+ * ナレッジのまとめを Muse（または Claude・ChatGPT）の定期タスクに任せる。
+ * 管理者が「連携 → ナレッジの自動まとめ」で決めたまとめる元の会話を、AI が knowledge_backlog で受け取って記事にする。
  */
-function KnowledgePrompt({ endpoint }: { endpoint: string }) {
-  const dbs = useQuery({ queryKey: ["capture-dbs", "", null], queryFn: () => api<{ id: string; title: string }[]>("/api/captures/databases?q=&ids=") });
-  const [dbId, setDbId] = useState("");
-  const db = dbs.data?.find((d) => d.id === dbId) ?? dbs.data?.find((d) => d.title.includes(t("ナレッジ")));
-  const origin = new URL(endpoint).origin;
-  const prompt = db
-    ? t(
-        "毎朝、前日分のナレッジを Kumo にまとめてください。\n1. Slack の指定したチャンネルで前日に話されたスレッドと、Google ドライブの前日の会議の「Gemini によるメモ」を読む。\n2. 決定事項・手順やノウハウ・FAQ・仕様・トラブル対応・用語になるものだけを取り出す（雑談や未決の話は入れない）。\n3. Kumo の「{0}」データベース（ID: {1}、{2}）に入れる。先に fetch で項目を確かめ、search で同じ話題の行を探す。あれば append_to_page で追記し、無ければ create_page で行を作る。create_page では parentId にデータベースの ID、sourceKey と sourceUrl に元のメッセージや会議メモのリンク、sourceLabel に「#チャンネル · 話した人」や会議名を入れる。fields は 種別・タグ・出典・出典元・日付・関係者 を埋め、ステータスは「要確認」にする。\n4. 本文には要点を短く書き、根拠になった発言はそのまま引用する。推測で書き足さない。\n5. 会議メモの「次のステップ」は、担当者と期限がわかるものだけタスクとして入れる。\n6. 最後に、作った行・追記した行の一覧を Kumo のリンク付きで返す。",
-        pageTitleOf(db.title),
-        db.id,
-        `${origin}/p/${db.id}`,
-      )
-    : "";
+function KnowledgePrompt() {
   return (
     <section className="border-t border-c pt-4 space-y-2">
-      <h2 className="font-semibold">{t("ナレッジのまとめを AI に任せる")}</h2>
+      <h2 className="font-semibold">{t("ナレッジのまとめを Muse に任せる")}</h2>
       <p className="text-soft">
-        {t("Claude・ChatGPT・Gemini の定期実行（スケジュール）に、次のプロンプトを登録します。AI 側の Slack・Google ドライブのコネクタで読み、Kumo のナレッジベースに書き込みます（上の接続で「作成・編集」を許可しておきます）。")}
+        {t("管理者が設定した「まとめる元」（チャンネル・Slack・会議メモ）の会話を、Muse の定期タスクがナレッジベースにまとめます。上の接続文で Muse を Kumo につなぎ（「作成・編集も許可する」にチェック）、次の文を Muse に送ってください。Claude や ChatGPT の定期実行でも使えます。")}
       </p>
-      {dbs.data && (
-        <select className="input" value={db?.id ?? ""} onChange={(e) => setDbId(e.target.value)} aria-label={t("書き込むデータベース")}>
-          <option value="" disabled>
-            {t("書き込むデータベースを選ぶ")}
-          </option>
-          {dbs.data.map((d) => (
-            <option key={d.id} value={d.id}>
-              {pageTitleOf(d.title)}
-            </option>
-          ))}
-        </select>
-      )}
-      {!db && <p className="text-xs text-faint">{t("サイドバーの「＋」→「ナレッジベース」で、まとめ用のデータベースを作れます。")}</p>}
-      {db && <CopyButton label={t("プロンプトをコピー")} value={prompt} />}
+      <CopyButton label={t("Muse に送る文をコピー")} value={knowledgeTaskPrompt(7)} />
     </section>
   );
 }
-
-const pageTitleOf = (title: string) => title.trim() || t("無題");
 
 /** Google Meet の会議メモ（Gemini によるメモ）を Kumo に送る Apps Script（Google のアカウントで動くので、Google Cloud の設定は要らない） */
 function appsScript(endpoint: string, token: string) {

@@ -59,6 +59,7 @@ knowledgeAdminRoutes.get("/", async (c) => {
 });
 
 const settingsBody = z.object({
+  summarizer: z.enum(["external", "builtin"]),
   enabled: z.boolean(),
   model: z.enum(KNOWLEDGE_MODELS),
   hour: z.number().int().min(0).max(23),

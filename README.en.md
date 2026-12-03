@@ -34,7 +34,7 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 | Channels | Slack-style chat with threads, reactions, @mentions, files, unread markers, and search. Sidebar "+" → "Channel (chat)" ([details](#channels-and-add-to-database)) |
 | Add to database | Select text in a document or channel and put it straight into a database row or field (date, select, person, number, …), with a link back to the source and undo |
 | Slack | Send Slack messages to Kumo databases with "…" → "Add to Kumo" or a 📝 reaction ([details](#connect-slack)) |
-| Knowledge summaries | Claude turns decisions, how-tos, FAQs and more from Slack, channels, and Google Meet notes ("Notes by Gemini") into a knowledge base ([details](#knowledge-summaries)) |
+| Knowledge summaries | Muse (or the Claude API) turns decisions, how-tos, FAQs and more from Slack, channels, and Google Meet notes ("Notes by Gemini") into a knowledge base ([details](#knowledge-summaries)) |
 
 ### For game development
 
@@ -111,20 +111,23 @@ Slack users are matched to Kumo users by email address (only people invited to K
 
 ## Knowledge summaries
 
-Claude reads conversations from Kumo channels, Slack channels, and Google Meet notes, and turns decisions, how-tos, FAQs, specifications, troubleshooting, and terms into knowledge-base articles marked **Needs review**. It quotes the messages it relied on and links to the source; articles on a topic that already exists get an addition instead. A meeting's next steps can go into a task database of your choice.
+AI reads conversations from Kumo channels, Slack channels, and Google Meet notes, and turns decisions, how-tos, FAQs, specifications, troubleshooting, and terms into knowledge-base articles marked **Needs review**. It quotes the messages it relied on and links to the source; articles on a topic that already exists get an addition instead.
 
-1. Store an Anthropic API key (usage is billed by Anthropic):
-   ```bash
-   npx wrangler secret put ANTHROPIC_API_KEY
-   ```
-2. In **Admin → Integrations → Auto-summarize knowledge**, add sources (you can create the knowledge base right there). Choose whether to pick up threads with replies, messages flagged with a reaction (📝), or everything.
-3. Turn on **Summarize daily**, choose the hour and model (default `claude-opus-5-5`), and save. Each day at that hour Kumo continues from where it left off. **Summarize now** runs it immediately.
+First, add sources in **Admin → Integrations → Auto-summarize knowledge** (you can create the knowledge base right there). For each source, choose whether to pick up threads with replies, messages flagged with a reaction (📝), or everything. A meeting's next steps can go into a task database of your choice.
+
+Then choose who summarizes:
+
+- **An AI connected through AI connections, such as Muse (default, no API key):** Kumo collects the conversations into a backlog. A recurring Muse task fetches it with the MCP tool `knowledge_backlog`, writes the articles, and closes each batch with `finish_knowledge_batch`.
+  1. Connect Muse to Kumo with the account of the person who added the sources (**AI connections → Copy setup message for Muse chat**, and check "Also allow creating and editing pages" when you sign in).
+  2. Send Muse the message from **Copy message for Muse** (in the admin page or in AI connections). Muse turns it into a task that repeats every day at the chosen hour. The same message works with scheduled tasks in Claude or ChatGPT.
+- **Summarize inside Kumo with the Claude API:** store an API key, turn on **Summarize daily**, choose the hour and model (default `claude-opus-5-5`), and save. Usage is billed by Anthropic. **Summarize now** runs it immediately.
+  ```bash
+  npx wrangler secret put ANTHROPIC_API_KEY
+  ```
 
 **Google Meet notes:** each person opens **AI connections → Send Google Meet meeting notes**, pastes the generated script into [Google Apps Script](https://script.google.com), and runs `setup` once. Notes then arrive in Kumo every hour; no Google Cloud setup is needed.
 
-The AI only receives the collected conversation, has no tools, and returns JSON in a fixed shape, so instructions written in a message can't make it change Kumo. Kumo validates the output before writing, and new articles always start as **Needs review**.
-
-**Without an API key:** if you use scheduled tasks in Claude, ChatGPT, or Gemini, register the prompt from **AI connections → Let AI summarize knowledge**. The AI reads Slack and Google Drive through its own connectors and writes to this Kumo's MCP server (it uses `sourceKey` so the same source never creates two articles).
+When Kumo summarizes with the Claude API, the AI has no tools and only returns JSON in a fixed shape that Kumo validates before writing, so instructions written in a message can't make it change Kumo. When Muse or another connected AI summarizes, it writes through MCP within that person's Kumo permissions. Both use the source key (`sourceKey`) so the same conversation never creates two articles.
 
 ## Import from Notion
 
@@ -233,7 +236,7 @@ For a custom domain, set `APP_URL` in `wrangler.jsonc` and register the redirect
 | `DEMO_MODE` | vars | `true` turns the instance into a public demo: anyone can try it as a guest, it resets to sample content every hour, and uploads, imports, public links, and permission changes are disabled. Leave it unset normally |
 | `DEV_LOGIN` | `.dev.vars` only | `true` enables the developer login (localhost only; never set it in production) |
 | `SLACK_BOT_TOKEN` / `SLACK_SIGNING_SECRET` | secret | Slack integration (optional). See [Connect Slack](#connect-slack) |
-| `ANTHROPIC_API_KEY` | secret | Knowledge summaries (optional). See [Knowledge summaries](#knowledge-summaries) |
+| `ANTHROPIC_API_KEY` | secret | Only when Kumo summarizes knowledge with the Claude API (optional; not needed with Muse). See [Knowledge summaries](#knowledge-summaries) |
 | `KNOWLEDGE_LLM` | `.dev.vars` only | `fake` makes knowledge summaries return fixed results without calling the API (for tests) |
 
 ## Updating

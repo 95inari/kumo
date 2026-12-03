@@ -16,6 +16,9 @@ export interface KnowledgeSource {
 }
 
 export interface KnowledgeSettings {
+  /** まとめる AI: external = Muse など AI 連携（MCP）でつないだ AI が knowledge_backlog を読んで書く / builtin = Kumo が Claude API でまとめる */
+  summarizer: "external" | "builtin";
+  /** builtin のとき、毎日決まった時刻にまとめる */
   enabled: boolean;
   /** Claude のモデル */
   model: string;

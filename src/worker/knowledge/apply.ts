@@ -72,13 +72,16 @@ async function optionId(ctx: ApplyContext, propId: string | null, name: string |
 
 /** 「要確認」（無ければ todo の最初の選択肢） */
 function reviewStatus(ctx: ApplyContext): string | null {
-  const prop = ctx.props.find((p) => p.id === ctx.fields.status);
-  const opts = prop?.config.options ?? [];
-  const t = ctx.t;
-  return (opts.find((o) => o.name === t("要確認")) ?? opts.find((o) => o.group === "todo") ?? opts[0])?.id ?? null;
+  return reviewOption(ctx.props.find((p) => p.id === ctx.fields.status), ctx.t)?.id ?? null;
 }
 
-const originName = (kind: KnowledgeSource["kind"]) => (kind === "slack" ? m("Slack") : kind === "meet" ? m("会議メモ") : m("チャンネル"));
+/** 「要確認」の選択肢（無ければ todo の最初の選択肢） */
+export function reviewOption(prop: DbProperty | undefined, t: Translate) {
+  const opts = prop?.config.options ?? [];
+  return opts.find((o) => o.name === t("要確認")) ?? opts.find((o) => o.group === "todo") ?? opts[0] ?? null;
+}
+
+export const originName = (kind: KnowledgeSource["kind"]) => (kind === "slack" ? m("Slack") : kind === "meet" ? m("会議メモ") : m("チャンネル"));
 
 export async function applyExtraction(ctx: ApplyContext, out: Extraction, existingIds: Set<string>): Promise<ApplyCount> {
   const { env, owner, t } = ctx;

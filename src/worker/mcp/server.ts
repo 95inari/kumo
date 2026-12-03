@@ -15,6 +15,7 @@ import { newId, parseJson, sha256 } from "../lib/util";
 import { loadProperties } from "../routes/databases";
 import { searchPages } from "../routes/pages";
 import { describeColumns, fieldsSchema, readFields, recordValues } from "./records";
+import { finishKnowledgeBatch, knowledgeBacklog } from "../knowledge/backlog";
 
 const id = z.string().min(1).max(128);
 const requestId = z.uuid().describe("A new UUID for this operation. Reuse the same UUID when retrying it.");
@@ -193,6 +194,23 @@ function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean
     await pageChanged(env, id, row.database_id);
     return result(link({ ...row, title: title ?? row.title }));
   });
+  // ---- ナレッジのまとめ（Muse などがまとめる設定のとき、ここから会話を受け取る。knowledge/backlog.ts） ----
+  server.registerTool("knowledge_backlog", {
+    description: "Get conversations waiting to be summarized into Kumo knowledge bases: Kumo channels, Slack channels, and meeting notes that a Kumo admin set up as knowledge sources for your account. Follow the returned guidance, write articles with create_page, append_to_page and update_page, then call finish_knowledge_batch for each batch. Returns no batches when nothing is waiting.",
+    inputSchema: { sourceId: id.optional().describe("Only this knowledge source.") },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false, idempotentHint: false },
+  }, async ({ sourceId }) => result(await knowledgeBacklog(env, user, origin, sourceId)));
+
+  server.registerTool("finish_knowledge_batch", {
+    description: "Mark a knowledge_backlog batch as done so its conversations are not returned again. Call it after saving the batch's articles, or when nothing in it was worth keeping.",
+    inputSchema: {
+      batchId: id,
+      created: z.number().int().min(0).max(500).optional().describe("Articles created."),
+      updated: z.number().int().min(0).max(500).optional().describe("Existing articles appended to."),
+      tasks: z.number().int().min(0).max(500).optional().describe("Tasks created."),
+    },
+    annotations: write,
+  }, async ({ batchId, created, updated, tasks }) => result(await finishKnowledgeBatch(env, user, batchId, { created, updated, tasks })));
   return server;
 }
 

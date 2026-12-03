@@ -32,10 +32,13 @@ CREATE TABLE knowledge_inbox (
 );
 CREATE INDEX knowledge_inbox_pending ON knowledge_inbox(kind, processed_at);
 
--- 実行の記録（管理画面に出す）
+-- 実行の記録（管理画面に出す）。external は、Muse など MCP でつないだ AI に渡した「まとめ待ち」の束
 CREATE TABLE knowledge_runs (
   id TEXT PRIMARY KEY,
   source_id TEXT NOT NULL,
+  summarizer TEXT NOT NULL DEFAULT 'builtin',  -- 'builtin'（Kumo が Claude API で）| 'external'（MCP でつないだ AI）
+  user_id TEXT,                                -- external: 束を受け取った人
+  checkpoint TEXT,                             -- external: 終わったときに進める位置（JSON: { cursor, inbox }）
   started_at INTEGER NOT NULL,
   finished_at INTEGER,
   units INTEGER NOT NULL DEFAULT 0,
