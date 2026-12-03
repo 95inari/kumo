@@ -130,6 +130,21 @@ await sleep(400);
 assert.equal((await threadOf(A)).unread, false);
 assert(!(await call("/api/notifications", { cookie: A })).data.some((n) => n.pageId === channel.id && n.kind === "reply" && !n.readAt), "reading the thread clears its reply notifications");
 assert((await call("/api/chat/activity", { cookie: A })).data.some((x) => x.pageId === channel.id && x.kind === "reply" && x.anchor === `${first.seq}/${reply.seq}`));
+// スレッドのお気に入り: 参加していない人も一覧に出せて、新しい返信が届く（返信を選んでも親になる）。外すと消える
+const V = viewer.cookie;
+const threadFor = async (cookie) => (await call("/api/chat/threads", { cookie })).data.find((x) => x.pageId === channel.id && x.root === first.seq);
+assert.equal((await call("/api/chat/threads/star", { method: "POST", cookie: V, json: { pageId: channel.id, root: reply.seq, starred: true } })).data.root, first.seq);
+assert.deepEqual(await threadFor(V).then((x) => [x?.starred, x?.unread]), [true, false]);
+a.send({ t: "send", id: "r2", body: "追加の返信", parent: first.seq });
+await a.next((x) => x.t === "msg" && x.message.id === "r2", "r2");
+await sleep(400);
+assert.deepEqual(await threadFor(V).then((x) => [x?.unread, x?.lastText]), [true, "追加の返信"]);
+await call("/api/chat/threads/star", { method: "POST", cookie: A, json: { pageId: channel.id, root: first.seq, starred: true } });
+assert.equal((await threadFor(A))?.starred, true);
+await call("/api/chat/threads/star", { method: "POST", cookie: A, json: { pageId: channel.id, root: first.seq, starred: false } });
+assert.equal((await threadFor(A))?.starred, false, "participants keep the thread after unstarring");
+await call("/api/chat/threads/star", { method: "POST", cookie: V, json: { pageId: channel.id, root: first.seq, starred: false } });
+assert.equal(await threadFor(V), undefined, "a starred-only thread leaves the list");
 
 // 5. リアクション（もう一度押すと外れる）・編集・削除
 m.send({ t: "react", seq: first.seq, emoji: "👍" });

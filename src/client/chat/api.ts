@@ -28,6 +28,7 @@ export const ChatApi = {
   removeMember: (id: string, userId: string) => api(`/api/chat/channels/${encodeURIComponent(id)}/members/${encodeURIComponent(userId)}`, { method: "DELETE" }),
   openDm: (userIds: string[]) => api<{ id: string }>("/api/chat/dms", { method: "POST", json: { userIds } }),
   threads: () => api<ChatThreadItem[]>("/api/chat/threads"),
+  starThread: (pageId: string, root: number, starred: boolean) => api("/api/chat/threads/star", { method: "POST", json: { pageId, root, starred } }),
   activity: () => api<ChatActivityItem[]>("/api/chat/activity"),
   readActivity: (id: string) => api(`/api/chat/activity/${encodeURIComponent(id)}/read`, { method: "POST" }),
   saved: () => api<ChatSavedItem[]>("/api/chat/saved"),
@@ -104,4 +105,17 @@ export function useChannelList(): { id: string; name: string }[] {
     for (const c of overview?.conversations ?? []) if (!c.dm) map.set(c.id, c.name);
     return [...map.entries()].map(([id, name]) => ({ id, name })).sort(byName);
   }, [browse.data, overview]);
+}
+
+/** スレッドのお気に入り（一覧から引く）と、お気に入りにする・外す */
+export function useThreadStar(pageId: string, root: number) {
+  const qc = useQueryClient();
+  const threads = useQuery({ queryKey: ["chat-threads"], queryFn: ChatApi.threads, staleTime: 10_000 });
+  const starred = !!threads.data?.some((x) => x.pageId === pageId && x.root === root && x.starred);
+  const toggle = async () => {
+    await ChatApi.starThread(pageId, root, !starred);
+    await qc.invalidateQueries({ queryKey: ["chat-threads"] });
+    return !starred;
+  };
+  return { starred, toggle };
 }

@@ -348,12 +348,23 @@ export class ChatRoom extends Server<Env> {
     const participants = parent ? [...new Set([sender.id, ...replyTo, ...notified.filter((u) => targets.get(u) === "mention")])] : [];
     if (parent) {
       const rootText = (plainBody(parent.body, (id) => names.get(id)) || fileNames(parent)).slice(0, 300);
+      // お気に入りにしただけの人の一覧にも、新しい返信を反映する
+      stmts.push(
+        env.DB.prepare("UPDATE chat_threads SET root_text = ?, last_text = ?, last_user_id = ?, last_reply_at = ? WHERE page_id = ? AND root_seq = ? AND joined = 0").bind(
+          rootText,
+          text.slice(0, 300),
+          sender.id,
+          row.created_at,
+          pageId,
+          parent.seq,
+        ),
+      );
       for (const u of participants) {
         stmts.push(
           env.DB.prepare(
-            `INSERT INTO chat_threads (user_id, page_id, root_seq, root_user_id, root_text, last_text, last_user_id, last_reply_at, read_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `INSERT INTO chat_threads (user_id, page_id, root_seq, root_user_id, root_text, last_text, last_user_id, last_reply_at, read_at, joined) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
              ON CONFLICT(user_id, page_id, root_seq) DO UPDATE SET root_user_id = excluded.root_user_id, root_text = excluded.root_text, last_text = excluded.last_text,
-               last_user_id = excluded.last_user_id, last_reply_at = excluded.last_reply_at, read_at = max(read_at, excluded.read_at)`,
+               last_user_id = excluded.last_user_id, last_reply_at = excluded.last_reply_at, read_at = max(read_at, excluded.read_at), joined = 1`,
           ).bind(u, pageId, parent.seq, parent.user_id, rootText, text.slice(0, 300), sender.id, row.created_at, u === sender.id ? row.created_at : 0),
         );
       }
@@ -365,7 +376,11 @@ export class ChatRoom extends Server<Env> {
     // 画面への知らせ: 全員のチャンネルは全員に、それ以外は参加者だけに（DM や非公開チャンネルのことを、ほかの人に知らせない）
     const event = { type: "chat" as const, pageId, seq: row.seq, userId: sender.id, parent: parent?.seq ?? null };
     if (parent) {
-      await notifyUsers(env, participants, event);
+      // スレッドの返信は、参加している人と、お気に入りにした人へ
+      const { results: followers } = await env.DB.prepare("SELECT user_id FROM chat_threads WHERE page_id = ? AND root_seq = ? AND starred = 1")
+        .bind(pageId, parent.seq)
+        .all<{ user_id: string }>();
+      await notifyUsers(env, [...new Set([...participants, ...followers.map((f) => f.user_id)])], event);
     } else if (info?.everyone && !info.dm) {
       await notify(env, event);
     } else {
@@ -513,7 +528,15 @@ export class ChatRoom extends Server<Env> {
       const row = this.one(Number(url.searchParams.get("seq")));
       if (!row || row.deleted_at) return Response.json({ error: "not found" }, { status: 404 });
       const names = await this.names(mentionIds(row.body));
-      return Response.json({ seq: row.seq, parent: row.parent_seq, userId: row.user_id, at: row.created_at, text: plainBody(row.body, (id) => names.get(id)) || fileNames(row) });
+      return Response.json({
+        seq: row.seq,
+        parent: row.parent_seq,
+        userId: row.user_id,
+        at: row.created_at,
+        text: plainBody(row.body, (id) => names.get(id)) || fileNames(row),
+        replyCount: row.reply_count,
+        lastReplyAt: row.last_reply_at,
+      });
     }
     if (url.pathname === "/kick" && req.method === "POST") {
       // この人たちの接続をすぐ切る（外部ゲストを外したときなど。Worker の中からだけ呼ぶ）

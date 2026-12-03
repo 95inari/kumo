@@ -55,6 +55,7 @@ const GUEST_ROUTES: [string, RegExp][] = [
   ["GET", /^\/api\/chat\/channels\/[\w-]+\/members$/],
   ["PATCH", /^\/api\/chat\/channels\/[\w-]+\/me$/],
   ["GET", /^\/api\/chat\/threads$/],
+  ["POST", /^\/api\/chat\/threads\/star$/],
   ["GET", /^\/api\/chat\/activity$/],
   ["POST", /^\/api\/chat\/activity\/[\w-]+\/read$/],
   ["GET", /^\/api\/chat\/saved$/],
@@ -277,6 +278,8 @@ export async function removeGuest(env: Env, userId: string, pageIds: string[], b
   await db.batch([
     db.prepare("DELETE FROM guest_channels WHERE user_id = ? AND page_id IN (SELECT value FROM json_each(?))").bind(userId, ids),
     db.prepare("DELETE FROM chat_members WHERE user_id = ? AND page_id IN (SELECT value FROM json_each(?))").bind(userId, ids),
+    db.prepare("DELETE FROM chat_threads WHERE user_id = ? AND page_id IN (SELECT value FROM json_each(?))").bind(userId, ids),
+    db.prepare("DELETE FROM chat_saved WHERE user_id = ? AND page_id IN (SELECT value FROM json_each(?))").bind(userId, ids),
   ]);
   const left = await db.prepare("SELECT count(*) AS n FROM guest_channels WHERE user_id = ?").bind(userId).first<number>("n");
   const u = await db.prepare("SELECT email, role FROM users WHERE id = ?").bind(userId).first<{ email: string; role: string }>();

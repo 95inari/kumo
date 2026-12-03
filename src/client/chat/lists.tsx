@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { AtSign, Bookmark, BookmarkX, ChevronLeft, CornerDownRight, Hash, Menu as MenuIcon, MessageSquareReply, MessagesSquare } from "lucide-react";
+import { AtSign, Bookmark, BookmarkX, ChevronLeft, CornerDownRight, Hash, Menu as MenuIcon, MessageSquareReply, MessagesSquare, Star } from "lucide-react";
 import { messageAnchor } from "../../shared/chat";
 import type { User } from "../../shared/types";
 import { useApp } from "../lib/app";
@@ -65,39 +65,86 @@ function Loading() {
   );
 }
 
-/** 参加しているスレッド（新しい返信の順） */
+/** 参加しているスレッド（新しい返信の順）と、お気に入りのスレッド */
 export function ThreadsView() {
   const { userById } = useApp();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const label = useConversationLabel();
+  const [filter, setFilter] = useState<"all" | "starred">(() => (localStorage.getItem("kumo.chat.threads") === "starred" ? "starred" : "all"));
   const q = useQuery({ queryKey: ["chat-threads"], queryFn: ChatApi.threads, staleTime: 10_000 });
+  const items = (q.data ?? []).filter((x) => filter === "all" || x.starred);
+  const choose = (f: typeof filter) => {
+    setFilter(f);
+    localStorage.setItem("kumo.chat.threads", f);
+  };
+  const star = (pageId: string, root: number, on: boolean) =>
+    void ChatApi.starThread(pageId, root, on)
+      .then(() => qc.invalidateQueries({ queryKey: ["chat-threads"] }))
+      .then(() => toast(on ? t("スレッドをお気に入りにしました") : t("スレッドをお気に入りから外しました")))
+      .catch((e: Error) => toast(e.message, "error"));
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <ListHeader icon={<MessagesSquare size={18} />} title={t("スレッド")} />
+      <ListHeader icon={<MessagesSquare size={18} />} title={t("スレッド")}>
+        <div className="flex rounded-md border border-c p-0.5 text-[12.5px]">
+          {(
+            [
+              ["all", t("すべて")],
+              ["starred", t("お気に入り")],
+            ] as const
+          ).map(([id, text]) => (
+            <button key={id} className={clsx("px-2.5 py-0.5 rounded flex items-center gap-1", filter === id ? "active-bg font-medium" : "text-soft hover-bg")} onClick={() => choose(id)}>
+              {id === "starred" && <Star size={12} className={clsx(filter === id && "fill-amber-400 text-amber-400")} />}
+              {text}
+            </button>
+          ))}
+        </div>
+      </ListHeader>
       <div className="flex-1 overflow-y-auto scrollbar-thin">
         <div className="max-w-[760px] mx-auto p-4 space-y-3">
           {q.isLoading ? (
             <Loading />
-          ) : !q.data?.length ? (
-            <Empty icon={<MessagesSquare size={22} />} text={t("参加しているスレッドはまだありません。メッセージにスレッドで返信すると、ここに新しい返信がまとまります。")} />
+          ) : !items.length ? (
+            filter === "starred" ? (
+              <Empty icon={<Star size={22} />} text={t("お気に入りのスレッドはまだありません。スレッドの ☆ を押すと、ここにまとまり、新しい返信も届きます。")} />
+            ) : (
+              <Empty icon={<MessagesSquare size={22} />} text={t("参加しているスレッドはまだありません。メッセージにスレッドで返信すると、ここに新しい返信がまとまります。")} />
+            )
           ) : (
-            q.data.map((x) => (
-              <button
+            items.map((x) => (
+              <div
                 key={`${x.pageId}:${x.root}`}
-                className={clsx("w-full text-left rounded-xl border p-3.5 hover-bg", x.unread ? "border-[var(--accent)]" : "border-c")}
+                role="button"
+                tabIndex={0}
+                className={clsx("w-full text-left rounded-xl border p-3.5 hover-bg cursor-pointer", x.unread ? "border-[var(--accent)]" : "border-c")}
                 onClick={() => navigate(`/chat/${x.pageId}?thread=${x.root}`)}
+                onKeyDown={(e) => e.key === "Enter" && navigate(`/chat/${x.pageId}?thread=${x.root}`)}
               >
                 <div className="flex items-center gap-2 text-[12.5px] text-soft mb-2">
                   {x.unread && <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-label={t("未読")} />}
                   <span className="font-semibold text-[var(--fg)]">{label(x.pageId, x.name, x.dm)}</span>
                   <span className="flex-1" />
                   <span>{formatDateTime(x.lastReplyAt)}</span>
+                  <button
+                    className="p-1 -m-1 rounded hover-bg"
+                    title={x.starred ? t("お気に入りから外す") : t("お気に入りにする")}
+                    aria-label={x.starred ? t("お気に入りから外す") : t("お気に入りにする")}
+                    aria-pressed={x.starred}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      star(x.pageId, x.root, !x.starred);
+                    }}
+                  >
+                    <Star size={15} className={clsx(x.starred ? "fill-amber-400 text-amber-400" : "text-faint")} />
+                  </button>
                 </div>
                 <Line user={userById(x.rootUserId ?? "")} text={x.rootText} />
-                <div className="mt-2 pl-3 border-l-2 border-c">
-                  <Line user={userById(x.lastUserId ?? "")} text={x.lastText} small icon={<CornerDownRight size={13} className="text-faint" />} />
-                </div>
-              </button>
+                {x.lastText && (
+                  <div className="mt-2 pl-3 border-l-2 border-c">
+                    <Line user={userById(x.lastUserId ?? "")} text={x.lastText} small icon={<CornerDownRight size={13} className="text-faint" />} />
+                  </div>
+                )}
+              </div>
             ))
           )}
         </div>

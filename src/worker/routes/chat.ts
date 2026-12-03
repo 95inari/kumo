@@ -13,7 +13,8 @@
  *   POST   /dms                             DM を開く（同じ顔ぶれなら同じ DM）
  *   GET    /channels/:id                    会話 1 つの情報（ヘッダー・詳細）
  *   GET|POST /channels/:id/invites, DELETE /channels/:id/invites/:inviteId   外部ゲストの招待（guests.ts）
- *   GET    /threads                         参加しているスレッド
+ *   GET    /threads                         参加しているスレッドと、お気に入りのスレッド
+ *   POST   /threads/star                    スレッドをお気に入りにする・外す
  *   GET    /activity                        メンション・返信
  *   POST   /activity/:id/read               1 件を既読に
  *   GET    /saved, POST /saved, DELETE /saved/:pageId/:seq   保存したメッセージ
@@ -604,13 +605,39 @@ chatRoutes.post("/dms", async (c) => {
 // ---------- スレッド・アクティビティ・保存 ----------
 chatRoutes.get("/threads", async (c) => {
   const user = c.get("user");
-  type Row = { page_id: string; root_seq: number; root_user_id: string | null; root_text: string; last_text: string; last_user_id: string | null; last_reply_at: number; read_at: number; title: string; dm: number };
-  const { results } = await c.env.DB.prepare(
-    `SELECT t.*, p.title, p.dm FROM chat_threads t JOIN pages p ON p.id = t.page_id AND p.archived_at IS NULL
-     WHERE t.user_id = ? ORDER BY t.last_reply_at DESC LIMIT 50`,
-  )
-    .bind(user.id)
-    .all<Row>();
+  type Row = {
+    page_id: string;
+    root_seq: number;
+    root_user_id: string | null;
+    root_text: string;
+    last_text: string;
+    last_user_id: string | null;
+    last_reply_at: number;
+    read_at: number;
+    starred: number;
+    title: string;
+    dm: number;
+  };
+  // 新しい返信のあった 50 件と、お気に入り（古くても出す）
+  const [recent, stars] = await c.env.DB.batch([
+    c.env.DB.prepare(
+      `SELECT t.*, p.title, p.dm FROM chat_threads t JOIN pages p ON p.id = t.page_id AND p.archived_at IS NULL
+       WHERE t.user_id = ? ORDER BY t.last_reply_at DESC LIMIT 50`,
+    ).bind(user.id),
+    c.env.DB.prepare(
+      `SELECT t.*, p.title, p.dm FROM chat_threads t JOIN pages p ON p.id = t.page_id AND p.archived_at IS NULL
+       WHERE t.user_id = ? AND t.starred = 1 ORDER BY t.last_reply_at DESC LIMIT 200`,
+    ).bind(user.id),
+  ]);
+  const seen = new Set<string>();
+  const results = [...(recent.results as Row[]), ...(stars.results as Row[])]
+    .filter((r) => {
+      const k = `${r.page_id}:${r.root_seq}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .sort((a, b) => b.last_reply_at - a.last_reply_at);
   const access = await getAccessMap(c.env, user);
   const out: ChatThreadItem[] = results
     .filter((r) => (access.get(r.page_id) ?? "none") !== "none")
@@ -625,8 +652,46 @@ chatRoutes.get("/threads", async (c) => {
       lastUserId: r.last_user_id,
       lastReplyAt: r.last_reply_at,
       unread: r.last_reply_at > r.read_at,
+      starred: !!r.starred,
     }));
   return c.json(out);
+});
+
+chatRoutes.post("/threads/star", async (c) => {
+  const user = c.get("user");
+  const parsed = z.object({ pageId: id, root: z.number().int().positive(), starred: z.boolean() }).safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json(invalid, 400);
+  const { pageId, root, starred } = parsed.data;
+  const ch = await channelFor(c.env, user, pageId, "view");
+  if ("error" in ch) return c.json({ error: ch.error }, ch.status);
+  const db = c.env.DB;
+  if (!starred) {
+    // お気に入りにしただけなら一覧から消し、参加しているスレッドなら印だけ外す
+    await db.batch([
+      db.prepare("DELETE FROM chat_threads WHERE user_id = ? AND page_id = ? AND root_seq = ? AND joined = 0").bind(user.id, pageId, root),
+      db.prepare("UPDATE chat_threads SET starred = 0 WHERE user_id = ? AND page_id = ? AND root_seq = ?").bind(user.id, pageId, root),
+    ]);
+    return c.json({ ok: true });
+  }
+  // スレッドの親（返信を選んだときも親にする）
+  const room = await getServerByName(c.env.ChatRoom, pageId);
+  const res = await room.fetch(`https://do/message?seq=${root}`);
+  if (!res.ok) return c.json({ error: "not_found" }, 404);
+  let m = await res.json<{ seq: number; parent: number | null; userId: string; at: number; text: string; lastReplyAt: number | null }>();
+  if (m.parent) {
+    const r2 = await room.fetch(`https://do/message?seq=${m.parent}`);
+    if (!r2.ok) return c.json({ error: "not_found" }, 404);
+    m = await r2.json<typeof m>();
+  }
+  const at = now();
+  await db
+    .prepare(
+      `INSERT INTO chat_threads (user_id, page_id, root_seq, root_user_id, root_text, last_text, last_user_id, last_reply_at, read_at, starred, joined) VALUES (?, ?, ?, ?, ?, '', NULL, ?, ?, 1, 0)
+       ON CONFLICT(user_id, page_id, root_seq) DO UPDATE SET starred = 1`,
+    )
+    .bind(user.id, pageId, m.seq, m.userId, m.text.slice(0, 300), m.lastReplyAt ?? m.at, at)
+    .run();
+  return c.json({ ok: true, root: m.seq });
 });
 
 chatRoutes.get("/activity", async (c) => {

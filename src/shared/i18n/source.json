@@ -392,13 +392,13 @@
     "src/client/chat/ChatView.tsx:541"
   ],
   "{0} がスレッドで返信しました": [
-    "src/client/chat/lists.tsx:177"
+    "src/client/chat/lists.tsx:224"
   ],
   "{0} がピン留め": [
     "src/client/chat/MessageItem.tsx:123"
   ],
   "{0} がメンションしました": [
-    "src/client/chat/lists.tsx:177"
+    "src/client/chat/lists.tsx:224"
   ],
   "{0} がリアクション": [
     "src/client/chat/MessageItem.tsx:176"
@@ -507,7 +507,7 @@
     "src/client/pages/AdminIntegrations.tsx:289"
   ],
   "{0} 件の返信": [
-    "src/client/chat/ChatView.tsx:669",
+    "src/client/chat/ChatView.tsx:684",
     "src/client/chat/MessageItem.tsx:220"
   ],
   "{0} 台": [
@@ -637,7 +637,7 @@
     "src/client/board/ui/NodePalette.tsx:294"
   ],
   "{0}（自分）": [
-    "src/client/chat/api.ts:74"
+    "src/client/chat/api.ts:75"
   ],
   "{0}：{1}\n例：{2}\nクリックで追加（選択中のノードがあれば右につなぐ）／ドラッグで好きな場所へ": [
     "src/client/board/ui/NodePalette.tsx:210"
@@ -735,7 +735,7 @@
   "あとで読む": [
     "src/client/chat/ChatSidebar.tsx:90",
     "src/client/chat/MessageItem.tsx:128",
-    "src/client/chat/lists.tsx:205"
+    "src/client/chat/lists.tsx:252"
   ],
   "あとで読むに保存": [
     "src/client/chat/MessageItem.tsx:82",
@@ -765,15 +765,25 @@
     "src/client/pages/HomePage.tsx:25"
   ],
   "お気に入り": [
+    "src/client/chat/lists.tsx:93",
     "src/client/components/Sidebar.tsx:180"
   ],
   "お気に入りから外す": [
-    "src/client/components/Sidebar.tsx:381",
-    "src/client/pages/PageView.tsx:181"
+    "src/client/chat/ChatView.tsx:646",
+    "src/client/chat/ChatView.tsx:647",
+    "src/client/chat/lists.tsx:130"
+  ],
+  "お気に入りにする": [
+    "src/client/chat/ChatView.tsx:646",
+    "src/client/chat/ChatView.tsx:647",
+    "src/client/chat/lists.tsx:130"
   ],
   "お気に入りに追加": [
     "src/client/components/Sidebar.tsx:381",
     "src/client/pages/PageView.tsx:181"
+  ],
+  "お気に入りのスレッドはまだありません。スレッドの ☆ を押すと、ここにまとまり、新しい返信も届きます。": [
+    "src/client/chat/lists.tsx:109"
   ],
   "お知らせと雑談": [
     "src/worker/demo.ts:143"
@@ -855,7 +865,7 @@
     "src/client/editor/scenario/views.tsx:208"
   ],
   "このチャンネルでは外部ゲストを招待できません": [
-    "src/worker/routes/chat.ts:490"
+    "src/worker/routes/chat.ts:491"
   ],
   "このチャンネルで話すこと": [
     "src/client/chat/dialogs.tsx:613"
@@ -895,8 +905,8 @@
     "src/client/components/AiConnectionsDialog.tsx:65"
   ],
   "このドメインのメールアドレスは招待できません（管理者の設定）": [
-    "src/worker/guests.ts:177",
-    "src/worker/guests.ts:178"
+    "src/worker/guests.ts:178",
+    "src/worker/guests.ts:179"
   ],
   "このネットワークまたは端末からのアクセスは、管理者によって制限されています。心当たりがない場合は管理者に連絡してください。": [
     "src/client/App.tsx:24"
@@ -967,10 +977,10 @@
     "src/client/pages/AdminSecurity.tsx:190"
   ],
   "この人は Kumo のメンバーです。メンバーとしてチャンネルに追加してください": [
-    "src/worker/guests.ts:179"
+    "src/worker/guests.ts:180"
   ],
   "この人は管理者に外されています。招待するには管理者に相談してください": [
-    "src/worker/guests.ts:181"
+    "src/worker/guests.ts:182"
   ],
   "この凡例をボードに貼る": [
     "src/client/board/ui/NodePalette.tsx:302"
@@ -991,7 +1001,7 @@
     "src/client/pages/LoginPage.tsx:17"
   ],
   "この操作はできません": [
-    "src/client/chat/ChatView.tsx:809"
+    "src/client/chat/ChatView.tsx:824"
   ],
   "この版に戻す": [
     "src/client/board/ui/BoardHistory.tsx:210"
@@ -1042,7 +1052,7 @@
   ],
   "しばらくしてからもう一度お試しください": [
     "src/worker/auth.ts:362",
-    "src/worker/routes/chat.ts:516"
+    "src/worker/routes/chat.ts:517"
   ],
   "すでに前提タスクに設定されています": [
     "src/client/database/TimelineView.tsx:439"
@@ -1051,9 +1061,9 @@
     "src/worker/lib/capture.ts:268"
   ],
   "すべて": [
-    "src/client/chat/lists.tsx:146",
-    "src/client/pages/AdminIntegrations.tsx:51",
-    "src/client/pages/AdminSecurity.tsx:150"
+    "src/client/chat/lists.tsx:92",
+    "src/client/chat/lists.tsx:193",
+    "src/client/pages/AdminIntegrations.tsx:51"
   ],
   "すべてから外す": [
     "src/client/pages/AdminGuests.tsx:149"
@@ -1232,7 +1242,7 @@
   ],
   "アクティビティ": [
     "src/client/chat/ChatSidebar.tsx:89",
-    "src/client/chat/lists.tsx:142"
+    "src/client/chat/lists.tsx:189"
   ],
   "アセット": [
     "src/client/components/GameProjectDialog.tsx:16",
@@ -1667,14 +1677,22 @@
   ],
   "スレッド": [
     "src/client/chat/ChatSidebar.tsx:88",
-    "src/client/chat/ChatView.tsx:640",
-    "src/client/chat/lists.tsx:76"
+    "src/client/chat/ChatView.tsx:641",
+    "src/client/chat/lists.tsx:88"
   ],
   "スレッドで返信": [
     "src/client/chat/MessageItem.tsx:247"
   ],
   "スレッドの返信": [
-    "src/client/chat/lists.tsx:148"
+    "src/client/chat/lists.tsx:195"
+  ],
+  "スレッドをお気に入りから外しました": [
+    "src/client/chat/ChatView.tsx:652",
+    "src/client/chat/lists.tsx:84"
+  ],
+  "スレッドをお気に入りにしました": [
+    "src/client/chat/ChatView.tsx:652",
+    "src/client/chat/lists.tsx:84"
   ],
   "スレッドを表示": [
     "src/client/chat/MessageItem.tsx:222"
@@ -1782,7 +1800,7 @@
     "src/client/chat/dialogs.tsx:200"
   ],
   "ダイレクトメッセージは変更できません": [
-    "src/worker/routes/chat.ts:273"
+    "src/worker/routes/chat.ts:274"
   ],
   "ダウンロードした ZIP をそのままここにドロップ（解凍は不要です。Safari などで自動的に展開されたときは、そのフォルダをドロップ）": [
     "src/client/import/ImportDialog.tsx:129"
@@ -1903,8 +1921,8 @@
     "src/client/chat/dialogs.tsx:131"
   ],
   "チャンネル名を入れてください": [
-    "src/worker/routes/chat.ts:234",
-    "src/worker/routes/chat.ts:302"
+    "src/worker/routes/chat.ts:235",
+    "src/worker/routes/chat.ts:303"
   ],
   "テキスト": [
     "src/client/database/meta.tsx:43",
@@ -2096,7 +2114,7 @@
     "src/worker/routes/admin.ts:97"
   ],
   "ドメインの書き方を確かめてください（例: example.com）": [
-    "src/worker/guests.ts:361"
+    "src/worker/guests.ts:364"
   ],
   "ドラッグして別のバーにつなぐ（前提タスク）": [
     "src/client/database/TimelineView.tsx:566"
@@ -2605,7 +2623,7 @@
     "src/client/chat/Composer.tsx:306"
   ],
   "メッセージが長すぎます": [
-    "src/client/chat/ChatView.tsx:805"
+    "src/client/chat/ChatView.tsx:820"
   ],
   "メッセージが長すぎます（{0} 字まで）": [
     "src/client/chat/Composer.tsx:213"
@@ -2614,7 +2632,7 @@
     "src/client/chat/ChatView.tsx:543"
   ],
   "メッセージの🔖から保存すると、ここにまとまります。あとで読みたいものや、やることのメモに。": [
-    "src/client/chat/lists.tsx:211"
+    "src/client/chat/lists.tsx:258"
   ],
   "メッセージを削除": [
     "src/client/chat/MessageItem.tsx:90"
@@ -2638,10 +2656,10 @@
   "メンション": [
     "src/client/chat/Composer.tsx:377",
     "src/client/chat/Composer.tsx:377",
-    "src/client/chat/lists.tsx:147"
+    "src/client/chat/lists.tsx:194"
   ],
   "メンションやスレッドへの返信が届くと、ここに出ます。": [
-    "src/client/chat/lists.tsx:162"
+    "src/client/chat/lists.tsx:209"
   ],
   "メンバー": [
     "src/client/chat/ChatView.tsx:280",
@@ -2665,7 +2683,7 @@
     "src/shared/capture.ts:51"
   ],
   "メールアドレスを確かめてください": [
-    "src/worker/guests.ts:175"
+    "src/worker/guests.ts:176"
   ],
   "メールアドレスを追加": [
     "src/client/components/ShareDialog.tsx:156"
@@ -2700,7 +2718,7 @@
   ],
   "ユーザーが見つかりません": [
     "src/client/database/PropertyEditor.tsx:626",
-    "src/worker/routes/chat.ts:580"
+    "src/worker/routes/chat.ts:581"
   ],
   "ユーザーを招待": [
     "src/client/pages/AdminPage.tsx:120"
@@ -2942,8 +2960,8 @@
   ],
   "不明なユーザー": [
     "src/client/chat/MessageItem.tsx:135",
-    "src/client/chat/lists.tsx:115",
-    "src/client/chat/lists.tsx:220"
+    "src/client/chat/lists.tsx:162",
+    "src/client/chat/lists.tsx:267"
   ],
   "不明な単位「{0}」（\"days\" \"weeks\" \"months\" \"years\" など）": [
     "src/client/database/formula.ts:392"
@@ -3194,12 +3212,12 @@
   ],
   "保存を外しました": [
     "src/client/chat/ChatView.tsx:136",
-    "src/client/chat/lists.tsx:238"
+    "src/client/chat/lists.tsx:285"
   ],
   "保存を外す": [
     "src/client/chat/MessageItem.tsx:82",
     "src/client/chat/MessageItem.tsx:251",
-    "src/client/chat/lists.tsx:232"
+    "src/client/chat/lists.tsx:279"
   ],
   "保存中…": [
     "src/client/components/ShareDialog.tsx:177"
@@ -3282,7 +3300,7 @@
     "src/client/chat/dialogs.tsx:167"
   ],
   "全員が参加するチャンネルからは抜けられません": [
-    "src/worker/routes/chat.ts:357"
+    "src/worker/routes/chat.ts:358"
   ],
   "全員が参加するチャンネルです。ワークスペースの全員がメンバーです。": [
     "src/client/chat/dialogs.tsx:281"
@@ -3503,7 +3521,7 @@
     "src/client/chat/dialogs.tsx:690"
   ],
   "参加しているスレッドはまだありません。メッセージにスレッドで返信すると、ここに新しい返信がまとまります。": [
-    "src/client/chat/lists.tsx:82"
+    "src/client/chat/lists.tsx:111"
   ],
   "参加しているチャンネルがありません。招待した人に確かめてください。": [
     "src/client/chat/ChatPage.tsx:93"
@@ -3594,8 +3612,8 @@
     "src/client/editor/scenario/views.tsx:542"
   ],
   "同じ名前のチャンネルがあります": [
-    "src/worker/routes/chat.ts:235",
-    "src/worker/routes/chat.ts:303"
+    "src/worker/routes/chat.ts:236",
+    "src/worker/routes/chat.ts:304"
   ],
   "名前": [
     "src/client/chat/dialogs.tsx:606",
@@ -3687,17 +3705,17 @@
     "src/client/chat/ChatView.tsx:310"
   ],
   "外部ゲストとはダイレクトメッセージを使えません": [
-    "src/worker/routes/chat.ts:581"
+    "src/worker/routes/chat.ts:582"
   ],
   "外部ゲストの {0}（{1}）が #{2} に参加しました（招待: {3}）": [
-    "src/worker/guests.ts:244"
+    "src/worker/guests.ts:245"
   ],
   "外部ゲストの人数が上限（{0} 人）に達しています": [
-    "src/worker/routes/chat.ts:513"
+    "src/worker/routes/chat.ts:514"
   ],
   "外部ゲストは、管理者が管理画面でオンにすると使えます": [
-    "src/worker/routes/chat.ts:288",
-    "src/worker/routes/chat.ts:489"
+    "src/worker/routes/chat.ts:289",
+    "src/worker/routes/chat.ts:490"
   ],
   "外部ゲストをやめました": [
     "src/client/chat/dialogs.tsx:181"
@@ -3712,7 +3730,7 @@
     "src/client/chat/dialogs.tsx:175"
   ],
   "外部ゲストを招待できるのは非公開チャンネルだけです": [
-    "src/worker/routes/chat.ts:285"
+    "src/worker/routes/chat.ts:286"
   ],
   "外部ゲストを招待できるようにしました": [
     "src/client/chat/dialogs.tsx:181"
@@ -4146,7 +4164,7 @@
     "src/client/pages/AdminIntegrations.tsx:242"
   ],
   "新着": [
-    "src/client/chat/ChatView.tsx:795"
+    "src/client/chat/ChatView.tsx:810"
   ],
   "新規": [
     "src/client/database/BoardView.tsx:198",
@@ -4391,8 +4409,8 @@
     "src/client/database/PropertyMenu.tsx:298"
   ],
   "未読": [
-    "src/client/chat/lists.tsx:91",
-    "src/client/chat/lists.tsx:183"
+    "src/client/chat/lists.tsx:124",
+    "src/client/chat/lists.tsx:230"
   ],
   "本文": [
     "src/client/capture/CaptureDialog.tsx:331",
@@ -5218,13 +5236,13 @@
     "src/worker/routes/templates.ts:399"
   ],
   "返信…": [
-    "src/client/chat/ChatView.tsx:711"
+    "src/client/chat/ChatView.tsx:726"
   ],
   "返信のあるスレッド": [
     "src/client/pages/AdminIntegrations.tsx:51"
   ],
   "返信先のメッセージが見つかりません": [
-    "src/client/chat/ChatView.tsx:807"
+    "src/client/chat/ChatView.tsx:822"
   ],
   "追加": [
     "src/client/components/ShareDialog.tsx:170",
@@ -5244,7 +5262,7 @@
     "src/client/capture/CaptureDialog.tsx:314"
   ],
   "送れませんでした": [
-    "src/client/chat/ChatView.tsx:811"
+    "src/client/chat/ChatView.tsx:826"
   ],
   "送信（Shift+Enter）": [
     "src/client/chat/Composer.tsx:394",
@@ -5377,7 +5395,7 @@
   ],
   "閲覧のみの権限です": [
     "src/client/chat/ChatView.tsx:432",
-    "src/client/chat/ChatView.tsx:803",
+    "src/client/chat/ChatView.tsx:818",
     "src/client/pages/PageView.tsx:284"
   ],
   "降順": [
@@ -5402,7 +5420,7 @@
     "src/client/chat/dialogs.tsx:616"
   ],
   "非公開のチャンネルは、全員が参加するチャンネルにできません": [
-    "src/worker/routes/chat.ts:284"
+    "src/worker/routes/chat.ts:285"
   ],
   "非公開チャンネル": [
     "src/client/chat/dialogs.tsx:160"

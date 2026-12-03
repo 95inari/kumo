@@ -135,6 +135,8 @@ export interface ChatThreadItem {
   lastUserId: string | null;
   lastReplyAt: number;
   unread: boolean;
+  /** お気に入り */
+  starred: boolean;
 }
 
 /** メンション・返信（/api/chat/activity） */

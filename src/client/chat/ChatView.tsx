@@ -16,7 +16,7 @@ import { useChat, type ChatHandle } from "./useChat";
 import { MessageItem, type MessageActions } from "./MessageItem";
 import { Composer } from "./Composer";
 import { ChannelNames } from "./body";
-import { ChatApi, conversationName, useChannelList, useChatOverview, useSaved } from "./api";
+import { ChatApi, conversationName, useChannelList, useChatOverview, useSaved, useThreadStar } from "./api";
 import { ChannelDetails, type DetailsTab } from "./dialogs";
 import { PresenceAvatar } from "./presence";
 
@@ -633,13 +633,28 @@ function ThreadPanel({
   const typing = Object.entries(chat.typing)
     .filter(([, v]) => v.parent === parent)
     .map(([u]) => u);
+  const star = useThreadStar(chat.pageId, parent);
   return (
     <aside className="fixed inset-0 z-40 md:static md:z-auto w-full md:w-[400px] md:max-w-[45%] shrink-0 border-l border-c flex flex-col bg-[var(--bg)]">
-      <div className="h-[52px] shrink-0 flex items-center justify-between px-4 border-b border-c">
-        <div className="min-w-0">
+      <div className="h-[52px] shrink-0 flex items-center gap-1 px-4 border-b border-c">
+        <div className="min-w-0 flex-1">
           <div className="font-bold text-[15px]">{t("スレッド")}</div>
           <div className="text-[11.5px] text-soft truncate">{channelName}</div>
         </div>
+        <button
+          className="btn btn-ghost p-1"
+          title={star.starred ? t("お気に入りから外す") : t("お気に入りにする")}
+          aria-label={star.starred ? t("お気に入りから外す") : t("お気に入りにする")}
+          aria-pressed={star.starred}
+          onClick={() =>
+            void star
+              .toggle()
+              .then((on) => toast(on ? t("スレッドをお気に入りにしました") : t("スレッドをお気に入りから外しました")))
+              .catch((e: Error) => toast(e.message, "error"))
+          }
+        >
+          <Star size={16} className={clsx(star.starred ? "fill-amber-400 text-amber-400" : "text-soft")} />
+        </button>
         <button className="btn btn-ghost p-1" onClick={onClose} aria-label={t("閉じる")}>
           <X size={16} />
         </button>
