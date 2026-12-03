@@ -25,7 +25,7 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 | Area | Features |
 |---|---|
 | Sign-in | Google sign-in / invite-only access for email addresses registered by an admin / allow whole domains / removing a user signs them out immediately |
-| Pages | Nested page tree (drag to reorder and nest) / icons and covers / favorites / recently viewed / duplicate (with subpages) / move / trash (restore, delete permanently) / templates / full-width layout / dark mode / mobile layout / install as an app on your phone's home screen or computer (PWA) |
+| Pages | Nested page tree (drag to reorder and nest) / icons and covers / favorites / recently viewed / duplicate (with subpages) / move / trash (restore, delete permanently) / templates / full-width layout / dark mode / mobile layout / install as an app on your phone's home screen or computer (PWA, [details](#use-as-an-app-pwa)) |
 | Documents | Slash menu; headings, lists, to-dos, toggles, code, tables, quotes, images, video, files; callouts; table of contents; subpages; page links; embedded boards and databases; @mentions (users and pages); Markdown import and export |
 | Collaboration | Real-time co-editing (Yjs), live cursors, who's viewing, comments (threads, replies, resolve), page history (automatic snapshots, named versions, compare, restore) |
 | Boards | Infinite canvas powered by Excalidraw (MIT): shapes, arrows, freehand, text, images, frames, and sticky notes ("メモ" in the palette); real-time co-editing with cursors; embed boards in documents |
@@ -123,11 +123,44 @@ How it's protected:
 
 Get desktop and phone notifications for chat mentions, direct messages, and replies in your threads (ones you replied to or added to Favorites). Turn them on per browser from **your name → Notifications** at the top left (external guests use their avatar at the top of the chat list).
 
+To turn them on:
+
+1. Open Kumo on the device that should get notifications. On a phone, open Kumo from the home screen after [adding it](#use-as-an-app-pwa).
+2. Open **your name → Notifications** at the top left and turn on **Get notifications in this browser**.
+3. When the browser asks for permission, choose **Allow**.
+4. Use **Send a test notification** to check that it arrives.
+
+Notifications are turned on per browser (device). To get them on both your computer and your phone, turn them on in each. The **Notifications** dialog shows how many devices receive them.
+
 - They arrive even when Kumo is closed (Web Push). On phones, use Kumo added to the home screen (iPhone and iPad need iOS 16.4 or later). Browsers without push support are notified only while Kumo is open.
 - Conversations with notifications turned off only notify you of mentions, and nothing is sent for a conversation you have open.
 - Turn off **Show message contents in notifications** to show only "You have a new message" (for example, to keep contents off your lock screen). You can also set **Quiet hours** (in your time zone).
 - It costs nothing. The Worker sends directly to the browser vendors' free push services (Google, Mozilla, Apple, Microsoft). Contents are encrypted with the device's keys, so the push services can't read them. The key that identifies the sender (VAPID) is generated on first use and stored in D1, so there's no secret to set up.
 - Before sending, Kumo checks that the person can still sign in and can still see the conversation. Devices that signed out or whose sign-in expired, and removed guests, get nothing. When someone else signs in on a shared computer, the previous person's notifications stop there.
+
+If notifications don't arrive:
+
+- If you see "Notifications are blocked in your browser", allow notifications for Kumo in the browser's site settings, then turn them on again (in Chrome and Edge, the icon at the left of the address bar → Notifications; in Safari on a Mac, Settings → Websites → Notifications).
+- iPhone and iPad don't get notifications in a Safari tab. Open Kumo from the home screen and turn them on there, and check that Kumo is allowed under Settings → Notifications on the device.
+- If even the test notification doesn't show up, check the OS's Focus or Do Not Disturb mode, and that notifications for your browser (or Kumo) aren't turned off in the OS settings.
+- If the test notification arrives but messages don't, check whether you turned off notifications for that conversation (then only mentions notify you), whether you have that conversation open, and whether you're in **Quiet hours**.
+
+## Use as an app (PWA)
+
+You can add Kumo to your phone's home screen or your computer as an app. It opens from its icon like any other app and uses the whole window, without the address bar. To get chat [notifications](#notifications) on a phone, use Kumo added to the home screen.
+
+| Device | How to add |
+|---|---|
+| iPhone and iPad (Safari) | Share button → **Add to Home Screen** → (leave "Open as Web App" on) **Add**. Open Kumo from the home screen and sign in once more (it's separate from Safari; only the first time) |
+| Android (Chrome) | The menu at the top right → **Install app** (or **Add to Home screen**) → **Install** |
+| Computer (Chrome and Edge) | The install icon at the right of the address bar → **Install**. If there's no icon: in Chrome, menu → **Cast, save, and share → Install page as app**; in Edge, menu → **Apps → Install this site as an app** |
+| Mac (Safari) | Menu bar → **File → Add to Dock** → **Add** |
+
+The same steps are in Kumo itself (**your name → Use as an app** at the top left, or **Use as an app** at the bottom of the sign-in page). In Chrome and Edge you can install right from the **Install** button there. In browsers without an add option, such as Firefox, use Chrome, Edge, or Safari instead.
+
+- Kumo added as an app is the same Kumo you open in the browser. After you deploy a new version, the new screens appear the next time it opens (only the app's files are cached on the device; pages and messages always come from the server).
+- Without an internet connection, Kumo shows an "offline" notice. You can't read or edit offline.
+- Your own instance needs no extra setup; the Cloudflare https URL works as is. The development server (`npm run dev`) doesn't register the service worker, so try the offline notice and notifications while Kumo is closed with a production build.
 
 ## Knowledge summaries
 
