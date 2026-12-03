@@ -4,6 +4,9 @@ import { useSearchParams } from "react-router";
 import { Api } from "../lib/api";
 import { t } from "../lib/i18n";
 import { LanguageSelect } from "../components/LanguagePicker";
+import { MonitorSmartphone } from "lucide-react";
+import { openInstallGuide } from "../components/InstallGuide";
+import { isStandalone } from "../lib/pwa";
 
 const ERRORS: Record<string, string> = {
   not_allowed: t("このアカウントはまだ招待されていません。管理者にメールアドレスの登録を依頼してください。"),
@@ -111,7 +114,15 @@ export function LoginPage() {
           </form>
         )}
       </div>
-      <LanguageSelect />
+      <div className="flex items-center gap-4">
+        <LanguageSelect />
+        {/* スマホは、先にホーム画面に追加して、追加した Kumo でログインすると 1 回で済む */}
+        {!isStandalone() && (
+          <button type="button" className="inline-flex items-center gap-1 text-xs text-soft hover:underline" onClick={openInstallGuide}>
+            <MonitorSmartphone size={13} /> {t("アプリとして使う")}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

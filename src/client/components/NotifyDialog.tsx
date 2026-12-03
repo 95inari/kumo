@@ -4,6 +4,7 @@ import { BellRing } from "lucide-react";
 import { t } from "../lib/i18n";
 import { NotifyApi, disableNotifications, enableNotifications, notifyOn, notifySupported, type NotifySettings } from "../lib/notify";
 import { Modal, Spinner, Toggle, toast } from "./ui";
+import { openInstallGuide } from "./InstallGuide";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
@@ -134,7 +135,19 @@ export function NotifyDialog({ open, onClose }: { open: boolean; onClose: () => 
               </button>
               <span className="text-[12px] text-faint">{t("通知を受け取る端末: {0} 台", q.data?.devices ?? 0)}</span>
             </div>
-            <p className="text-[12px] text-faint">{t("iPhone・iPad は、Safari の共有メニューから「ホーム画面に追加」した Kumo を開き、そこで通知をオンにしてください（iOS 16.4 以降）。")}</p>
+            <p className="text-[12px] text-faint">
+              {t("iPhone・iPad は、Safari の共有メニューから「ホーム画面に追加」した Kumo を開き、そこで通知をオンにしてください（iOS 16.4 以降）。")}{" "}
+              <button
+                type="button"
+                className="text-[var(--accent)] hover:underline"
+                onClick={() => {
+                  onClose();
+                  openInstallGuide();
+                }}
+              >
+                {t("追加のしかた")}
+              </button>
+            </p>
           </>
         )}
       </div>

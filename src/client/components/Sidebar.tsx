@@ -33,6 +33,7 @@ import {
   BookOpen,
   MessagesSquare,
   BellRing,
+  MonitorSmartphone,
 } from "lucide-react";
 import type { PageSummary, PageType } from "../../shared/types";
 import { Api } from "../lib/api";
@@ -46,6 +47,7 @@ import { AiConnectionsDialog } from "./AiConnectionsDialog";
 import { useChatBadge } from "../chat/api";
 import { NotifyDialog } from "./NotifyDialog";
 import { disableNotifications } from "../lib/notify";
+import { openInstallGuide } from "./InstallGuide";
 
 const EXPANDED_KEY = "kumo-expanded";
 
@@ -146,6 +148,7 @@ export function Sidebar({
             ...(!config.data?.demo ? [{ label: t("AI 連携"), icon: <Link2 size={15} />, onClick: () => setAiOpen(true) }] : []),
             { divider: true, label: "" },
             { label: t("通知"), icon: <BellRing size={15} />, onClick: () => setNotifyOpen(true) },
+            { label: t("アプリとして使う"), icon: <MonitorSmartphone size={15} />, onClick: openInstallGuide },
             {
               label: t("ログアウト"),
               icon: <LogOut size={15} />,

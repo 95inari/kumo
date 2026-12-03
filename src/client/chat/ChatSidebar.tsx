@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import clsx from "clsx";
-import { ArrowDownAZ, AtSign, BellRing, Bookmark, ChevronDown, ChevronRight, Globe, Hash, Languages, Lock, LogOut, Menu as MenuIcon, MessagesSquare, Plus, Search, SquarePen, Star } from "lucide-react";
+import { ArrowDownAZ, AtSign, BellRing, Bookmark, ChevronDown, ChevronRight, Globe, Hash, Languages, Lock, LogOut, Menu as MenuIcon, MessagesSquare, MonitorSmartphone, Plus, Search, SquarePen, Star } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ChatOverview } from "../../shared/chat";
 import type { ChatConversation } from "../../shared/chat";
@@ -9,6 +9,7 @@ import { useApp } from "../lib/app";
 import { Api } from "../lib/api";
 import { LanguageDialog } from "../components/LanguagePicker";
 import { NotifyDialog } from "../components/NotifyDialog";
+import { openInstallGuide } from "../components/InstallGuide";
 import { disableNotifications } from "../lib/notify";
 import { t } from "../lib/i18n";
 import { Avatar, MenuButton, Spinner } from "../components/ui";
@@ -188,7 +189,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
   );
 }
 
-/** 外部ゲストのアカウントのメニュー（言語・通知・ログアウトだけ） */
+/** 外部ゲストのアカウントのメニュー（言語・通知・アプリとして使う・ログアウトだけ） */
 function GuestMenu({ onLanguage, onNotify }: { onLanguage: () => void; onNotify: () => void }) {
   const { me } = useApp();
   return (
@@ -205,6 +206,7 @@ function GuestMenu({ onLanguage, onNotify }: { onLanguage: () => void; onNotify:
         { divider: true, label: "" },
         { label: t("言語"), icon: <Languages size={15} />, onClick: onLanguage },
         { label: t("通知"), icon: <BellRing size={15} />, onClick: onNotify },
+        { label: t("アプリとして使う"), icon: <MonitorSmartphone size={15} />, onClick: openInstallGuide },
         {
           label: t("ログアウト"),
           icon: <LogOut size={15} />,
