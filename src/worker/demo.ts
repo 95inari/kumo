@@ -99,6 +99,9 @@ export async function resetDemo(env: Env): Promise<void> {
     env.DB.prepare("DELETE FROM knowledge_runs"),
     env.DB.prepare("DELETE FROM app_settings WHERE key LIKE 'knowledge:%'"),
     env.DB.prepare("DELETE FROM pages"),
+    // 通知の端末の登録と設定（試した人ごと）
+    env.DB.prepare(`DELETE FROM push_subscriptions WHERE user_id IN (${guests})`),
+    env.DB.prepare(`DELETE FROM notify_settings WHERE user_id IN (${guests})`),
     env.DB.prepare(`DELETE FROM sessions WHERE user_id IN (${guests})`),
     env.DB.prepare(`DELETE FROM users WHERE email LIKE '%@${GUEST_DOMAIN}'`),
   ]);
