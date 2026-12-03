@@ -17,6 +17,8 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 | ![Board](docs/images/en/board.png) | ![Database](docs/images/en/kanban.png) |
 | **Timeline (Gantt)** | **9 UI languages** |
 | ![Timeline](docs/images/en/timeline.png) | ![Language picker](docs/images/en/languages.png) |
+| **Chat (channels, threads, DMs)** | **Add to database (straight from a message)** |
+| ![Chat with the channel and DM list, a thread, and a typing indicator](docs/images/en/chat.png) | ![Putting "12/20" from a reply into a task's Period](docs/images/en/capture.png) |
 
 ## Features
 

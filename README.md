@@ -15,6 +15,8 @@
 | ボード（Excalidraw とノードパレット） | データベース（カンバン） |
 |---|---|
 | ![ボード](docs/images/screenshot-board.png) | ![データベース](docs/images/screenshot-database.png) |
+| **チャット（チャンネル・スレッド・DM）** | **データベースに入れる（メッセージから選んだ文章を）** |
+| ![チャット（チャンネルと DM の一覧、スレッド、入力中の表示）](docs/images/screenshot-chat.png) | ![返信の「12/20」を、タスクの「期間」に入れる](docs/images/screenshot-capture.png) |
 
 ## できること
 
