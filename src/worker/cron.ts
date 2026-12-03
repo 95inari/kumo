@@ -1,6 +1,7 @@
 import type { Env } from "./env";
 import { REMINDER_HOUR, runDueReminders } from "./routes/tasks";
 import { isDemo, resetDemo } from "./demo";
+import { runDueKnowledge } from "./knowledge/run";
 
 /**
  * 毎時の定期実行（wrangler.jsonc の cron: 0 * * * *）。
@@ -13,11 +14,15 @@ export async function runScheduled(env: Env, controller: ScheduledController): P
     await resetDemo(env);
     return;
   }
+  const now = controller.scheduledTime || Date.now();
   try {
-    const r = await runDueReminders(env, { now: controller.scheduledTime || Date.now(), atHour: REMINDER_HOUR });
+    const r = await runDueReminders(env, { now, atHour: REMINDER_HOUR });
     if (r.targetUsers) console.log("due reminders", JSON.stringify(r));
   } catch (e) {
     console.error("due reminders failed", e);
     throw e;
+  } finally {
+    // ナレッジの自動まとめ（設定した時刻だけ。失敗しても期限の通知は止めない）
+    await runDueKnowledge(env, now).catch((e) => console.error("knowledge failed", e));
   }
 }

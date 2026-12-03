@@ -30,6 +30,8 @@ import {
   Gamepad2,
   Download,
   Languages,
+  Hash,
+  BookOpen,
 } from "lucide-react";
 import type { PageSummary, PageType } from "../../shared/types";
 import { Api } from "../lib/api";
@@ -40,6 +42,7 @@ import { MoveDialog } from "./MoveDialog";
 import { LanguageDialog, currentLanguageName } from "./LanguagePicker";
 import { t } from "../lib/i18n";
 import { AiConnectionsDialog } from "./AiConnectionsDialog";
+import { useChatUnread } from "../chat/unread";
 
 const EXPANDED_KEY = "kumo-expanded";
 
@@ -96,6 +99,16 @@ export function Sidebar({
     { label: t("ドキュメント"), icon: <FileText size={15} />, onClick: () => createPage({ type: "doc", parentId }).then(() => parentId && toggle(parentId, true)) },
     { label: t("ボード（ホワイトボード）"), icon: <LayoutDashboard size={15} />, onClick: () => createPage({ type: "board", parentId }).then(() => parentId && toggle(parentId, true)) },
     { label: t("データベース"), icon: <Database size={15} />, onClick: () => createPage({ type: "database", parentId }).then(() => parentId && toggle(parentId, true)) },
+    { label: t("チャンネル（チャット）"), icon: <Hash size={15} />, onClick: () => createPage({ type: "chat", parentId, title: t("新しいチャンネル") }).then(() => parentId && toggle(parentId, true)) },
+    {
+      label: t("ナレッジベース"),
+      icon: <BookOpen size={15} />,
+      onClick: async () => {
+        const { id } = await Api.createKnowledgeBase({ parentId });
+        if (parentId) toggle(parentId, true);
+        navigate(`/p/${id}`);
+      },
+    },
     { divider: true, label: "" },
     { label: t("テンプレートから作成…"), icon: <LayoutTemplate size={15} />, onClick: onTemplates },
     { label: t("ゲーム開発プロジェクト…"), icon: <Gamepad2 size={15} />, onClick: onGameProject },
@@ -268,6 +281,7 @@ function TreeItem({
   const isFav = favorites.includes(page.id);
   const others = (viewers[page.id] ?? []).filter((u) => u !== me.id);
   const canEdit = page.access === "edit" || page.access === "full";
+  const unread = useChatUnread().get(page.id);
 
   return (
     <div>
@@ -334,12 +348,15 @@ function TreeItem({
         {page.type !== "database" && isOpen && <span className="text-[14px] leading-none -ml-0.5 mr-0.5">{page.icon ?? defaultIcon(page.type)}</span>}
         <Link
           to={`/p/${page.id}`}
-          className="flex-1 truncate text-inherit no-underline"
+          className={clsx("flex-1 truncate text-inherit no-underline", unread?.unread && !active && "font-semibold text-[var(--fg)]")}
           onClick={() => window.innerWidth <= 768 && setSidebarOpen(false)}
           draggable={false}
         >
           {pageTitle(page)}
         </Link>
+        {!!unread?.mentions && !active && (
+          <span className="shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[11px] font-semibold leading-[18px] text-center group-hover:hidden">{unread.mentions}</span>
+        )}
         {others.length > 0 && (
           <span className="flex -space-x-1 group-hover:hidden">
             {others.slice(0, 3).map((u) => (

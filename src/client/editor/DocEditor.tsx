@@ -8,6 +8,9 @@ import { de, en, es, fr, ja, ko, pt, zh, zhTW } from "@blocknote/core/locales";
 import type { VersionStorage, VersionError } from "@blocknote/core/extensions";
 import {
   BlockNoteViewEditor,
+  FormattingToolbar,
+  FormattingToolbarController,
+  getFormattingToolbarItems,
   SideMenuController,
   SuggestionMenuController,
   ThreadsSidebar,
@@ -30,6 +33,7 @@ import { DocPageContext, schema, type KumoEditor } from "./schema";
 import { scenarioSlashItems } from "./scenario/slash";
 import { isAutoEmbeddable } from "./embeds";
 import { KumoSideMenu } from "./BlockMenu";
+import { EditorCaptureButton } from "../capture/EditorCaptureButton";
 import { canWriteAccess, parseRoomAccess, requestRecheck } from "../lib/roomAccess";
 import { locale, t, type Locale } from "../lib/i18n";
 
@@ -429,12 +433,21 @@ function EditorInner({ page, canEdit, publicToken, panel, onPanel, onEditor, doc
         theme={theme.isDark ? "dark" : "light"}
         slashMenu={false}
         sideMenu={false}
+        formattingToolbar={false}
         renderEditor={false}
         comments={!isGuest}
         className="kumo-editor"
       >
         <BlockNoteViewEditor />
         {canEdit && <SideMenuController sideMenu={KumoSideMenu} />}
+        <FormattingToolbarController
+          formattingToolbar={() => (
+            <FormattingToolbar>
+              {...getFormattingToolbarItems()}
+              {!isGuest && <EditorCaptureButton key="captureButton" pageId={page.id} pageTitle={pageTitle(page)} />}
+            </FormattingToolbar>
+          )}
+        />
         <SuggestionMenuController triggerCharacter="/" getItems={async (q) => slashItems(q)} />
         {!isGuest && <SuggestionMenuController triggerCharacter="@" getItems={async (q) => mentionItems(q)} />}
         {panel && (

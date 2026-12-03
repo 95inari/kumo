@@ -30,7 +30,7 @@ function options(origin: string): OAuthProviderOptions<Env> {
     resourceMetadata: { resource, authorization_servers: [origin], resource_name: "Kumo" },
     async resolveExternalToken({ env, token }) {
       if (!token.startsWith(TOKEN_PREFIX)) return null;
-      const record = await env.DB.prepare("SELECT user_id, can_write FROM mcp_tokens WHERE token_hash = ? AND expires_at > ?")
+      const record = await env.DB.prepare("SELECT user_id, can_write FROM mcp_tokens WHERE token_hash = ? AND expires_at > ? AND scope = 'mcp'")
         .bind(await sha256(token), Date.now()).first<{ user_id: string; can_write: number }>();
       return record ? { audience: resource, props: { userId: record.user_id, canWrite: !!record.can_write } } : null;
     },
@@ -124,16 +124,16 @@ connectionRoutes.get("/", async (c) => {
   const userId = c.get("user").id;
   const oauth = getOAuthApi(options(originOf(c)), c.env);
   const generation = await c.env.DB.prepare("SELECT mcp_grant_generation FROM users WHERE id = ?").bind(userId).first<number>("mcp_grant_generation");
-  const tokens = await c.env.DB.prepare("SELECT id, name, can_write, expires_at FROM mcp_tokens WHERE user_id = ? AND expires_at > ? ORDER BY expires_at DESC")
-    .bind(userId, Date.now()).all<{ id: string; name: string; can_write: number; expires_at: number }>();
-  const connections = tokens.results.map((r) => ({ kind: "token", id: r.id, name: r.name, canWrite: !!r.can_write, expiresAt: r.expires_at as number | null }));
+  const tokens = await c.env.DB.prepare("SELECT id, name, can_write, expires_at, scope FROM mcp_tokens WHERE user_id = ? AND expires_at > ? ORDER BY expires_at DESC")
+    .bind(userId, Date.now()).all<{ id: string; name: string; can_write: number; expires_at: number; scope: string }>();
+  const connections = tokens.results.map((r) => ({ kind: "token", id: r.id, name: r.name, canWrite: !!r.can_write, expiresAt: r.expires_at as number | null, scope: r.scope }));
   let cursor: string | undefined;
   do {
     const page = await oauth.listUserGrants(userId, { cursor });
     for (const grant of page.items) {
       if (grant.metadata?.generation !== generation) continue;
       connections.push({ kind: "oauth", id: grant.id, name: grant.metadata.name, canWrite: grant.metadata.canWrite,
-        expiresAt: grant.expiresAt ? grant.expiresAt * 1000 : null });
+        expiresAt: grant.expiresAt ? grant.expiresAt * 1000 : null, scope: "mcp" });
     }
     cursor = page.cursor;
   } while (cursor);

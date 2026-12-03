@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { getServerByName } from "partyserver";
 import type { AppEnv, Env } from "../env";
 import { H_USER } from "../env";
 import type { Access, PageType, User, SearchResult, Notification } from "../../shared/types";
@@ -29,7 +30,7 @@ import { isTimeZone } from "../lib/time";
 
 export const pageRoutes = new Hono<AppEnv>();
 
-const PAGE_TYPES: PageType[] = ["doc", "board", "database"];
+const PAGE_TYPES: PageType[] = ["doc", "board", "database", "chat"];
 
 async function requirePage(env: Env, user: User, id: string, min: Access) {
   const row = await getPageRow(env, id);
@@ -398,6 +399,7 @@ pageRoutes.delete("/pages/:id/permanent", async (c) => {
     try {
       if (row.type === "doc") await (await docStub(c.env, row.id)).fetch("https://do/purge", { method: "POST" });
       if (row.type === "board") await (await boardStub(c.env, row.id)).fetch("https://do/purge", { method: "POST" });
+      if (row.type === "chat") await (await getServerByName(c.env.ChatRoom, row.id)).fetch("https://do/purge", { method: "POST" });
     } catch (e) {
       console.warn("purge failed", row.id, e);
     }
@@ -413,7 +415,11 @@ pageRoutes.delete("/pages/:id/permanent", async (c) => {
       c.env.DB.prepare("DELETE FROM page_permissions WHERE page_id = ?").bind(pid),
       c.env.DB.prepare("DELETE FROM db_properties WHERE database_id = ?").bind(pid),
       c.env.DB.prepare("DELETE FROM db_views WHERE database_id = ?").bind(pid),
+      c.env.DB.prepare("DELETE FROM chat_heads WHERE page_id = ?").bind(pid),
+      c.env.DB.prepare("DELETE FROM chat_reads WHERE page_id = ?").bind(pid),
     );
+    // チャンネルのメッセージの索引（page_id は索引の対象外なので、チャンネルのときだけ消す）
+    if (batch.find((b) => b.id === pid)?.type === "chat") stmts.push(c.env.DB.prepare("DELETE FROM chat_fts WHERE page_id = ?").bind(pid));
   }
   if (stmts.length) await c.env.DB.batch(stmts);
   const remaining = tree.length - batch.length;
@@ -549,11 +555,17 @@ export async function searchPages(env: Env, user: User, q: string): Promise<Sear
       .all<Hit>();
     hits = results;
   }
-  if (!hits.length) return [];
-  const ids = hits.map((h) => h.page_id);
-  const { results: rows } = await env.DB.prepare(`SELECT * FROM pages WHERE +archived_at IS NULL AND id IN (${ids.map(() => "?").join(",")})`)
-    .bind(...ids)
-    .all<PageRow>();
+  const chatHits = await searchChat(env, q);
+  if (!hits.length && !chatHits.length) return [];
+  const ids = [...new Set([...hits.map((h) => h.page_id), ...chatHits.map((h) => h.page_id)])];
+  const rows: PageRow[] = [];
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const { results } = await env.DB.prepare(`SELECT * FROM pages WHERE +archived_at IS NULL AND id IN (${chunk.map(() => "?").join(",")})`)
+      .bind(...chunk)
+      .all<PageRow>();
+    rows.push(...results);
+  }
   const byId = new Map(rows.map((r) => [r.id, r]));
   const access = await getAccessMap(env, user);
   const out: SearchResult[] = [];
@@ -564,7 +576,30 @@ export async function searchPages(env: Env, user: User, q: string): Promise<Sear
   }
   // タイトル一致を先頭に
   out.sort((a, b) => Number(b.title.includes(q)) - Number(a.title.includes(q)));
+  // チャンネルのメッセージ（ページの後ろに並べる）
+  for (const h of chatHits) {
+    const r = byId.get(h.page_id);
+    if (!r || (access.get(r.id) ?? "none") === "none") continue;
+    out.push({ id: r.id, title: r.title, icon: r.icon, type: r.type, snippet: h.snip ?? "", anchor: String(h.seq) });
+  }
   return out.slice(0, 40);
+}
+
+/** チャンネルのメッセージの全文検索（3 文字以上は trigram、それより短いときは部分一致） */
+async function searchChat(env: Env, q: string): Promise<{ page_id: string; seq: number; snip: string }[]> {
+  if ([...q].length >= 3) {
+    const { results } = await env.DB.prepare(
+      `SELECT page_id, seq, snippet(chat_fts, 2, '«', '»', '…', 16) AS snip FROM chat_fts WHERE chat_fts MATCH ? ORDER BY rank LIMIT 20`,
+    )
+      .bind(`"${q.replace(/"/g, '""')}"`)
+      .all<{ page_id: string; seq: number; snip: string }>();
+    return results;
+  }
+  const like = `%${q.replace(/[%_]/g, (m) => "\\" + m)}%`;
+  const { results } = await env.DB.prepare(`SELECT page_id, seq, substr(body, max(1, instr(body, ?) - 20), 80) AS snip FROM chat_fts WHERE body LIKE ? ESCAPE '\\' LIMIT 20`)
+    .bind(q, like)
+    .all<{ page_id: string; seq: number; snip: string }>();
+  return results;
 }
 
 pageRoutes.get("/search", async (c) => c.json(await searchPages(c.env, c.get("user"), (c.req.query("q") ?? "").trim())));
@@ -583,6 +618,7 @@ pageRoutes.get("/notifications", async (c) => {
     id: n.id as string,
     kind: n.kind as Notification["kind"],
     pageId: (n.page_id as string) ?? null,
+    anchor: (n.anchor as string) ?? null,
     pageTitle: (n.page_title as string) ?? null,
     actor: n.a_id
       ? toUser({ id: n.a_id as string, email: n.a_email as string, name: n.a_name as string, avatar_url: n.a_avatar as string, role: n.a_role as string, color: n.a_color as string, disabled: 0 })

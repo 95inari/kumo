@@ -1,0 +1,429 @@
+import { Server, type Connection, type ConnectionContext } from "partyserver";
+import type { Env } from "../env";
+import {
+  CHAT_MAX_BODY,
+  CHAT_MAX_FILES,
+  CHAT_PAGE,
+  mentionIds,
+  plainBody,
+  type ChatClientMessage,
+  type ChatFile,
+  type ChatMessage,
+  type ChatServerMessage,
+} from "../../shared/chat";
+import type { User } from "../../shared/types";
+import { getPageAccess } from "../access";
+import { toUser, type UserRow } from "../auth";
+import { notify } from "../hub";
+import { canWrite, connStateFrom, recheckConnection, type ConnState } from "../lib/room";
+import { newId } from "../lib/util";
+
+/**
+ * チャンネル（Slack 風のチャット）1 つ分の部屋。ページ ID ごとに 1 つ。
+ * メッセージ・スレッド・リアクションはこの Durable Object の SQLite に保存し、つないでいる画面に配る。
+ * D1 には未読（chat_heads / chat_reads）・横断検索（chat_fts）・通知だけを書く。
+ * やりとりの形は src/shared/chat.ts。
+ */
+const REVALIDATE_MS = 60 * 1000;
+
+interface Row {
+  seq: number;
+  id: string;
+  parent_seq: number | null;
+  user_id: string;
+  body: string;
+  files: string;
+  created_at: number;
+  edited_at: number | null;
+  deleted_at: number | null;
+  reply_count: number;
+  last_reply_at: number | null;
+  reply_users: string;
+  fts_rid: number | null;
+}
+
+export class ChatRoom extends Server<Env> {
+  static options = { hibernate: true };
+
+  private ready = false;
+  private get store() {
+    return this.ctx.storage.sql;
+  }
+
+  private ensure() {
+    if (this.ready) return;
+    this.store.exec(`CREATE TABLE IF NOT EXISTS messages (
+      seq INTEGER PRIMARY KEY AUTOINCREMENT,
+      id TEXT NOT NULL,
+      parent_seq INTEGER,
+      user_id TEXT NOT NULL,
+      body TEXT NOT NULL,
+      files TEXT NOT NULL DEFAULT '[]',
+      created_at INTEGER NOT NULL,
+      edited_at INTEGER,
+      deleted_at INTEGER,
+      reply_count INTEGER NOT NULL DEFAULT 0,
+      last_reply_at INTEGER,
+      reply_users TEXT NOT NULL DEFAULT '[]',
+      fts_rid INTEGER
+    )`);
+    this.store.exec("CREATE INDEX IF NOT EXISTS messages_parent ON messages(parent_seq, seq)");
+    this.store.exec("CREATE UNIQUE INDEX IF NOT EXISTS messages_client ON messages(user_id, id)");
+    this.store.exec("CREATE TABLE IF NOT EXISTS reactions (seq INTEGER NOT NULL, emoji TEXT NOT NULL, user_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (seq, emoji, user_id))");
+    this.ready = true;
+  }
+
+  private rows(sql: string, ...args: (string | number | null)[]): Row[] {
+    return this.store.exec(sql, ...args).toArray() as unknown as Row[];
+  }
+
+  /** 行 → 画面に送る形（リアクションをまとめて付ける） */
+  private toMessages(rows: Row[]): ChatMessage[] {
+    if (!rows.length) return [];
+    const reacts = this.store
+      .exec("SELECT seq, emoji, user_id FROM reactions WHERE seq IN (SELECT value FROM json_each(?)) ORDER BY created_at", JSON.stringify(rows.map((r) => r.seq)))
+      .toArray() as { seq: number; emoji: string; user_id: string }[];
+    const bySeq = new Map<number, Map<string, string[]>>();
+    for (const r of reacts) {
+      const m = bySeq.get(r.seq) ?? new Map<string, string[]>();
+      m.set(r.emoji, [...(m.get(r.emoji) ?? []), r.user_id]);
+      bySeq.set(r.seq, m);
+    }
+    return rows.map((r) => ({
+      seq: r.seq,
+      id: r.id,
+      parent: r.parent_seq,
+      userId: r.user_id,
+      body: r.deleted_at ? "" : r.body,
+      files: r.deleted_at ? [] : (JSON.parse(r.files) as ChatFile[]),
+      createdAt: r.created_at,
+      editedAt: r.edited_at,
+      deleted: !!r.deleted_at,
+      replyCount: r.reply_count,
+      lastReplyAt: r.last_reply_at,
+      replyUsers: JSON.parse(r.reply_users) as string[],
+      reactions: [...(bySeq.get(r.seq) ?? new Map<string, string[]>()).entries()].map(([emoji, users]) => ({ emoji, users })),
+    }));
+  }
+
+  private one(seq: number): Row | undefined {
+    return this.rows("SELECT * FROM messages WHERE seq = ?", seq)[0];
+  }
+
+  private send(conn: Connection, msg: ChatServerMessage) {
+    conn.send(JSON.stringify(msg));
+  }
+
+  private broadcastMessage(row: Row | undefined) {
+    if (!row) return;
+    this.broadcast(JSON.stringify({ t: "msg", message: this.toMessages([row])[0] } satisfies ChatServerMessage));
+  }
+
+  /** 新しい順に count 件（古い順に並べて返す） */
+  private latest(before: number | null, count = CHAT_PAGE) {
+    const rows = this.rows(
+      "SELECT * FROM messages WHERE parent_seq IS NULL AND seq < ? ORDER BY seq DESC LIMIT ?",
+      before ?? Number.MAX_SAFE_INTEGER,
+      count + 1,
+    );
+    return { messages: this.toMessages(rows.slice(0, count).reverse()), hasMore: rows.length > count };
+  }
+
+  // ---- 接続 ----
+  async onConnect(conn: Connection, ctx: ConnectionContext) {
+    this.ensure();
+    const state = connStateFrom(ctx.request.headers);
+    if (!state.user) return conn.close(4001, "unauthorized");
+    conn.setState(state);
+    void this.scheduleRevalidate();
+    const read = await this.env.DB.prepare("SELECT last_seq FROM chat_reads WHERE user_id = ? AND page_id = ?").bind(state.user.id, this.name).first<number>("last_seq");
+    const { messages, hasMore } = this.latest(null);
+    this.send(conn, { t: "init", messages, hasMore, access: state.access, lastRead: read ?? 0, archived: false });
+  }
+
+  async onMessage(conn: Connection, raw: string | ArrayBuffer) {
+    if (typeof raw !== "string") return;
+    this.ensure();
+    const s = conn.state as ConnState | null;
+    if (!s?.user) return;
+    let msg: ChatClientMessage;
+    try {
+      msg = JSON.parse(raw) as ChatClientMessage;
+    } catch {
+      return;
+    }
+    const user = s.user;
+    const fail = (message: string, id?: string) => this.send(conn, { t: "error", message, id });
+    switch (msg.t) {
+      case "send": {
+        if (!canWrite(s)) return fail("read_only", msg.id);
+        const id = String(msg.id ?? "").slice(0, 64);
+        const body = typeof msg.body === "string" ? msg.body.trim() : "";
+        const files = cleanFiles(msg.files);
+        if (!id || (!body && !files.length)) return fail("empty", id);
+        if (body.length > CHAT_MAX_BODY) return fail("too_long", id);
+        // 同じ送信が二度届いたら、前の分を返す
+        const dup = this.rows("SELECT * FROM messages WHERE user_id = ? AND id = ?", user.id, id)[0];
+        if (dup) return this.send(conn, { t: "msg", message: this.toMessages([dup])[0] });
+        let parent: Row | undefined;
+        if (msg.parent != null) {
+          parent = this.one(Number(msg.parent));
+          if (!parent || parent.parent_seq !== null) return fail("no_parent", id);
+        }
+        const at = Date.now();
+        const row = this.rows(
+          "INSERT INTO messages (id, parent_seq, user_id, body, files, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING *",
+          id,
+          parent?.seq ?? null,
+          user.id,
+          body,
+          JSON.stringify(files),
+          at,
+        )[0];
+        if (parent) {
+          const users = [user.id, ...(JSON.parse(parent.reply_users) as string[]).filter((u) => u !== user.id)].slice(0, 3);
+          this.store.exec("UPDATE messages SET reply_count = reply_count + 1, last_reply_at = ?, reply_users = ? WHERE seq = ?", at, JSON.stringify(users), parent.seq);
+        }
+        this.broadcastMessage(row);
+        if (parent) this.broadcastMessage(this.one(parent.seq));
+        this.ctx.waitUntil(this.afterSend(user, row, parent).catch((e) => console.error("chat afterSend failed", e)));
+        return;
+      }
+      case "edit": {
+        const row = this.one(Number(msg.seq));
+        const body = typeof msg.body === "string" ? msg.body.trim() : "";
+        if (!row || row.deleted_at || row.user_id !== user.id || !canWrite(s)) return fail("forbidden");
+        if (!body && JSON.parse(row.files).length === 0) return fail("empty");
+        if (body.length > CHAT_MAX_BODY) return fail("too_long");
+        this.store.exec("UPDATE messages SET body = ?, edited_at = ? WHERE seq = ?", body, Date.now(), row.seq);
+        const updated = this.one(row.seq)!;
+        this.broadcastMessage(updated);
+        this.ctx.waitUntil(this.reindex(updated).catch((e) => console.error("chat reindex failed", e)));
+        return;
+      }
+      case "delete": {
+        const row = this.one(Number(msg.seq));
+        if (!row || row.deleted_at) return;
+        if (!(row.user_id === user.id && canWrite(s)) && s.access !== "full") return fail("forbidden");
+        this.store.exec("UPDATE messages SET deleted_at = ?, body = '', files = '[]' WHERE seq = ?", Date.now(), row.seq);
+        this.store.exec("DELETE FROM reactions WHERE seq = ?", row.seq);
+        const updated = this.one(row.seq)!;
+        this.broadcastMessage(updated);
+        this.ctx.waitUntil(this.reindex(updated).catch((e) => console.error("chat reindex failed", e)));
+        return;
+      }
+      case "react": {
+        const row = this.one(Number(msg.seq));
+        const emoji = typeof msg.emoji === "string" ? msg.emoji.trim() : "";
+        if (!row || row.deleted_at || !canWrite(s)) return fail("forbidden");
+        if (!emoji || [...emoji].length > 8 || /\s/.test(emoji)) return;
+        const had = this.store.exec("SELECT 1 FROM reactions WHERE seq = ? AND emoji = ? AND user_id = ?", row.seq, emoji, user.id).toArray().length > 0;
+        if (had) this.store.exec("DELETE FROM reactions WHERE seq = ? AND emoji = ? AND user_id = ?", row.seq, emoji, user.id);
+        else this.store.exec("INSERT INTO reactions (seq, emoji, user_id, created_at) VALUES (?, ?, ?, ?)", row.seq, emoji, user.id, Date.now());
+        this.broadcastMessage(row);
+        return;
+      }
+      case "history": {
+        if (msg.parent != null) {
+          const parent = Number(msg.parent);
+          const rows = this.rows("SELECT * FROM messages WHERE parent_seq = ? ORDER BY seq LIMIT 500", parent);
+          const head = this.one(parent);
+          return this.send(conn, { t: "history", parent, messages: this.toMessages(head ? [head, ...rows] : rows), hasMore: false });
+        }
+        if (msg.around != null) {
+          // その番号を含む前後（通知・検索から飛んできたとき）
+          const around = Number(msg.around);
+          const target = this.one(around);
+          const top = target?.parent_seq ?? around;
+          const older = this.latest(top + 1, CHAT_PAGE);
+          const newer = this.rows("SELECT * FROM messages WHERE parent_seq IS NULL AND seq > ? ORDER BY seq LIMIT ?", top, CHAT_PAGE);
+          return this.send(conn, { t: "history", parent: null, messages: [...older.messages, ...this.toMessages(newer)], hasMore: older.hasMore, around: top });
+        }
+        const { messages, hasMore } = this.latest(msg.before != null ? Number(msg.before) : null);
+        return this.send(conn, { t: "history", parent: null, messages, hasMore });
+      }
+      case "read": {
+        const seq = Math.max(0, Math.floor(Number(msg.seq) || 0));
+        this.ctx.waitUntil(this.markRead(user.id, seq).catch((e) => console.error("chat read failed", e)));
+        return;
+      }
+      case "recheck": {
+        void this.recheck(conn, new Map(), true).catch((e) => console.error("Failed to recheck access", e));
+        return;
+      }
+    }
+  }
+
+  // ---- D1 への反映（未読・検索・通知） ----
+  private async names(ids: string[]): Promise<Map<string, string>> {
+    if (!ids.length) return new Map();
+    const { results } = await this.env.DB.prepare("SELECT id, name FROM users WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(ids)).all<{ id: string; name: string }>();
+    return new Map(results.map((r) => [r.id, r.name]));
+  }
+
+  private async afterSend(sender: User, row: Row, parent: Row | undefined) {
+    const env = this.env;
+    const pageId = this.name;
+    const mentioned = mentionIds(row.body).filter((u) => u !== sender.id).slice(0, 20);
+    const names = await this.names(mentionIds(row.body));
+    const text = plainBody(row.body, (id) => names.get(id));
+    const stmts: D1PreparedStatement[] = [];
+    if (!parent) {
+      stmts.push(
+        env.DB.prepare("INSERT INTO chat_heads (page_id, last_seq, last_at) VALUES (?, ?, ?) ON CONFLICT(page_id) DO UPDATE SET last_seq = max(last_seq, excluded.last_seq), last_at = excluded.last_at")
+          .bind(pageId, row.seq, row.created_at),
+        env.DB.prepare("INSERT INTO chat_reads (user_id, page_id, last_seq) VALUES (?, ?, ?) ON CONFLICT(user_id, page_id) DO UPDATE SET last_seq = max(last_seq, excluded.last_seq)")
+          .bind(sender.id, pageId, row.seq),
+      );
+    }
+    // 通知: メンションされた人と、スレッドに参加している人（チャンネルを見られる人だけ）
+    const anchor = parent ? `${parent.seq}/${row.seq}` : String(row.seq);
+    const replyTo = parent
+      ? [parent.user_id, ...this.rows("SELECT DISTINCT user_id FROM messages WHERE parent_seq = ?", parent.seq).map((r) => r.user_id)]
+      : [];
+    const targets = new Map<string, "mention" | "reply">();
+    for (const u of mentioned) targets.set(u, "mention");
+    for (const u of replyTo) if (u !== sender.id && !targets.has(u)) targets.set(u, "reply");
+    const notified: string[] = [];
+    if (targets.size) {
+      const { results } = await env.DB.prepare("SELECT * FROM users WHERE disabled = 0 AND id IN (SELECT value FROM json_each(?))").bind(JSON.stringify([...targets.keys()])).all<UserRow>();
+      for (const u of results) {
+        const { access } = await getPageAccess(env, toUser(u), pageId);
+        if (access === "none") continue;
+        notified.push(u.id);
+        stmts.push(
+          env.DB.prepare("INSERT INTO notifications (id, user_id, actor_id, page_id, kind, body, created_at, anchor) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(newId(), u.id, sender.id, pageId, targets.get(u.id), text.slice(0, 200), row.created_at, anchor),
+        );
+      }
+    }
+    // 検索の索引（rowid を覚えておき、編集・削除のときはそれで直す）
+    const inserted = await env.DB.prepare("INSERT INTO chat_fts (page_id, seq, body) VALUES (?, ?, ?)").bind(pageId, row.seq, text).run();
+    this.store.exec("UPDATE messages SET fts_rid = ? WHERE seq = ?", inserted.meta.last_row_id, row.seq);
+    if (stmts.length) await env.DB.batch(stmts);
+    if (!parent) await notify(env, { type: "chat", pageId, seq: row.seq, userId: sender.id });
+    for (const u of notified) await notify(env, { type: "notifications", userId: u });
+  }
+
+  private async reindex(row: Row) {
+    if (row.fts_rid == null) return;
+    if (row.deleted_at) {
+      await this.env.DB.prepare("DELETE FROM chat_fts WHERE rowid = ?").bind(row.fts_rid).run();
+      return;
+    }
+    const names = await this.names(mentionIds(row.body));
+    await this.env.DB.prepare("UPDATE chat_fts SET body = ? WHERE rowid = ?").bind(plainBody(row.body, (id) => names.get(id)), row.fts_rid).run();
+  }
+
+  /** 読んだところを進め、このチャンネルのメンション・返信の通知を既読にする */
+  private async markRead(userId: string, seq: number) {
+    const env = this.env;
+    const [, marked] = await env.DB.batch([
+      env.DB.prepare("INSERT INTO chat_reads (user_id, page_id, last_seq) VALUES (?, ?, ?) ON CONFLICT(user_id, page_id) DO UPDATE SET last_seq = max(last_seq, excluded.last_seq)")
+        .bind(userId, this.name, seq),
+      env.DB.prepare("UPDATE notifications SET read_at = ? WHERE user_id = ? AND page_id = ? AND read_at IS NULL AND kind IN ('mention', 'reply')").bind(Date.now(), userId, this.name),
+    ]);
+    if (marked.meta.changes) await notify(env, { type: "notifications", userId });
+  }
+
+  // ---- 権限の確かめ直し（DocRoom と同じ。lib/room.ts） ----
+  private async scheduleRevalidate() {
+    const cur = await this.ctx.storage.getAlarm();
+    if (!cur) await this.ctx.storage.setAlarm(Date.now() + REVALIDATE_MS);
+  }
+
+  private async recheck(conn: Connection, shareOk: Map<string, Promise<boolean>>, reply: boolean) {
+    const s = conn.state as ConnState | null;
+    if (!s) return;
+    const r = await recheckConnection(this.env, this.name, s, shareOk);
+    if ("close" in r) return conn.close(...r.close);
+    const changed = r.access !== s.access;
+    if (changed) conn.setState({ ...s, access: r.access });
+    if (changed || reply) this.send(conn, { t: "access", access: r.access, archived: r.archived });
+  }
+
+  async onAlarm() {
+    let any = false;
+    const shareOk = new Map<string, Promise<boolean>>();
+    for (const conn of this.getConnections()) {
+      any = true;
+      await this.recheck(conn, shareOk, false);
+    }
+    if (any) await this.ctx.storage.setAlarm(Date.now() + REVALIDATE_MS);
+  }
+
+  // ---- Worker からの内部 HTTP API ----
+  async onRequest(req: Request): Promise<Response> {
+    this.ensure();
+    const url = new URL(req.url);
+    if (url.pathname === "/knowledge" && req.method === "GET") {
+      // ナレッジのまとめ用: after より後のメッセージを、スレッドごと（または日ごと）の束にして返す
+      const after = Number(url.searchParams.get("after") ?? 0) || 0;
+      const until = Number(url.searchParams.get("until") ?? Date.now());
+      const mode = url.searchParams.get("mode") ?? "threads";
+      const emoji = url.searchParams.get("emoji") ?? "📝";
+      const tops = this.rows("SELECT * FROM messages WHERE parent_seq IS NULL AND seq > ? AND created_at <= ? ORDER BY seq LIMIT 300", after, until);
+      const replies = (seq: number) => this.rows("SELECT * FROM messages WHERE parent_seq = ? AND deleted_at IS NULL ORDER BY seq LIMIT 300", seq);
+      const flagged = new Set(
+        (this.store.exec("SELECT DISTINCT seq FROM reactions WHERE emoji = ?", emoji).toArray() as { seq: number }[]).map((r) => r.seq),
+      );
+      const out = (rows: Row[]) => rows.filter((r) => !r.deleted_at).map((r) => ({ seq: r.seq, userId: r.user_id, body: r.body, at: r.created_at }));
+      const units: { root: number; at: number; messages: ReturnType<typeof out> }[] = [];
+      let loose: Row[] = [];
+      const flush = () => {
+        if (loose.length) units.push({ root: loose[0].seq, at: loose[0].created_at, messages: out(loose) });
+        loose = [];
+      };
+      for (const r of tops) {
+        if (r.deleted_at && !r.reply_count) continue;
+        const thread = r.reply_count ? replies(r.seq) : [];
+        const pick =
+          mode === "all" ||
+          (mode === "threads" && thread.length > 0) ||
+          (mode === "flagged" && (flagged.has(r.seq) || thread.some((x) => flagged.has(x.seq))));
+        if (!pick) continue;
+        if (mode === "all" && !thread.length) {
+          // スレッドの無いメッセージは、同じ日のもの 40 件ずつにまとめる
+          if (loose.length && (new Date(loose[0].created_at).toDateString() !== new Date(r.created_at).toDateString() || loose.length >= 40)) flush();
+          loose.push(r);
+          continue;
+        }
+        flush();
+        units.push({ root: r.seq, at: r.created_at, messages: out([r, ...thread]) });
+      }
+      flush();
+      return Response.json({ units: units.filter((u) => u.messages.length), last: tops.at(-1)?.seq ?? after });
+    }
+    if (url.pathname === "/purge" && req.method === "POST") {
+      for (const conn of this.getConnections()) conn.close(4004, "deleted");
+      await this.ctx.storage.deleteAll();
+      this.ready = false;
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === "/mcp/text" && req.method === "GET") {
+      // AI 連携の fetch 用: 新しいメッセージから（返信も含めて）読みやすい文字にする
+      const offset = Math.max(0, Number(url.searchParams.get("offset") ?? 0));
+      const rows = this.rows("SELECT * FROM messages WHERE deleted_at IS NULL ORDER BY seq DESC LIMIT 200 OFFSET ?", offset).reverse();
+      const names = await this.names([...new Set(rows.flatMap((r) => [r.user_id, ...mentionIds(r.body)]))]);
+      const text = rows
+        .map((r) => `[${new Date(r.created_at).toISOString().slice(0, 16).replace("T", " ")}] ${r.parent_seq ? "  ↳ " : ""}${names.get(r.user_id) ?? r.user_id}: ${plainBody(r.body, (id) => names.get(id))}`)
+        .join("\n");
+      return Response.json({ text, nextOffset: rows.length === 200 ? offset + 200 : null });
+    }
+    return Response.json({ error: "not found" }, { status: 404 });
+  }
+}
+
+/** 添付ファイル: Kumo にアップロードしたものだけ */
+function cleanFiles(v: unknown): ChatFile[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((f): f is ChatFile => !!f && typeof f === "object" && typeof (f as ChatFile).url === "string" && (f as ChatFile).url.startsWith("/files/"))
+    .slice(0, CHAT_MAX_FILES)
+    .map((f) => ({
+      url: f.url.slice(0, 500),
+      name: String(f.name ?? "").slice(0, 200),
+      size: Number(f.size) || 0,
+      type: String(f.type ?? "").slice(0, 100),
+    }));
+}

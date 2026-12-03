@@ -1,6 +1,7 @@
 import type { DocRoom } from "./do/DocRoom";
 import type { BoardRoom } from "./do/BoardRoom";
 import type { WorkspaceHub } from "./do/WorkspaceHub";
+import type { ChatRoom } from "./do/ChatRoom";
 import type { User, Access } from "../shared/types";
 import type { Locale, Translate } from "../shared/i18n";
 
@@ -11,6 +12,7 @@ export interface Env {
   DocRoom: DurableObjectNamespace<DocRoom>;
   BoardRoom: DurableObjectNamespace<BoardRoom>;
   WorkspaceHub: DurableObjectNamespace<WorkspaceHub>;
+  ChatRoom: DurableObjectNamespace<ChatRoom>;
   APP_URL?: string;
   ALLOWED_DOMAINS?: string;
   GOOGLE_CLIENT_ID?: string;
@@ -23,6 +25,13 @@ export interface Env {
   DEFAULT_TIMEZONE?: string;
   /** "true" でデモモード（ゲストで入れて、毎時見本に戻る。src/worker/demo.ts） */
   DEMO_MODE?: string;
+  /** Slack 連携（任意）: Kumo 用に作った Slack アプリの Bot トークンと Signing Secret（src/worker/slack） */
+  SLACK_BOT_TOKEN?: string;
+  SLACK_SIGNING_SECRET?: string;
+  /** ナレッジの自動まとめ（任意）: Anthropic の API キー（src/worker/knowledge） */
+  ANTHROPIC_API_KEY?: string;
+  /** "fake" にすると API を呼ばずに決まった結果を返す（ローカルのテスト用） */
+  KNOWLEDGE_LLM?: string;
 }
 
 export interface SessionInfo {

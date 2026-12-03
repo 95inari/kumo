@@ -5,6 +5,7 @@ import { Sidebar } from "./Sidebar";
 import { InboxDialog, SearchDialog, TemplatesDialog, TrashDialog } from "./Dialogs";
 import { GameProjectDialog } from "./GameProjectDialog";
 import { RowPeek } from "./RowPeek";
+import { CaptureHost } from "../capture/host";
 import { useQuery } from "@tanstack/react-query";
 import { Api } from "../lib/api";
 import { t } from "../lib/i18n";
@@ -77,6 +78,8 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
       {/* データベースの行を右側に開くパネル（?peek=行ID） */}
       <RowPeek />
+      {/* 選んだ文章をデータベースに入れるダイアログ（openCapture で開く） */}
+      <CaptureHost />
       <SearchDialog open={search} onClose={() => setSearch(false)} />
       <TrashDialog open={trash} onClose={() => setTrash(false)} />
       <InboxDialog open={inbox} onClose={() => setInbox(false)} />

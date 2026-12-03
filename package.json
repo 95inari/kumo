@@ -16,10 +16,15 @@
     "deploy": "vite build && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "test:multi": "node scripts/multi-user-test.mjs",
     "test:mcp": "node scripts/mcp-test.mjs",
+    "test:capture": "node scripts/capture-test.mjs",
+    "test:chat": "node scripts/chat-test.mjs",
+    "test:slack": "node scripts/slack-test.mjs",
+    "test:knowledge": "node scripts/knowledge-test.mjs",
     "i18n:extract": "node scripts/i18n.mjs extract",
     "i18n:check": "node scripts/i18n.mjs check"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@blocknote/core": "^0.57.0",
     "@blocknote/mantine": "^0.57.0",
     "@blocknote/react": "^0.57.0",
@@ -75,6 +80,9 @@
       },
       "WorkspaceHub": {
         "description": "ページ更新・在席・通知のリアルタイム配信（Durable Object）"
+      },
+      "ChatRoom": {
+        "description": "チャンネル（チャット）のメッセージの保存と配信（Durable Object）"
       },
       "APP_URL": {
         "description": "独自ドメインを使うときの URL（例: `https://kumo.example.com`）。空なら workers.dev の URL を使います"

@@ -5,7 +5,7 @@ import type { Env } from "../env";
 import { H_USER } from "../env";
 import type { User } from "../../shared/types";
 import { indexDoc, restoreFragment, copyFragmentInto } from "../lib/yjs-index";
-import { appendBlocks, noteBlocks, replaceUniqueText, type NoteEdit } from "../lib/doc-builder";
+import { appendBlocks, noteBlocks, removeBlocks, replaceUniqueText, type NoteEdit } from "../lib/doc-builder";
 import { newId, now } from "../lib/util";
 import { ftsUpsert } from "../lib/fts";
 import { notify } from "../hub";
@@ -264,25 +264,30 @@ export class DocRoom extends YServer {
     if (path === "/mcp/edit" && req.method === "POST" && actor) {
       const edit = await req.json<NoteEdit>();
       const key = `mcp:${actor.id}:${edit.requestId}`;
+      const done: unknown = JSON.parse(this.getMeta(key) ?? "null");
+      let blockIds: string[] = Array.isArray(done) ? done : [];
       if (!this.getMeta(key)) {
         const applied = this.ctx.storage.transactionSync(() => {
-          if (edit.kind === "append") appendBlocks(this.document, noteBlocks(edit.content));
+          if (edit.kind === "append") blockIds = appendBlocks(this.document, noteBlocks(edit.content));
+          else if (edit.kind === "blocks") blockIds = appendBlocks(this.document, edit.blocks);
+          else if (edit.kind === "remove") removeBlocks(this.document, edit.ids);
           else if (!replaceUniqueText(this.document, edit.before, edit.after)) return false;
           this.lastEditor = actor.id;
           this.editors.add(actor.id);
           this.persistDocument();
-          this.setMeta(key, "1");
+          // 同じ requestId でやり直されたときに、同じ ID を返せるように残す
+          this.setMeta(key, JSON.stringify(blockIds));
           return true;
         });
         if (!applied) return new Response("The passage is missing or occurs more than once. Fetch the page and choose a unique passage within one block.", { status: 409 });
       }
-      if (edit.kind === "append" && edit.initial) {
+      if ((edit.kind === "append" || edit.kind === "blocks") && edit.initial) {
         // 新規ページの D1 行と検索インデックスは呼び出し側が同時に作る。
         const { text, charCount } = indexDoc(this.document);
-        return Response.json({ text, charCount });
+        return Response.json({ text, charCount, blockIds });
       }
       await this.writeIndex();
-      return Response.json({ ok: true });
+      return Response.json({ ok: true, blockIds });
     }
     if (path === "/state" && req.method === "GET") {
       return new Response(Y.encodeStateAsUpdate(this.document), { headers: { "content-type": "application/octet-stream" } });

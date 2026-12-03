@@ -1,17 +1,17 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { getServerByName } from "partyserver";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import { atLeast, type Access, type User } from "../../shared/types";
 import { getAccessMap, getPageAccess } from "../access";
 import { resolveAllowedRole, toUser, type UserRow } from "../auth";
 import { H_USER, type Env } from "../env";
-import { notify } from "../hub";
 import { translator, userLocale } from "../i18n";
 import { databaseSchema } from "../lib/database";
-import type { NoteEdit } from "../lib/doc-builder";
 import { ftsSetTitle } from "../lib/fts";
 import { docStub, getPageRow, insertPage, type PageRow } from "../lib/pages";
-import { headerJson, parseJson, sha256 } from "../lib/util";
+import { editNote, pageChanged, pageFor } from "../lib/writes";
+import { newId, parseJson, sha256 } from "../lib/util";
 import { loadProperties } from "../routes/databases";
 import { searchPages } from "../routes/pages";
 import { describeColumns, fieldsSchema, readFields, recordValues } from "./records";
@@ -29,28 +29,9 @@ const result = (value: Record<string, unknown>) => ({
 });
 
 async function permittedPage(env: Env, user: User, pageId: string, min: Access) {
-  const [row, permission] = await Promise.all([getPageRow(env, pageId), getPageAccess(env, user, pageId)]);
-  if (!row || row.archived_at !== null || !atLeast(permission.access, "view")) throw new Error("Page not found or unavailable.");
-  if (!atLeast(permission.access, min)) throw new Error("This page is read-only for your account.");
-  return row;
-}
-
-function pageChanged(env: Env, pageId: string, databaseId: string | null) {
-  return Promise.all([
-    notify(env, { type: "pages", ids: [pageId] }),
-    ...(databaseId ? [notify(env, { type: "database" as const, databaseId })] : []),
-  ]);
-}
-
-async function editNote(env: Env, user: User, pageId: string, edit: NoteEdit) {
-  const room = await docStub(env, pageId);
-  const response = await room.fetch("https://do/mcp/edit", {
-    method: "POST", headers: { [H_USER]: headerJson(user) },
-    body: JSON.stringify(edit),
-  });
-  if (response.status === 409) throw new Error(await response.text());
-  if (!response.ok) throw new Error("Could not save the document. Retry with the same requestId.");
-  return response;
+  const r = await pageFor(env, user, pageId, min);
+  if ("error" in r) throw new Error(r.error === "not_found" ? "Page not found or unavailable." : "This page is read-only for your account.");
+  return r.row;
 }
 
 function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean) {
@@ -81,7 +62,7 @@ function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean
   });
 
   server.registerTool("fetch", {
-    description: "Read a Kumo document, board's indexed text, database schema, or row and its field values. Use list_pages to read database rows. Pass nextOffset to continue reading long text.",
+    description: "Read a Kumo document, board's indexed text, channel messages (newest 200 per call), database schema, or row and its field values. Use list_pages to read database rows. Pass nextOffset to continue reading long text.",
     inputSchema: { id, offset: z.number().int().nonnegative().optional() }, annotations: readOnly,
   }, async ({ id, offset = 0 }) => {
     const row = await permittedPage(env, user, id, "view");
@@ -93,6 +74,11 @@ function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean
     if (row.type === "doc") {
       const response = await (await docStub(env, id)).fetch(`https://do/mcp/text?offset=${offset}`);
       if (!response.ok) throw new Error("Could not read this document.");
+      body = await response.json<typeof body>();
+    } else if (row.type === "chat") {
+      // チャンネル: 新しい 200 件ずつ（nextOffset でさらに前へ）
+      const response = await (await getServerByName(env.ChatRoom, id)).fetch(`https://do/mcp/text?offset=${offset}`);
+      if (!response.ok) throw new Error("Could not read this channel.");
       body = await response.json<typeof body>();
     } else {
       const text = await env.DB.prepare("SELECT body FROM page_fts WHERE rowid = (SELECT rid FROM page_fts_rows WHERE page_id = ?)").bind(id).first<string>("body") ?? "";
@@ -112,18 +98,33 @@ function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean
   server.registerTool("create_page", {
     description: "Save a note or meeting minutes, create a task database, or add a task/record by setting parentId to a database. Fetch its columns before assigning fields. A child inherits its parent's permissions. Omitting parentId creates a workspace-wide root page.",
     inputSchema: { requestId, title, parentId: id.optional(), kind: z.enum(["document", "task_database"]).optional(),
-      content: content.optional(), fields: fieldsSchema.optional() }, annotations: write,
+      content: content.optional(), fields: fieldsSchema.optional(),
+      sourceKey: z.string().trim().min(1).max(500).optional()
+        .describe("Stable key of what this record was made from, such as a Slack permalink or a meeting-notes URL. With a database parent, a row made earlier from the same key is returned with created: false instead of a duplicate; then use update_page or append_to_page."),
+      sourceUrl: z.url().max(2000).optional().describe("Link to the source, shown as the row's source in Kumo."),
+      sourceLabel: z.string().trim().max(200).optional().describe("Short source label, such as '#dev · Tanaka' or the meeting title.") },
+    annotations: write,
   }, async (input) => {
-    const pageId = await sha256(`mcp:create:${user.id}:${input.requestId}`);
     const parent = input.parentId ? await permittedPage(env, user, input.parentId, "edit") : null;
     const db = parent?.type === "database" ? parent.id : null;
+    // 同じ出典（sourceKey）から作った行があれば、それを返す（定期実行で同じものを二重に作らない）
+    const sourced = !!(input.sourceKey && db);
+    const pageId = sourced ? await sha256(`mcp:source:${db}:${input.sourceKey}`) : await sha256(`mcp:create:${user.id}:${input.requestId}`);
+    if (sourced) {
+      const prior = await getPageRow(env, pageId);
+      if (prior && prior.database_id === db) {
+        if (prior.archived_at !== null) throw new Error("A row from this sourceKey is in the trash. Restore it in Kumo or use another key.");
+        await permittedPage(env, user, pageId, "view");
+        return result({ ...link(prior), created: false });
+      }
+    }
     const type = input.kind === "task_database" ? "database" : "doc";
     if (type === "database" && (db || input.content)) throw new Error("Create task databases under a page or workspace root, with no document body.");
     if (input.fields?.length && !db) throw new Error("Fields require a database as the parent.");
     const existing = async () => {
       const row = await permittedPage(env, user, pageId, "view");
       if (row.type !== type || row.parent_id !== (parent?.id ?? null)) throw new Error("This requestId has already been used for another page.");
-      return result(link(row));
+      return result({ ...link(row), created: false });
     };
     if (await getPageRow(env, pageId)) return existing();
     const values = db ? await recordValues(env, user, db, input.fields ?? []) : {};
@@ -133,14 +134,20 @@ function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean
       kind: "append", content: input.content, requestId: "initial", initial: true,
     })).json<{ text: string; charCount: number }>() : undefined;
     const schema = type === "database" ? databaseSchema(env, pageId, translator(userLocale(env, user.locale)), true) : [];
+    // 出典が分かれば、行の「出典」に出す（取り込みの記録として残す）
+    const sourceRow = sourced || input.sourceUrl ? [env.DB.prepare(
+      `INSERT OR IGNORE INTO captures (id, user_id, request_id, source_kind, source_ref, source_url, source_label, excerpt, database_id, page_id, property_id, created_row, created_at)
+       VALUES (?, ?, ?, 'ai', ?, ?, ?, ?, ?, ?, 'body', 1, ?)`,
+    ).bind(newId(), user.id, `mcp:${input.requestId}`, `ai:${input.sourceKey ?? input.sourceUrl}`.slice(0, 500), input.sourceUrl ?? null,
+      input.sourceLabel ?? "", input.title.slice(0, 4000), db ?? pageId, pageId, Date.now())] : [];
     try {
-      await insertPage(env, user, { id: pageId, title: input.title, type, parentId: parent?.id ?? null, databaseId: db, properties, bodyIndex }, schema);
+      await insertPage(env, user, { id: pageId, title: input.title, type, parentId: parent?.id ?? null, databaseId: db, properties, bodyIndex }, [...schema, ...(db ? sourceRow : [])]);
     } catch (error) {
       if (await getPageRow(env, pageId)) return existing(); // concurrent retry
       throw error;
     }
     await pageChanged(env, pageId, db);
-    return result(link({ id: pageId, type, title: input.title }));
+    return result({ ...link({ id: pageId, type, title: input.title }), created: true });
   });
 
   server.registerTool("append_to_page", {

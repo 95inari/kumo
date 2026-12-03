@@ -45,6 +45,7 @@ export default function PublicPage() {
             <div className={`page-width ${page.fullWidth ? "full" : ""} pb-24 mt-2`}>
               {page.type === "doc" && <DocEditor page={page} canEdit={false} publicToken={token} />}
               {page.type === "database" && <DatabaseView databaseId={page.id} readOnly publicToken={token} />}
+              {page.type === "chat" && <p className="text-sm text-faint py-6">{t("チャンネルのメッセージは Web 公開では表示されません")}</p>}
             </div>
           </div>
         )}

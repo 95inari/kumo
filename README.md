@@ -29,6 +29,10 @@
 | 検索・通知 | 全文検索（本文・ボード上のテキスト、日本語の部分一致）/ バックリンク / 受信トレイ（メンション・コメント・共有の通知） |
 | 権限・共有 | ページ単位のアクセス制限（全員 / 個別ユーザーに フル・編集・閲覧・なし、子ページに継承）/ Web 公開リンク（ログイン不要・閲覧のみ） |
 | 取り込み | Notion の書き出し（「Markdown と CSV」の ZIP）から、ページの階層・本文・データベース・画像をまとめて取り込み（[詳しく](#notion-から取り込む)） |
+| チャンネル | Slack 風のチャット（スレッド・リアクション・@メンション・ファイル・未読・検索）。サイドバーの「＋」→「チャンネル」（[詳しく](#チャンネルとデータベースに入れる)） |
+| データベースに入れる | ドキュメントやチャンネルで文章を選び、データベースの行・項目（日付・選択肢・人・数値など）にそのまま入れる。出典のリンクつき・取り消しできる |
+| Slack 連携 | Slack のメッセージを「…」→「Kumo に入れる」や 📝 リアクションで Kumo のデータベースへ（[詳しく](#slack-と連携する)） |
+| ナレッジの自動まとめ | Slack・チャンネル・Google Meet の会議メモ（Gemini によるメモ）から、決定事項・手順・FAQ などを Claude がまとめてナレッジベースへ（[詳しく](#ナレッジの自動まとめ)） |
 
 ## ゲーム開発向けの機能
 
@@ -65,15 +69,15 @@ Kumo の左上にある自分の名前 → **AI 連携** で MCP URL をコピ�
 - **ChatGPT** は Web 版のプラグイン設定からカスタム MCP サーバーを追加し、MCP URL と OAuth を指定します。利用できる操作は契約とワークスペース設定によります。[OpenAI の接続手順](https://developers.openai.com/api/docs/guides/custom-mcp-server)
 - **Claude** は「カスタマイズ → コネクタ」からカスタムコネクタに MCP URL を追加します。[Claude の接続手順](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 - **Gemini アプリ** は対応地域・アカウントで、Web 版の「Connected Apps」から MCP URL を登録できます。日本からは Gemini API を使う方法があります。[Gemini アプリの利用条件](https://support.google.com/gemini/answer/17209137?hl=ja)
+- **Meta Muse** は、Kumo の「AI 連携」で「Muse のチャットに貼る接続文をコピー」を押し、Muse のチャットに貼り付けます。Muse が表示した接続ボタンから Kumo にログインします。[Muse のカスタムコネクタ](https://www.meta.com/en-gb/help/superintelligence/1687253048996149/)
 
 OAuth の同意画面で Kumo のアカウント・接続先を確認します。議事録やタスクを保存するには **ページの作成・編集も許可する** にチェックします。接続後もユーザーのページ権限が操作ごとに適用されます。接続は **AI 連携 → 接続済みのアプリ** で取り消せます。
 
+OAuth では PKCE で認可コードを保護し、個人用 API トークンは照合用ハッシュを保存します。[AI 連携のセキュリティ](docs/kumo-guide.md#ai-連携のセキュリティ)
+
 ### Gemini API
-- **Meta Muse** は、Kumo の「AI 連携」で「Muse のチャットに貼る接続文をコピー」を押し、Muse のチャットに貼り付けます。Muse が表示した接続ボタンから Kumo にログインします。[Muse のカスタムコネクタ](https://www.meta.com/en-gb/help/superintelligence/1687253048996149/)
 
 「AI 連携」で個人用 API トークンを発行します。次は Google Gen AI SDK（Python）の例です。`KUMO_MCP_URL` と `KUMO_MCP_TOKEN` に上で取得した値、`GEMINI_API_KEY` に Google の API キー、`GEMINI_MODEL` にリモート MCP 対応モデルの ID を設定してください。[Google の API 仕様](https://ai.google.dev/gemini-api/docs/function-calling#mcp)
-
-OAuth では PKCE で認可コードを保護し、個人用 API トークンは照合用ハッシュを保存します。[AI 連携のセキュリティ](docs/kumo-guide.md#ai-連携のセキュリティ)
 
 ```python
 import os
@@ -91,6 +95,49 @@ print(response)
 ```
 
 既存の環境は通常の更新手順で D1 マイグレーション `0007_mcp_tokens.sql` と KV バインディング `OAUTH_KV` を反映します。OAuth では公開 HTTPS の `/mcp` を使います。個人用トークンの有効期間は30日です。
+
+## チャンネルとデータベースに入れる
+
+サイドバーの「＋」→ **チャンネル（チャット）** で、Slack のようなチャンネルを作れます。メッセージ・スレッド・リアクション・@メンション（受信トレイに届く）・ファイルの添付・未読の表示・検索（⌘K）に対応しています。ページと同じように、置いた場所の権限が効きます（Web 公開では表示されません）。
+
+文章をデータベースに入れるには、次のどちらかで「データベースに入れる」を開きます。
+
+- **チャンネル**: メッセージの一部を選ぶと出るボタン、またはメッセージのメニューの 🗄
+- **ドキュメント**: 文章を選んだときの書式ツールバーの 🗄
+
+保存先のデータベース・行（新しい行 / 既存の行）・項目を選ぶと、プレビューを見ながら入れられます。「12/5」「来週金曜」は日付に、「1.5万円」は数値に、選択肢は名前で照合（無ければ追加）、「@名前」は人になります。新しい行には選んだ文章が引用と出典のリンクつきで入り、行の「出典」から元の場所へ戻れます。入れた直後なら「取り消す」で戻せます。よく使う保存先は登録しておけば 1 クリックで選べます（「全員で使う」にすると Slack の 📝 の保存先にも使えます）。
+
+## Slack と連携する
+
+Slack のメッセージを Kumo のデータベースに入れられます。Slack はアプリに選択範囲を渡さないため、メッセージ全体を入力欄に入れて、残したい部分だけ残してもらう形です。
+
+1. **管理 → 連携 → Slack アプリを作る** を押し、自分の Slack ワークスペースにアプリを作ります（URL と権限は設定済みで開きます）。
+2. ワークスペースにインストールし、Bot トークン（`xoxb-`）と Signing Secret を Worker のシークレットに入れます。
+   ```bash
+   npx wrangler secret put SLACK_BOT_TOKEN
+   npx wrangler secret put SLACK_SIGNING_SECRET
+   ```
+3. Slack のメッセージの「…」→ **Kumo に入れる** で、保存先・行・項目を選んで入れます。
+4. （任意）管理 → 連携 で「リアクションで入れる」の保存先を決めると、📝（`:memo:`）を付けたメッセージがその保存先に入ります。そのチャンネルには `/invite @Kumo` でアプリを追加してください。
+
+Slack のユーザーと Kumo のユーザーはメールアドレスで結びつけます（Kumo に招待されている人だけが使えます）。権限はその人の Kumo の権限で判定します。このアプリは Kumo ごとに各自のワークスペースで作る社内アプリで、組織外に配布するアプリ向けの Slack の制限は受けません。
+
+## ナレッジの自動まとめ
+
+チャンネル・Slack のチャンネル・Google Meet の会議メモの会話から、決定事項・手順やノウハウ・FAQ・仕様・トラブル対応・用語を Claude が取り出し、ナレッジベースに **要確認** の状態で入れます。根拠の発言は引用し、元へのリンクと「出典」を付けます。同じ話題の記事があれば追記します。会議メモの「次のステップ」は、決めたタスクのデータベースに入れられます。
+
+1. Anthropic の API キーを入れます（料金は Anthropic から請求されます）。
+   ```bash
+   npx wrangler secret put ANTHROPIC_API_KEY
+   ```
+2. **管理 → 連携 → ナレッジの自動まとめ** で「まとめる元」を追加します（入れる先のナレッジベースはその場で作れます）。拾い方は「返信のあるスレッド」「目印のリアクション（📝）を付けたもの」「すべて」から選べます。
+3. 「毎日まとめる」と時刻・モデル（既定は `claude-opus-5-5`）を決めて保存します。毎日その時刻に、前回の続きからまとめます。「今すぐまとめる」でもすぐに試せます。
+
+**Google Meet の会議メモ**は、各自が **AI 連携 → Google Meet の会議メモを送る** でスクリプトを作り、[Google Apps Script](https://script.google.com) に貼って `setup` を一度実行すると、1 時間ごとに Kumo に届きます（Google Cloud の設定は要りません）。
+
+AI に渡すのは集めた会話だけで、AI は道具を持たず決まった形の JSON を返すだけです（会話の中に指示が書かれていても Kumo を操作できません）。書き込みは Kumo が検証してから行い、常に「要確認」で入ります。
+
+**API キーを使わない方法**: Claude・ChatGPT・Gemini の定期実行（スケジュール）が使えるなら、**AI 連携 → ナレッジのまとめを AI に任せる** のプロンプトを登録すると、AI 側の Slack・Google ドライブのコネクタで読んで、この Kumo の MCP に書き込みます（同じ元から二重に作らないよう `sourceKey` を使います）。
 
 ## Notion から取り込む
 
@@ -131,10 +178,12 @@ ZIP の展開と変換はブラウザの中で行い、サーバーにはでき�
   ├─ /api/*                 → Worker (Hono) → D1（ページ・ユーザー・DB）/ R2（画像・ファイル）
   ├─ /parties/doc-room/:id  → DocRoom DO（Yjs。本文・コメント・履歴を DO の SQLite に保存）
   ├─ /parties/board-room/:id → BoardRoom DO（Excalidraw の要素を Yjs で同期。DO の SQLite に保存）
-  └─ /parties/workspace-hub → WorkspaceHub DO（ページ更新・在席・通知のリアルタイム配信）
+  ├─ /parties/chat-room/:id → ChatRoom DO（チャンネルのメッセージ・スレッド・リアクション。DO の SQLite に保存）
+  ├─ /parties/workspace-hub → WorkspaceHub DO（ページ更新・在席・通知のリアルタイム配信）
+  └─ /slack/*               → Slack のショートカット・モーダル・イベント
 ```
 
-- `src/worker/` … API・認証・Durable Objects
+- `src/worker/` … API・認証・Durable Objects（`slack/` Slack 連携、`knowledge/` ナレッジの自動まとめ）
 - `src/client/` … 画面（`editor/` ドキュメント、`board/` ボード、`database/` データベース）
 - `migrations/` … D1 のスキーマ
 
@@ -164,6 +213,16 @@ npm run dev                           # http://localhost:5173
 ```bash
 npm run test:multi
 ```
+
+ほかの自動テスト（同じく開発サーバー起動中に `BASE_URL=http://localhost:5173` で実行）:
+
+| コマンド | 確かめること |
+|---|---|
+| `npm run test:mcp` | AI 連携（OAuth・MCP の操作・権限） |
+| `npm run test:capture` | データベースに入れる（型の変換・追記・取り消し・プリセット・権限） |
+| `npm run test:chat` | チャンネル（送信・スレッド・メンション・未読・検索・権限） |
+| `npm run test:slack` | Slack 連携（署名・モーダルの送信・選択肢）。`.dev.vars` に `SLACK_SIGNING_SECRET=local-test-signing-secret` と `SLACK_BOT_TOKEN`（何でもよい）を入れて起動し、`WRANGLER_CWD` に開発サーバーのフォルダを指定。本物の Slack にはつなぎません |
+| `npm run test:knowledge` | ナレッジの自動まとめ（`.dev.vars` に `KNOWLEDGE_LLM=fake` を入れて起動。Anthropic の API は呼びません） |
 
 ## Cloudflare にデプロイする
 
@@ -233,10 +292,13 @@ npx wrangler secret put BOOTSTRAP_ADMIN_EMAILS   # 最初の管理者の Google 
 | `DEFAULT_TIMEZONE` | vars | まだ一度も開いていないユーザーの「今日」の区切りと通知の時刻（例: `Asia/Tokyo`。空なら UTC） |
 | `DEMO_MODE` | vars | `true` で、だれでもゲストとして試せるデモにする（毎時、見本の状態に戻る。アップロード・取り込み・Web 公開・権限の変更は使えない）。ふつうは設定しない |
 | `DEV_LOGIN` | .dev.vars のみ | `true` で開発用ログインを有効化（localhost 限定。本番では設定しない） |
+| `SLACK_BOT_TOKEN` / `SLACK_SIGNING_SECRET` | シークレット | Slack 連携（任意）。[Slack と連携する](#slack-と連携する) |
+| `ANTHROPIC_API_KEY` | シークレット | ナレッジの自動まとめ（任意）。[ナレッジの自動まとめ](#ナレッジの自動まとめ) |
+| `KNOWLEDGE_LLM` | .dev.vars のみ | `fake` で、ナレッジのまとめに API を使わず決まった結果を返す（テスト用） |
 
 ## アップデート
 
-- **コマンドで立てた場合**: `git pull` → `npm install` → `npm run deploy`。D1 のマイグレーションも `npm run deploy` の中で適用されます。
+- **コマンドで立てた場合**: `git pull` → `npm install` → `npm run deploy`。D1 のマイグレーションも `npm run deploy` の中で適用されます（チャンネル・Slack・ナレッジのまとめは `0008`〜`0011` と、Durable Object `ChatRoom` の追加。どちらもこの手順で反映されます）。
 - **Deploy ボタンで立てた場合**: 作られたリポジトリに、このリポジトリの更新を取り込んで push すると、自動でデプロイされます。
 
 ## 料金の目安
@@ -251,6 +313,8 @@ Durable Objects は接続中のあいだ稼働時間が課金対象になるた�
 - アップロードしたファイルは推測できない URL で配信します（URL を知っていれば閲覧可能）
 - データベース: リレーションは片方向のみ / カレンダーは月表示のみ / グループ分けはボード表示のみ（テーブルの集計行なし）/ フィルターは1段の AND・OR のみ
 - 同期ブロック、Notion AI は対象外
+- チャンネル: DM（個別のやりとり）は未対応。ナレッジのまとめは、まとめた後にスレッドへ付いた返信は拾いません
+- Slack: Slack はアプリに選択範囲を渡さないので、「Kumo に入れる」ではメッセージ全体から残したい部分を残してもらう形です
 
 ## 支援する
 

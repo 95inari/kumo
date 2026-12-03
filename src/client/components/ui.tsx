@@ -305,10 +305,15 @@ export function Toggle({ checked, onChange, disabled }: { checked: boolean; onCh
   );
 }
 
-/** トースト通知 */
-type ToastItem = { id: number; text: string; kind: "info" | "error" };
+/** トースト通知（actions: 「開く」「取り消す」などのボタン） */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+type ToastItem = { id: number; text: string; kind: "info" | "error"; actions?: ToastAction[]; duration?: number };
 let pushToast: (t: Omit<ToastItem, "id">) => void = () => {};
-export const toast = (text: string, kind: "info" | "error" = "info") => pushToast({ text, kind });
+export const toast = (text: string, kind: "info" | "error" = "info", opts?: { actions?: ToastAction[]; duration?: number }) =>
+  pushToast({ text, kind, ...opts });
 
 export function Toaster() {
   const [items, setItems] = useState<ToastItem[]>([]);
@@ -317,14 +322,26 @@ export function Toaster() {
     pushToast = (t) => {
       const id = ++n;
       setItems((xs) => [...xs, { ...t, id }]);
-      setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), 3500);
+      setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), t.duration ?? (t.actions?.length ? 8000 : 3500));
     };
   }, []);
   return createPortal(
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[2000] flex flex-col gap-2 items-center">
       {items.map((t) => (
-        <div key={t.id} className={clsx("popover px-4 py-2 text-sm", t.kind === "error" && "text-red-600 dark:text-red-400")}>
-          {t.text}
+        <div key={t.id} role="status" className={clsx("popover px-4 py-2 text-sm flex items-center gap-3", t.kind === "error" && "text-red-600 dark:text-red-400")}>
+          <span>{t.text}</span>
+          {t.actions?.map((a) => (
+            <button
+              key={a.label}
+              className="text-[var(--accent)] font-medium hover:underline whitespace-nowrap"
+              onClick={() => {
+                setItems((xs) => xs.filter((x) => x.id !== t.id));
+                a.onClick();
+              }}
+            >
+              {a.label}
+            </button>
+          ))}
         </div>
       ))}
     </div>,

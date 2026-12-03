@@ -31,19 +31,20 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
   const results = useQuery({ queryKey: ["search", debounced], queryFn: () => Api.search(debounced), enabled: open && !!debounced });
 
   const items = useMemo(() => {
-    if (!debounced) return (recents.data ?? []).slice(0, 10).map((p) => ({ id: p.id, title: pageTitle(p), icon: p.icon ?? defaultIcon(p.type), snippet: "" }));
-    const fromServer = (results.data ?? []).map((r) => ({ id: r.id, title: pageTitle(r), icon: r.icon ?? defaultIcon(r.type), snippet: r.snippet }));
+    if (!debounced) return (recents.data ?? []).slice(0, 10).map((p) => ({ id: p.id, title: pageTitle(p), icon: p.icon ?? defaultIcon(p.type), snippet: "", anchor: undefined as string | undefined }));
+    const fromServer = (results.data ?? []).map((r) => ({ id: r.id, title: pageTitle(r), icon: r.icon ?? defaultIcon(r.type), snippet: r.snippet, anchor: r.anchor }));
     // タイトル一致（サーバー検索の反映前でも即時に出す）
     const local = pages
-      .filter((p) => pageTitle(p).toLowerCase().includes(debounced.toLowerCase()) && !fromServer.some((s) => s.id === p.id))
+      .filter((p) => pageTitle(p).toLowerCase().includes(debounced.toLowerCase()) && !fromServer.some((s) => s.id === p.id && !s.anchor))
       .slice(0, 5)
-      .map((p) => ({ id: p.id, title: pageTitle(p), icon: p.icon ?? defaultIcon(p.type), snippet: "" }));
+      .map((p) => ({ id: p.id, title: pageTitle(p), icon: p.icon ?? defaultIcon(p.type), snippet: "", anchor: undefined as string | undefined }));
     return [...local, ...fromServer];
   }, [debounced, results.data, recents.data, pages]);
 
-  const go = (id: string) => {
+  /** anchor: チャンネルのメッセージ番号など（?m= で開く） */
+  const go = (id: string, anchor?: string) => {
     onClose();
-    navigate(`/p/${id}`);
+    navigate(`/p/${id}${anchor ? `?m=${encodeURIComponent(anchor)}` : ""}`);
   };
 
   return (
@@ -68,7 +69,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
             } else if (e.key === "ArrowUp") {
               e.preventDefault();
               setSel((s) => Math.max(s - 1, 0));
-            } else if (e.key === "Enter" && items[sel]) go(items[sel].id);
+            } else if (e.key === "Enter" && items[sel]) go(items[sel].id, items[sel].anchor);
           }}
         />
         {results.isFetching && <Spinner />}
@@ -78,10 +79,10 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
         {items.length === 0 && <div className="px-4 py-6 text-center text-sm text-faint">{debounced ? t("見つかりませんでした") : t("まだありません")}</div>}
         {items.map((it, i) => (
           <button
-            key={it.id}
+            key={it.id + (it.anchor ?? "")}
             className={clsx("w-full text-left px-4 py-2 flex gap-3 items-start", i === sel ? "active-bg" : "hover-bg")}
             onMouseEnter={() => setSel(i)}
-            onClick={() => go(it.id)}
+            onClick={() => go(it.id, it.anchor)}
           >
             <span className="text-lg leading-6">{it.icon}</span>
             <span className="min-w-0 flex-1">
@@ -278,6 +279,10 @@ export function InboxDialog({ open, onClose }: { open: boolean; onClose: () => v
       ? t("があなたをメンションしました")
       : kind === "comment"
         ? t("がコメントしました")
+        : kind === "reply"
+          ? t("がスレッドに返信しました")
+        : kind === "knowledge"
+          ? body
         : kind === "due"
           ? t("期限のお知らせ：{0}", body)
           : kind === "security"
@@ -299,17 +304,17 @@ export function InboxDialog({ open, onClose }: { open: boolean; onClose: () => v
             onClick={() => {
               if (!x.pageId) return;
               onClose();
-              navigate(`/p/${x.pageId}`);
+              navigate(`/p/${x.pageId}${x.anchor ? `?m=${encodeURIComponent(x.anchor)}` : ""}`);
             }}
           >
-            {x.kind === "due" || x.kind === "security" ? (
-              <span className="h-7 w-7 shrink-0 rounded-full bg-soft flex items-center justify-center text-base">{x.kind === "due" ? "⏰" : "🛡️"}</span>
+            {x.kind === "due" || x.kind === "security" || x.kind === "knowledge" ? (
+              <span className="h-7 w-7 shrink-0 rounded-full bg-soft flex items-center justify-center text-base">{x.kind === "due" ? "⏰" : x.kind === "knowledge" ? "📚" : "🛡️"}</span>
             ) : (
               <Avatar user={x.actor} size={28} />
             )}
             <span className="flex-1 min-w-0">
               <span className="block text-sm">
-                {x.kind === "due" || x.kind === "security" ? (
+                {x.kind === "due" || x.kind === "security" || x.kind === "knowledge" ? (
                   label(x.kind, x.body)
                 ) : (
                   <>
@@ -319,7 +324,7 @@ export function InboxDialog({ open, onClose }: { open: boolean; onClose: () => v
                 )}
               </span>
               <span className="block text-sm text-soft truncate">{x.pageTitle || t("無題")}</span>
-              {x.kind === "comment" && x.body && <span className="block text-xs text-faint truncate">{x.body}</span>}
+              {(x.kind === "comment" || x.kind === "reply" || (x.kind === "mention" && x.anchor)) && x.body && <span className="block text-xs text-faint truncate">{x.body}</span>}
               <span className="block text-xs text-faint">{formatDateTime(x.createdAt)}</span>
             </span>
             {!x.readAt && <span className="mt-2 h-2 w-2 rounded-full bg-[var(--accent)]" />}

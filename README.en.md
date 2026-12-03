@@ -31,6 +31,10 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 | Search and notifications | Full-text search (document text and text on boards, with Japanese substring matching) / backlinks / inbox (mentions, comments, shares) |
 | Permissions and sharing | Per-page access (everyone, or per user: full, edit, view, none; inherited by subpages) / public web links (view-only, no sign-in) |
 | Import | Import a Notion export ("Markdown & CSV" ZIP) with page hierarchy, content, databases, and images |
+| Channels | Slack-style chat with threads, reactions, @mentions, files, unread markers, and search. Sidebar "+" → "Channel (chat)" ([details](#channels-and-add-to-database)) |
+| Add to database | Select text in a document or channel and put it straight into a database row or field (date, select, person, number, …), with a link back to the source and undo |
+| Slack | Send Slack messages to Kumo databases with "…" → "Add to Kumo" or a 📝 reaction ([details](#connect-slack)) |
+| Knowledge summaries | Claude turns decisions, how-tos, FAQs and more from Slack, channels, and Google Meet notes ("Notes by Gemini") into a knowledge base ([details](#knowledge-summaries)) |
 
 ### For game development
 
@@ -54,16 +58,16 @@ Open **your name → AI connections** and copy the MCP URL. You can ask one assi
 - **ChatGPT** accepts a custom MCP server in its web plugin settings. Enter the URL and choose OAuth. Availability depends on your account and workspace permissions. [OpenAI connection guide](https://developers.openai.com/api/docs/guides/custom-mcp-server)
 - **Claude** accepts the URL as a custom connector under Customize → Connectors. [Claude connection guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 - **Gemini** accepts the URL in the web app’s Connected Apps settings for eligible accounts and regions. The Gemini API also supports remote MCP. [Gemini app requirements](https://support.google.com/gemini/answer/17209137)
+- **Meta Muse** can create a custom connector from a chat. In Kumo, select **Copy setup message for Muse chat**, paste it into Muse, and use the connection button to sign in to Kumo. [Muse custom connectors](https://www.meta.com/en-gb/help/superintelligence/1687253048996149/)
 
 Sign in to Kumo and review the OAuth consent screen. Select **Also allow creating and editing pages** to save notes and tasks. Every request uses your current Kumo page permissions. Revoke access at any time under **AI connections → Connected apps**.
 
+OAuth uses PKCE to protect authorization codes. Kumo stores only a hash of each personal API token and expires the token after 30 days. Removing a member invalidates their existing connections even if they are invited again.
+
 For the **Gemini API**, create a personal API token under AI connections. Set `KUMO_MCP_URL` and `KUMO_MCP_TOKEN` to the values from Kumo, `GEMINI_API_KEY` to your Google API key, and `GEMINI_MODEL` to a model that supports remote MCP. With the Google Gen AI Python SDK you can then search your workspace. [Gemini API documentation](https://ai.google.dev/gemini-api/docs/function-calling#mcp)
-- **Meta Muse** can create a custom connector from a chat. In Kumo, select **Copy setup message for Muse chat**, paste it into Muse, and use the connection button to sign in to Kumo. [Muse custom connectors](https://www.meta.com/en-gb/help/superintelligence/1687253048996149/)
 
 ```python
 import os
-OAuth uses PKCE to protect authorization codes. Kumo stores only a hash of each personal API token and expires the token after 30 days. Removing a member invalidates their existing connections even if they are invited again.
-
 from google import genai
 
 response = genai.Client(api_key=os.environ["GEMINI_API_KEY"]).interactions.create(
@@ -78,6 +82,49 @@ print(response)
 ```
 
 For an existing installation, the normal update applies the D1 migration `0007_mcp_tokens.sql` and the `OAUTH_KV` binding. Use the public HTTPS `/mcp` URL for hosted clients. Personal tokens expire after 30 days.
+
+## Channels and "Add to database"
+
+Sidebar "+" → **Channel (chat)** creates a Slack-style channel: messages, threads, reactions, @mentions (delivered to the inbox), attachments, unread markers, and search (⌘K). Channels follow the permissions of where you put them, like any page, and are never shown through public web links.
+
+To put text into a database, open **Add to database** from:
+
+- **Channels**: the button that appears when you select part of a message, or 🗄 in the message menu
+- **Documents**: 🗄 in the formatting toolbar that appears when you select text
+
+Pick the database, the row (a new row or an existing one), and the field, and check the preview. "12/5" or "next Friday" become dates, "15k" becomes a number, select options are matched by name (or added), and "@name" becomes a person. A new row gets the selected text as a quote with a link to the source, and the row's **Sources** section links back. Right after sending you can **Undo**. Save frequent destinations as presets for one-click use (a preset shared with everyone can also be the destination for Slack's 📝 reaction).
+
+## Connect Slack
+
+Send Slack messages to Kumo databases. Slack doesn't give apps the text you selected, so Kumo puts the whole message in an editable box and you keep only the part you want.
+
+1. In **Admin → Integrations**, click **Create Slack app** to create the app in your own Slack workspace (the URLs and permissions are filled in).
+2. Install it to the workspace and store its bot token (`xoxb-`) and signing secret as Worker secrets:
+   ```bash
+   npx wrangler secret put SLACK_BOT_TOKEN
+   npx wrangler secret put SLACK_SIGNING_SECRET
+   ```
+3. On a Slack message, choose "…" → **Add to Kumo**, then pick the destination, row, and field.
+4. (Optional) In **Admin → Integrations**, choose a destination under "Add by reaction". Messages that get 📝 (`:memo:`) then go there. Add the app to those channels with `/invite @Kumo`.
+
+Slack users are matched to Kumo users by email address (only people invited to Kumo can use it), and each person's Kumo permissions apply. The app is an internal app that each Kumo instance creates in its own workspace, so the Slack limits for apps distributed outside your organization don't apply.
+
+## Knowledge summaries
+
+Claude reads conversations from Kumo channels, Slack channels, and Google Meet notes, and turns decisions, how-tos, FAQs, specifications, troubleshooting, and terms into knowledge-base articles marked **Needs review**. It quotes the messages it relied on and links to the source; articles on a topic that already exists get an addition instead. A meeting's next steps can go into a task database of your choice.
+
+1. Store an Anthropic API key (usage is billed by Anthropic):
+   ```bash
+   npx wrangler secret put ANTHROPIC_API_KEY
+   ```
+2. In **Admin → Integrations → Auto-summarize knowledge**, add sources (you can create the knowledge base right there). Choose whether to pick up threads with replies, messages flagged with a reaction (📝), or everything.
+3. Turn on **Summarize daily**, choose the hour and model (default `claude-opus-5-5`), and save. Each day at that hour Kumo continues from where it left off. **Summarize now** runs it immediately.
+
+**Google Meet notes:** each person opens **AI connections → Send Google Meet meeting notes**, pastes the generated script into [Google Apps Script](https://script.google.com), and runs `setup` once. Notes then arrive in Kumo every hour; no Google Cloud setup is needed.
+
+The AI only receives the collected conversation, has no tools, and returns JSON in a fixed shape, so instructions written in a message can't make it change Kumo. Kumo validates the output before writing, and new articles always start as **Needs review**.
+
+**Without an API key:** if you use scheduled tasks in Claude, ChatGPT, or Gemini, register the prompt from **AI connections → Let AI summarize knowledge**. The AI reads Slack and Google Drive through its own connectors and writes to this Kumo's MCP server (it uses `sourceKey` so the same source never creates two articles).
 
 ## Import from Notion
 
@@ -101,10 +148,12 @@ Browser (React + Vite)
   ├─ /api/*                  → Worker (Hono) → D1 (pages, users, databases) / R2 (images, files)
   ├─ /parties/doc-room/:id   → DocRoom DO (Yjs: content, comments, and history in the DO's SQLite)
   ├─ /parties/board-room/:id → BoardRoom DO (Excalidraw elements synced with Yjs, in the DO's SQLite)
-  └─ /parties/workspace-hub  → WorkspaceHub DO (real-time page updates, presence, notifications)
+  ├─ /parties/chat-room/:id  → ChatRoom DO (channel messages, threads, reactions, in the DO's SQLite)
+  ├─ /parties/workspace-hub  → WorkspaceHub DO (real-time page updates, presence, notifications)
+  └─ /slack/*                → Slack shortcuts, modals, and events
 ```
 
-- `src/worker/` … API, authentication, Durable Objects
+- `src/worker/` … API, authentication, Durable Objects (`slack/` Slack, `knowledge/` knowledge summaries)
 - `src/client/` … UI (`editor/` documents, `board/` boards, `database/` databases)
 - `migrations/` … D1 schema
 
@@ -183,10 +232,13 @@ For a custom domain, set `APP_URL` in `wrangler.jsonc` and register the redirect
 | `DEFAULT_TIMEZONE` | vars | Day boundary and reminder time for users who have never opened Kumo (e.g. `America/New_York`; empty: UTC) |
 | `DEMO_MODE` | vars | `true` turns the instance into a public demo: anyone can try it as a guest, it resets to sample content every hour, and uploads, imports, public links, and permission changes are disabled. Leave it unset normally |
 | `DEV_LOGIN` | `.dev.vars` only | `true` enables the developer login (localhost only; never set it in production) |
+| `SLACK_BOT_TOKEN` / `SLACK_SIGNING_SECRET` | secret | Slack integration (optional). See [Connect Slack](#connect-slack) |
+| `ANTHROPIC_API_KEY` | secret | Knowledge summaries (optional). See [Knowledge summaries](#knowledge-summaries) |
+| `KNOWLEDGE_LLM` | `.dev.vars` only | `fake` makes knowledge summaries return fixed results without calling the API (for tests) |
 
 ## Updating
 
-- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy`.
+- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (channels, Slack, and knowledge summaries add migrations `0008`–`0011` and the `ChatRoom` Durable Object; both are applied by this step).
 - **Deployed with the Deploy button:** bring this repository's changes into the repository that was created for you and push; it deploys automatically.
 
 ## Cost
@@ -200,6 +252,8 @@ Small teams can run Kumo within the Workers Free plan (D1, R2, and SQLite-backed
 - Uploaded files are served from unguessable URLs (anyone with the URL can view them)
 - Databases: one-way relations only / month view only for calendars / grouping only in the board view (no summary row in tables) / single-level AND/OR filters
 - Synced blocks and Notion AI are out of scope
+- Channels: no direct messages yet. Knowledge summaries don't revisit replies added to a thread after it was summarized
+- Slack: Slack doesn't pass your text selection to apps, so "Add to Kumo" starts from the whole message and you keep the part you want
 
 ## Support
 

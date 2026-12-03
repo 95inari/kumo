@@ -35,6 +35,7 @@ import { DocEditor, type DocPanel } from "../editor/DocEditor";
 import type { KumoEditor } from "../editor/schema";
 import { DatabaseView } from "../database/DatabaseView";
 import { RowProperties } from "../database/RowProperties";
+import { ChatView } from "../chat/ChatView";
 
 const BoardEditor = lazy(() => import("../board/BoardEditor"));
 
@@ -103,6 +104,7 @@ export function PageView() {
   const canEdit = atLeast(page.access, "edit") && !page.archivedAt;
   const others = (viewers[page.id] ?? []).filter((u) => u !== me.id);
   const isBoard = page.type === "board";
+  const isChat = page.type === "chat";
 
   const exportMarkdown = async () => {
     const ed = editorRef.current;
@@ -149,7 +151,7 @@ export function PageView() {
           </span>
         </nav>
         <div className="flex items-center gap-1 shrink-0">
-          {(page.type === "doc" || page.type === "board") && (
+          {(page.type === "doc" || page.type === "board" || isChat) && (
             <span title={status === "connected" ? t("リアルタイム同期中") : t("接続中…")} className={clsx("px-1", status === "connected" ? "text-emerald-500" : "text-amber-500")}>
               {status === "connected" ? <Wifi size={15} /> : <WifiOff size={15} />}
             </span>
@@ -186,7 +188,7 @@ export function PageView() {
               </button>
             )}
             items={() => [
-              ...(page.type !== "board"
+              ...(page.type !== "board" && !isChat
                 ? [
                     {
                       label: page.fullWidth ? t("標準の幅に戻す") : t("全幅表示"),
@@ -205,7 +207,7 @@ export function PageView() {
               {
                 label: page.isTemplate ? t("テンプレートを解除") : t("テンプレートにする"),
                 icon: <LayoutTemplate size={15} />,
-                disabled: !canEdit,
+                disabled: !canEdit || isChat,
                 onClick: async () => {
                   await Api.updatePage(page.id, { isTemplate: !page.isTemplate });
                   await actions.refresh();
@@ -290,6 +292,13 @@ export function PageView() {
               <BoardEditor key={page.id} pageId={page.id} readOnly={!canEdit} onStatus={setStatus} />
             </Suspense>
           </div>
+        </div>
+      ) : isChat ? (
+        <div className="flex-1 min-h-0 flex flex-col">
+          <div className="shrink-0 border-b border-c">
+            <PageHeader page={page} canEdit={canEdit} compact />
+          </div>
+          <ChatView key={page.id} page={page} canEdit={canEdit} onStatus={setStatus} />
         </div>
       ) : (
         <div className={clsx("flex-1 overflow-y-auto scrollbar-thin", panel && "md:pr-[360px]")}>

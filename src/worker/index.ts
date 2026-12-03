@@ -16,16 +16,21 @@ import { scenarioRoutes } from "./routes/scenario";
 import { taskRoutes } from "./routes/tasks";
 import { templateRoutes } from "./routes/templates";
 import { importRoutes } from "./routes/import";
+import { captureRoutes } from "./routes/captures";
+import { chatRoutes } from "./routes/chat";
 import { runScheduled } from "./cron";
 import { blockGuard, pruneSecurity } from "./security";
 import { requestLocale, translator } from "./i18n";
 import { demoGuard, demoRoutes } from "./demo";
 import { connectionRoutes, mcpRoutes } from "./mcp/auth";
+import { slackAdminRoutes, slackRoutes } from "./slack/routes";
+import { ingestHandler, knowledgeAdminRoutes, knowledgeUserRoutes } from "./knowledge/routes";
 
 export { DocRoom } from "./do/DocRoom";
 // ボードの部屋は Excalidraw 版で BoardRoomV2 に改名（以前の tldraw 版のインスタンスを確実に入れ替えるため。データは移行で引き継ぐ）
 export { BoardRoom as BoardRoomV2 } from "./do/BoardRoom";
 export { WorkspaceHub } from "./do/WorkspaceHub";
+export { ChatRoom } from "./do/ChatRoom";
 
 const app = new Hono<AppEnv>();
 
@@ -46,16 +51,21 @@ app.use("*", async (c, next) => {
 app.use("*", blockGuard);
 
 app.route("/", mcpRoutes);
+app.route("/slack", slackRoutes);
 app.route("/auth/demo", demoRoutes);
 app.route("/auth", authRoutes);
 app.route("/files", fileServeRoutes);
 app.route("/api/public", publicRoutes);
+// 会議メモの受け取り（Apps Script からトークンで。ログインのセッションは使わない）
+app.post("/api/knowledge/ingest", demoGuard, ingestHandler);
 
 const api = new Hono<AppEnv>();
 api.use("*", requireAuth);
 // デモモードでは、アップロード・取り込み・Web 公開・権限の変更を止める（ふつうの Kumo では何もしない）
 for (const path of ["/files", "/files/*", "/import/*", "/pages/:id/share", "/pages/:id/permissions"]) api.use(path, demoGuard);
 api.use("/admin/*", requireAdmin);
+api.route("/admin/slack", slackAdminRoutes);
+api.route("/admin/knowledge", knowledgeAdminRoutes);
 api.route("/admin", adminRoutes);
 api.route("/files", fileUploadRoutes);
 api.route("/databases", databaseRoutes);
@@ -63,6 +73,10 @@ api.route("/scenario", scenarioRoutes);
 api.route("/tasks", taskRoutes);
 api.route("/templates", templateRoutes);
 api.route("/import", importRoutes);
+api.route("/captures", captureRoutes);
+api.route("/chat", chatRoutes);
+api.use("/knowledge/*", demoGuard);
+api.route("/knowledge", knowledgeUserRoutes);
 api.route("/ai/connections", connectionRoutes);
 api.route("/", pageRoutes);
 app.route("/api", api);
@@ -127,6 +141,19 @@ app.get("/parties/board-room/:id", async (c) => {
   const info = await resolveWsAccess(c.env, c.req.raw, id);
   if (info instanceof Response) return info;
   const stub = await getServerByName(c.env.BoardRoom, id);
+  return stub.fetch(withIdentity(c.req.raw, info));
+});
+
+app.get("/parties/chat-room/:id", async (c) => {
+  if (c.req.header("upgrade")?.toLowerCase() !== "websocket") return c.text("expected websocket", 426);
+  // チャンネルは公開リンクでは見せない（親ページを Web 公開していても）
+  if (new URL(c.req.url).searchParams.has("share")) return c.text("forbidden", 403);
+  const id = c.req.param("id");
+  const info = await resolveWsAccess(c.env, c.req.raw, id);
+  if (info instanceof Response) return info;
+  const page = await c.env.DB.prepare("SELECT type FROM pages WHERE id = ?").bind(id).first<string>("type");
+  if (page !== "chat") return c.text("not a channel", 400);
+  const stub = await getServerByName(c.env.ChatRoom, id);
   return stub.fetch(withIdentity(c.req.raw, info));
 });
 

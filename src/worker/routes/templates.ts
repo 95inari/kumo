@@ -11,6 +11,7 @@ import { docStub, insertPage, sortKeyFor } from "../lib/pages";
 import { buildDoc, type SeedBlock } from "../lib/doc-builder";
 import { dayKey, userTimeZone } from "../lib/time";
 import type { Translate } from "../i18n";
+import { createKnowledgeDatabase } from "../lib/knowledge";
 
 /** テンプレートからのプロジェクト一括作成（ゲーム開発プロジェクトなど） */
 export const templateRoutes = new Hono<AppEnv>();
@@ -26,22 +27,22 @@ const opts = (spec: [string, string, SelectOption["group"]?][]): SelectOption[] 
   spec.map(([name, color, group]) => ({ id: newId(), name, color, ...(group ? { group } : {}) }));
 const optId = (o: SelectOption[], name: string) => o.find((x) => x.name === name)!.id;
 
-interface PropSpec {
+export interface PropSpec {
   key: string;
   name: string;
   type: PropertyType;
   config?: PropertyConfig;
 }
-interface ViewSpec {
+export interface ViewSpec {
   name: string;
   type: ViewType;
   config?: (p: Record<string, string>) => ViewConfig;
 }
 
-async function createDatabase(
+export async function createDatabase(
   env: Env,
   user: User,
-  parentId: string,
+  parentId: string | null,
   title: string,
   icon: string,
   props: PropSpec[],
@@ -70,7 +71,7 @@ async function createDatabase(
   return { id, p };
 }
 
-async function addViews(env: Env, databaseId: string, p: Record<string, string>, views: ViewSpec[]) {
+export async function addViews(env: Env, databaseId: string, p: Record<string, string>, views: ViewSpec[]) {
   let key: string | null = null;
   await env.DB.batch(
     views.map((v) => {
@@ -102,6 +103,20 @@ export async function seedContent(env: Env, user: User, pageId: string, blocks: 
   const stub = await docStub(env, pageId);
   await stub.fetch("https://do/init", { method: "POST", body: buildDoc(blocks), headers: { [H_USER]: headerJson(user) } });
 }
+
+// ---------- ナレッジベース（lib/knowledge.ts） ----------
+templateRoutes.post("/knowledge", async (c) => {
+  const user = c.get("user");
+  const body = await c.req.json<{ title?: string; parentId?: string | null }>().catch(() => ({}) as Record<string, never>);
+  const parentId = body.parentId ?? null;
+  if (parentId) {
+    const { access } = await getPageAccess(c.env, user, parentId);
+    if (!atLeast(access, "edit")) return c.json({ error: "forbidden" }, 403);
+  }
+  const id = await createKnowledgeDatabase(c.env, user, c.get("t"), parentId, body.title);
+  await notify(c.env, { type: "pages", ids: [id] });
+  return c.json({ id }, 201);
+});
 
 // ---------- ゲーム開発プロジェクト ----------
 templateRoutes.post("/game-project", async (c) => {

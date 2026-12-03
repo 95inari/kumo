@@ -11,6 +11,7 @@ import { pageToRow } from "./dbApi";
 import { readLocal, writeLocal } from "./hooks";
 import { DbContext, useDb, useDbModel } from "./useDatabase";
 import { t } from "../lib/i18n";
+import { CaptureSources } from "../capture/CaptureSources";
 
 /**
  * データベース行ページのタイトル下に出すプロパティ一覧（Notion 風の縦並び）。
@@ -71,6 +72,7 @@ function RowPropertiesInner({ databaseId, page, canEdit }: { databaseId: string;
         <Popover anchor={addAnchor} open={!!addAnchor} onClose={() => setAddAnchor(null)}>
           <AddPropertyMenu onCreated={() => setAddAnchor(null)} />
         </Popover>
+        <CaptureSources pageId={page.id} />
       </div>
     </DbContext.Provider>
   );

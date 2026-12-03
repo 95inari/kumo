@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Menu as MenuIcon, Shield, Trash2, UserPlus, Globe } from "lucide-react";
 import type { BlockKind, Role } from "../../shared/types";
 import { AccessLogPanel, BlockDialog, BlocksPanel, SecuritySummaryCards, SessionsPanel } from "./AdminSecurity";
+import { IntegrationsPanel, KnowledgePanel } from "./AdminIntegrations";
 import { Api } from "../lib/api";
 import { useApp } from "../lib/app";
 import { formatDateTime, formatNumber, t } from "../lib/i18n";
@@ -19,9 +20,9 @@ export default function AdminPage() {
   const [domain, setDomain] = useState("");
   const [domainRole, setDomainRole] = useState<Role>("member");
   const [filter, setFilter] = useState("");
-  const [tab, setTab] = useState<"users" | "logs" | "sessions" | "blocks">(() => {
+  const [tab, setTab] = useState<"users" | "logs" | "sessions" | "blocks" | "integrations">(() => {
     const v = new URLSearchParams(location.search).get("tab");
-    return v === "logs" || v === "sessions" || v === "blocks" ? v : "users";
+    return v === "logs" || v === "sessions" || v === "blocks" || v === "integrations" ? v : "users";
   });
   const [blockDraft, setBlockDraft] = useState<{ kind: BlockKind; value: string } | null>(null);
 
@@ -71,6 +72,7 @@ export default function AdminPage() {
                 ["logs", t("足跡")],
                 ["sessions", t("端末::複数")],
                 ["blocks", t("ブロック::タブ")],
+                ["integrations", t("連携")],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -84,7 +86,13 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {tab !== "users" && (
+        {tab === "integrations" && (
+          <div className="space-y-6">
+            <IntegrationsPanel />
+            <KnowledgePanel />
+          </div>
+        )}
+        {tab !== "users" && tab !== "integrations" && (
           <div className="space-y-4">
             <SecuritySummaryCards />
             {tab === "logs" && <AccessLogPanel onBlock={setBlockDraft} />}

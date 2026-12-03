@@ -113,7 +113,14 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
             void qc.invalidateQueries({ queryKey: ["database-any"] });
             break;
           case "notifications":
-            if (e.userId === me.id) void qc.invalidateQueries({ queryKey: ["notifications"] });
+            if (e.userId === me.id) {
+              void qc.invalidateQueries({ queryKey: ["notifications"] });
+              void qc.invalidateQueries({ queryKey: ["chat-unread"] });
+            }
+            break;
+          case "chat":
+            // チャンネルに新しいメッセージ（自分が送った分は既読なので数えない）
+            if (e.userId !== me.id) void qc.invalidateQueries({ queryKey: ["chat-unread"] });
             break;
           case "users":
             void qc.invalidateQueries({ queryKey: ["users"] });
@@ -194,4 +201,4 @@ export function StaticAppProvider({ pages, children }: { pages: PageSummary[]; c
 
 export const pageTitle =(p: { title?: string | null } | undefined | null) => (p?.title?.trim() ? p.title : t("無題"));
 
-export const defaultIcon = (type: string) => (type === "board" ? "🎨" : type === "database" ? "🗂️" : "📄");
+export const defaultIcon = (type: string) => (type === "board" ? "🎨" : type === "database" ? "🗂️" : type === "chat" ? "💬" : "📄");

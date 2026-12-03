@@ -1,5 +1,6 @@
 export type Role = "admin" | "member";
-export type PageType = "doc" | "board" | "database";
+/** chat = チャンネル（Slack 風のチャット。本文は ChatRoom に保存） */
+export type PageType = "doc" | "board" | "database" | "chat";
 /** none < view < edit < full（full = 共有設定を変更できる） */
 export type Access = "none" | "view" | "edit" | "full";
 
@@ -71,12 +72,16 @@ export interface SearchResult {
   icon: string | null;
   type: PageType;
   snippet: string;
+  /** ページの中の場所（チャンネルのメッセージ番号など） */
+  anchor?: string;
 }
 
 export interface Notification {
   id: string;
-  kind: "mention" | "comment" | "share" | "due" | "security";
+  kind: "mention" | "comment" | "share" | "due" | "security" | "reply" | "knowledge";
   pageId: string | null;
+  /** ページの中の場所（チャンネルのメッセージ番号など） */
+  anchor: string | null;
   pageTitle: string | null;
   actor: User | null;
   body: string;
@@ -90,6 +95,8 @@ export type HubEvent =
   | { type: "database"; databaseId: string }
   | { type: "notifications"; userId: string }
   | { type: "presence"; viewers: Record<string, string[]> } // pageId -> userIds
+  /** チャンネルに新しいメッセージ（サイドバーの未読表示用。本文は含めない） */
+  | { type: "chat"; pageId: string; seq: number; userId: string }
   | { type: "users" };
 
 // ===== データベース =====
