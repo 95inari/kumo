@@ -78,14 +78,20 @@ self.addEventListener("push", (event) => {
     n = { body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(n.title || "Kumo", {
-      body: n.body || "",
-      // 同じ会話の通知は置き換える（開いている画面が出した通知とも重ならない）
-      tag: n.tag || "kumo",
-      data: { url: typeof n.url === "string" && n.url.startsWith("/") ? n.url : "/chat" },
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
-    }),
+    (async () => {
+      // Kumo の画面が前に出ているときは、画面のほうが選んだ通知音を鳴らすので、端末の通知は音を出さない（src/client/lib/sound.ts）
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const visible = windows.some((w) => w.visibilityState === "visible");
+      await self.registration.showNotification(n.title || "Kumo", {
+        body: n.body || "",
+        // 同じ会話の通知は置き換える（開いている画面が出した通知とも重ならない）
+        tag: n.tag || "kumo",
+        data: { url: typeof n.url === "string" && n.url.startsWith("/") ? n.url : "/chat" },
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+        silent: visible,
+      });
+    })(),
   );
 });
 

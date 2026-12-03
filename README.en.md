@@ -135,6 +135,7 @@ Notifications are turned on per browser (device). To get them on both your compu
 - They arrive even when Kumo is closed (Web Push). On phones, use Kumo added to the home screen (iPhone and iPad need iOS 16.4 or later). Browsers without push support are notified only while Kumo is open.
 - Choose per channel under **Notifications** in the channel's details: **All messages** (every new message; thread replies only for your threads), **Mentions and replies** (the default), or **Off** (mentions only, and unread messages aren't highlighted). In a DM, **Turn off notifications** leaves only mentions. Nothing is sent for a conversation you have open.
 - Turn off **Show message contents in notifications** to show only "You have a new message" (for example, to keep contents off your lock screen). You can also set **Quiet hours** (in your time zone).
+- **Notification sound**: while Kumo is open, Kumo plays the sound you pick (Chime, Pop, Bell, Knock, Blip, or **None**). You can set the volume and check it with **Preview**. It's saved per browser (device), and it doesn't play for the conversation you're viewing. When Kumo is closed, your device's notification sound is used (change it in the OS settings).
 - It costs nothing. The Worker sends directly to the browser vendors' free push services (Google, Mozilla, Apple, Microsoft). Contents are encrypted with the device's keys, so the push services can't read them. The key that identifies the sender (VAPID) is generated on first use and stored in D1, so there's no secret to set up.
 - Before sending, Kumo checks that the person can still sign in and can still see the conversation. Devices that signed out or whose sign-in expired, and removed guests, get nothing. When someone else signs in on a shared computer, the previous person's notifications stop there.
 
@@ -144,6 +145,7 @@ If notifications don't arrive:
 - iPhone and iPad don't get notifications in a Safari tab. Open Kumo from the home screen and turn them on there, and check that Kumo is allowed under Settings → Notifications on the device.
 - If even the test notification doesn't show up, check the OS's Focus or Do Not Disturb mode, and that notifications for your browser (or Kumo) aren't turned off in the OS settings.
 - If the test notification arrives but messages don't, check whether you turned off notifications for that conversation (then only mentions notify you; ordinary channel messages notify you only with **All messages**), whether you have that conversation open, and whether you're in **Quiet hours**.
+- If there's no sound, check that **Notification sound** isn't set to **None** or volume 0, and check your device's volume and silent mode. Browsers block sound until you've interacted with the page, so click anywhere in Kumo once after opening it.
 
 ## Use as an app (PWA)
 

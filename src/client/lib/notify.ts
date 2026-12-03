@@ -7,6 +7,7 @@
  */
 import { api } from "./api";
 import { t } from "./i18n";
+import { playNoticeSound } from "./sound";
 import { toast } from "../components/ui";
 
 const ON_KEY = "kumo.notify";
@@ -108,9 +109,13 @@ export async function refreshNotifications(userId: string): Promise<void> {
  * 開いている画面に届いた通知。
  * 画面が前にあれば、その会話を見ていない（チャット以外の画面にいる）ときだけトースト。裏にあれば端末の通知
  * （プッシュも届いていれば、同じ tag なので 1 つにまとまる）
+ * 音: 画面が前にあれば、選んだ通知音（その会話を見ているときは鳴らさない）。裏にあるときは、端末の通知を受け取らないブラウザだけ
+ * （受け取るブラウザでは端末の通知の音が鳴るので、重ねない。画面が前にあるときのプッシュは、service worker が音なしで出す）
  */
 export function handleNotice(n: Notice, navigate: (url: string) => void): void {
   const target = new URL(n.url, location.origin);
+  const viewing = !document.hidden && location.pathname === target.pathname;
+  if (!viewing && (!document.hidden || !notifyOn())) void playNoticeSound();
   if (!document.hidden) {
     if (location.pathname !== target.pathname && !location.pathname.startsWith("/chat")) {
       toast(`${n.title} — ${n.body}`, "info", { actions: [{ label: t("開く"), onClick: () => navigate(target.pathname + target.search) }] });

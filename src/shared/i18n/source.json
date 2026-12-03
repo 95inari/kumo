@@ -250,10 +250,13 @@
     "src/client/components/InstallGuide.tsx:31"
   ],
   "Kumo を閉じていても届きます（スマホは、ホーム画面に追加した Kumo から）。": [
-    "src/client/components/NotifyDialog.tsx:78"
+    "src/client/components/NotifyDialog.tsx:128"
+  ],
+  "Kumo を開いているときに、この音で知らせます（見ている会話では鳴らしません）。Kumo を閉じているときは、端末の通知の音になります。": [
+    "src/client/components/NotifyDialog.tsx:56"
   ],
   "Kumo を開いている間だけ通知します（この環境ではプッシュを使えません）": [
-    "src/client/components/NotifyDialog.tsx:34"
+    "src/client/components/NotifyDialog.tsx:84"
   ],
   "Mac の Safari": [
     "src/client/components/InstallGuide.tsx:134"
@@ -359,7 +362,7 @@
     "src/client/components/InstallGuide.tsx:26"
   ],
   "iPhone・iPad は、Safari の共有メニューから「ホーム画面に追加」した Kumo を開き、そこで通知をオンにしてください（iOS 16.4 以降）。": [
-    "src/client/components/NotifyDialog.tsx:140"
+    "src/client/components/NotifyDialog.tsx:191"
   ],
   "if(条件, 真のとき, 偽のとき)": [
     "src/client/database/formula.ts:475"
@@ -555,8 +558,8 @@
     "src/client/chat/dialogs.tsx:440"
   ],
   "{0} 時": [
-    "src/client/components/NotifyDialog.tsx:105",
-    "src/client/components/NotifyDialog.tsx:115",
+    "src/client/components/NotifyDialog.tsx:156",
+    "src/client/components/NotifyDialog.tsx:166",
     "src/client/pages/AdminIntegrations.tsx:130"
   ],
   "{0} 行": [
@@ -977,17 +980,17 @@
     "src/client/components/InstallGuide.tsx:53"
   ],
   "このブラウザで通知を受け取ります": [
-    "src/client/components/NotifyDialog.tsx:34"
+    "src/client/components/NotifyDialog.tsx:84"
   ],
   "このブラウザで通知を受け取る": [
-    "src/client/components/NotifyDialog.tsx:72",
-    "src/client/components/NotifyDialog.tsx:81"
+    "src/client/components/NotifyDialog.tsx:122",
+    "src/client/components/NotifyDialog.tsx:131"
   ],
   "このブラウザの通知をオフにしました": [
-    "src/client/components/NotifyDialog.tsx:37"
+    "src/client/components/NotifyDialog.tsx:87"
   ],
   "このブラウザは通知に対応していません。": [
-    "src/client/components/NotifyDialog.tsx:75"
+    "src/client/components/NotifyDialog.tsx:125"
   ],
   "このブロックを解除しますか？": [
     "src/client/pages/AdminSecurity.tsx:502"
@@ -1203,7 +1206,7 @@
     "src/client/database/formula.ts:477"
   ],
   "なし": [
-    "src/client/components/NotifyDialog.tsx:102",
+    "src/client/components/NotifyDialog.tsx:153",
     "src/client/database/Panels.tsx:525",
     "src/client/database/Panels.tsx:546"
   ],
@@ -1386,7 +1389,7 @@
     "src/client/pages/AdminGuests.tsx:113"
   ],
   "オフにすると「新しいメッセージがあります」とだけ出します（ロック画面に内容を出したくないとき）。": [
-    "src/client/components/NotifyDialog.tsx:86"
+    "src/client/components/NotifyDialog.tsx:136"
   ],
   "オフにするとこのページに直接並びます": [
     "src/client/import/ImportDialog.tsx:231"
@@ -1531,7 +1534,7 @@
     "src/client/database/meta.tsx:147"
   ],
   "ゲスト": [
-    "src/client/lib/app.tsx:204",
+    "src/client/lib/app.tsx:207",
     "src/worker/do/BoardRoom.ts:41"
   ],
   "ゲスト {0}": [
@@ -1944,6 +1947,9 @@
   "チェック済みの数": [
     "src/client/database/meta.tsx:134"
   ],
+  "チャイム": [
+    "src/client/lib/sound.ts:18"
+  ],
   "チャット": [
     "src/client/chat/ChatPage.tsx:49",
     "src/client/chat/ChatSidebar.tsx:96",
@@ -1993,7 +1999,7 @@
     "src/client/chat/ChatView.tsx:552"
   ],
   "チャンネルの詳細の「通知」を「すべてのメッセージ」にすると、そのチャンネルの新しいメッセージをすべて知らせます。": [
-    "src/client/components/NotifyDialog.tsx:61"
+    "src/client/components/NotifyDialog.tsx:111"
   ],
   "チャンネルは、話題やチームごとに作るのがおすすめです。": [
     "src/client/chat/dialogs.tsx:643"
@@ -2041,13 +2047,13 @@
     "src/worker/notify.ts:295"
   ],
   "テストの通知を送りました": [
-    "src/client/components/NotifyDialog.tsx:131"
+    "src/client/components/NotifyDialog.tsx:182"
   ],
   "テストの通知を送りました（{0} 台）": [
-    "src/client/components/NotifyDialog.tsx:131"
+    "src/client/components/NotifyDialog.tsx:182"
   ],
   "テストの通知を送る": [
-    "src/client/components/NotifyDialog.tsx:135"
+    "src/client/components/NotifyDialog.tsx:186"
   ],
   "テスト用の動作": [
     "src/client/pages/AdminIntegrations.tsx:86"
@@ -2286,6 +2292,9 @@
   "ナレッジベースを選ぶ": [
     "src/client/pages/AdminIntegrations.tsx:225"
   ],
+  "ノック": [
+    "src/client/lib/sound.ts:21"
+  ],
   "ノーダメージ？": [
     "src/client/board/templates/templates.ts:214"
   ],
@@ -2370,6 +2379,9 @@
   "ビルド": [
     "src/worker/routes/templates.ts:278"
   ],
+  "ピコン": [
+    "src/client/lib/sound.ts:22"
+  ],
   "ピンク": [
     "src/client/database/meta.tsx:154"
   ],
@@ -2452,10 +2464,10 @@
     "src/client/database/FlowView.tsx:674"
   ],
   "ブラウザで通知がブロックされています。ブラウザの設定で、このサイトの通知を許可してください。": [
-    "src/client/components/NotifyDialog.tsx:77"
+    "src/client/components/NotifyDialog.tsx:127"
   ],
   "ブラウザで通知が許可されていません。ブラウザの設定で、このサイトの通知を許可してください。": [
-    "src/client/components/NotifyDialog.tsx:33"
+    "src/client/components/NotifyDialog.tsx:83"
   ],
   "ブラウン": [
     "src/client/database/meta.tsx:148"
@@ -2600,6 +2612,9 @@
   "プロローグのシナリオ": [
     "src/worker/routes/templates.ts:378"
   ],
+  "ベル": [
+    "src/client/lib/sound.ts:20"
+  ],
   "ページ": [
     "src/client/editor/BlockMenu.tsx:154",
     "src/client/editor/DocEditor.tsx:295",
@@ -2712,6 +2727,9 @@
     "src/client/components/Sidebar.tsx:108",
     "src/client/editor/DocEditor.tsx:311"
   ],
+  "ポン": [
+    "src/client/lib/sound.ts:19"
+  ],
   "ポーズ": [
     "src/client/board/templates/templates.ts:118"
   ],
@@ -2806,7 +2824,7 @@
     "src/client/chat/lists.tsx:209"
   ],
   "メンション・ダイレクトメッセージ・自分のスレッド（返信した・お気に入り）への返信を知らせます。通知をオフにした会話は、メンションだけ知らせます。その会話を開いているときは送りません。": [
-    "src/client/components/NotifyDialog.tsx:60"
+    "src/client/components/NotifyDialog.tsx:110"
   ],
   "メンバー": [
     "src/client/chat/ChatView.tsx:280",
@@ -5131,7 +5149,7 @@
     "src/client/chat/ChatView.tsx:527"
   ],
   "自分のタイムゾーンの時刻です。": [
-    "src/client/components/NotifyDialog.tsx:122"
+    "src/client/components/NotifyDialog.tsx:173"
   ],
   "自分のタスク": [
     "src/worker/routes/templates.ts:329"
@@ -5332,6 +5350,9 @@
   "試してみること": [
     "src/worker/demo.ts:152"
   ],
+  "試しに鳴らす": [
+    "src/client/components/NotifyDialog.tsx:35"
+  ],
   "話者": [
     "src/client/editor/scenario/views.tsx:118",
     "src/worker/lib/scenario-extract.ts:264"
@@ -5427,7 +5448,7 @@
     "src/client/components/InstallGuide.tsx:46"
   ],
   "追加のしかた": [
-    "src/client/components/NotifyDialog.tsx:149"
+    "src/client/components/NotifyDialog.tsx:200"
   ],
   "追加報酬": [
     "src/client/board/templates/templates.ts:215"
@@ -5451,17 +5472,17 @@
     "src/client/chat/dialogs.tsx:505"
   ],
   "通知しない時間帯": [
-    "src/client/components/NotifyDialog.tsx:91"
+    "src/client/components/NotifyDialog.tsx:142"
   ],
   "通知しない時間帯の始まり": [
-    "src/client/components/NotifyDialog.tsx:96"
+    "src/client/components/NotifyDialog.tsx:147"
   ],
   "通知しない時間帯の終わり": [
-    "src/client/components/NotifyDialog.tsx:112"
+    "src/client/components/NotifyDialog.tsx:163"
   ],
   "通知に内容を出す": [
-    "src/client/components/NotifyDialog.tsx:85",
-    "src/client/components/NotifyDialog.tsx:88"
+    "src/client/components/NotifyDialog.tsx:135",
+    "src/client/components/NotifyDialog.tsx:138"
   ],
   "通知は、ホーム画面に追加した Kumo を開いて、メニューの「通知」でオンにすると届きます（iOS 16.4 以降）。": [
     "src/client/components/InstallGuide.tsx:97"
@@ -5485,7 +5506,11 @@
     "src/client/chat/dialogs.tsx:219"
   ],
   "通知を受け取る端末: {0} 台": [
-    "src/client/components/NotifyDialog.tsx:137"
+    "src/client/components/NotifyDialog.tsx:188"
+  ],
+  "通知音": [
+    "src/client/components/NotifyDialog.tsx:24",
+    "src/client/components/NotifyDialog.tsx:26"
   ],
   "週": [
     "src/client/database/CalendarView.tsx:270",
@@ -5629,6 +5654,9 @@
   "非表示にする": [
     "src/client/database/Panels.tsx:428"
   ],
+  "音量": [
+    "src/client/components/NotifyDialog.tsx:47"
+  ],
   "頂点": [
     "src/client/board/templates/templates.ts:97"
   ],
@@ -5657,6 +5685,9 @@
   ],
   "魔物を討伐": [
     "src/client/board/templates/templates.ts:211"
+  ],
+  "鳴らさない": [
+    "src/client/components/NotifyDialog.tsx:32"
   ],
   "（{0}）": [
     "src/client/pages/AdminPage.tsx:244",

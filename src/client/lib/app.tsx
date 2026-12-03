@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { Api } from "./api";
 import { handleNotice, listenNotificationClicks, refreshNotifications } from "./notify";
+import { prepareSound } from "./sound";
 import { t } from "./i18n";
 import type { HubEvent, PageSummary, User } from "../../shared/types";
 
@@ -73,6 +74,8 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
   // 通知: 端末の通知を押したら、その会話へ。起動したときに、プッシュの登録をこのログインに結びつけ直す
   useEffect(() => {
     void refreshNotifications(me.id);
+    // 通知音を鳴らせるよう、最初の操作で音の準備をしておく
+    prepareSound();
     return listenNotificationClicks((url) => navigateRef.current(url));
   }, [me.id]);
   const theme = useThemeState();

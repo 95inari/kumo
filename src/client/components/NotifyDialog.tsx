@@ -1,14 +1,64 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellRing } from "lucide-react";
+import { BellRing, Play, Volume1, Volume2, VolumeX } from "lucide-react";
 import { t } from "../lib/i18n";
 import { NotifyApi, disableNotifications, enableNotifications, notifyOn, notifySupported, type NotifySettings } from "../lib/notify";
+import { SOUNDS, playSound, saveSoundSettings, soundSettings, type SoundId, type SoundSettings } from "../lib/sound";
 import { Modal, Spinner, Toggle, toast } from "./ui";
 import { openInstallGuide } from "./InstallGuide";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
-/** 通知の設定: このブラウザで受け取るか・内容を出すか・通知しない時間帯・テスト */
+/** 通知音: 種類・音量・試しに鳴らす（このブラウザに保存。lib/sound.ts） */
+function SoundSetting() {
+  const [s, setS] = useState<SoundSettings>(soundSettings);
+  const update = (next: SoundSettings, preview: boolean) => {
+    setS(next);
+    saveSoundSettings(next);
+    if (preview) void playSound(next.sound, next.volume);
+  };
+  const off = s.sound === "off";
+  const VolumeIcon = off || s.volume === 0 ? VolumeX : s.volume < 50 ? Volume1 : Volume2;
+  return (
+    <div className="px-3 py-2.5 space-y-2">
+      <div className="font-medium">{t("通知音")}</div>
+      <div className="flex items-center gap-2 text-[13px]">
+        <select className="input w-auto py-1" value={s.sound} aria-label={t("通知音")} onChange={(e) => update({ ...s, sound: e.target.value as SoundId }, true)}>
+          {SOUNDS.map((x) => (
+            <option key={x.id} value={x.id}>
+              {t(x.name)}
+            </option>
+          ))}
+          <option value="off">{t("鳴らさない")}</option>
+        </select>
+        <button type="button" className="btn py-1" disabled={off || s.volume === 0} onClick={() => void playSound(s.sound, s.volume)}>
+          <Play size={13} /> {t("試しに鳴らす")}
+        </button>
+      </div>
+      <div className="flex items-center gap-2 text-[13px]">
+        <VolumeIcon size={16} className="shrink-0 text-soft" />
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={s.volume}
+          disabled={off}
+          aria-label={t("音量")}
+          className="flex-1 accent-[var(--accent)] disabled:opacity-50"
+          onChange={(e) => update({ ...s, volume: Number(e.target.value) }, false)}
+          // 動かし終わったときに、その音量で鳴らす
+          onPointerUp={(e) => void playSound(s.sound, Number(e.currentTarget.value))}
+          onKeyUp={(e) => e.key.startsWith("Arrow") && void playSound(s.sound, Number(e.currentTarget.value))}
+        />
+        <span className="w-10 shrink-0 text-right tabular-nums text-soft">{s.volume}%</span>
+      </div>
+      <div className="text-[12px] text-faint">{t("Kumo を開いているときに、この音で知らせます（見ている会話では鳴らしません）。Kumo を閉じているときは、端末の通知の音になります。")}</div>
+    </div>
+  );
+}
+
+/** 通知の設定: このブラウザで受け取るか・内容を出すか・通知音・通知しない時間帯・テスト */
 export function NotifyDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["notify"], queryFn: NotifyApi.get, enabled: open });
@@ -87,6 +137,7 @@ export function NotifyDialog({ open, onClose }: { open: boolean; onClose: () => 
                 </div>
                 <Toggle checked={form.preview} label={t("通知に内容を出す")} onChange={(v) => void save({ ...form, preview: v })} />
               </div>
+              <SoundSetting />
               <div className="px-3 py-2.5 space-y-1.5">
                 <div className="font-medium">{t("通知しない時間帯")}</div>
                 <div className="flex items-center gap-2 text-[13px]">
