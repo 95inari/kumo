@@ -1,12 +1,12 @@
 {
   "#{0} から抜けました": [
-    "src/client/chat/dialogs.tsx:221"
+    "src/client/chat/dialogs.tsx:231"
   ],
   "#{0} に参加しました": [
-    "src/client/chat/dialogs.tsx:230"
+    "src/client/chat/dialogs.tsx:240"
   ],
   "#{0} のスレッド": [
-    "src/worker/notify.ts:166"
+    "src/worker/notify.ts:167"
   ],
   "#{0} へのメッセージ": [
     "src/client/chat/ChatView.tsx:405"
@@ -18,7 +18,7 @@
     "src/client/chat/ChatView.tsx:538"
   ],
   "#{0} をゴミ箱に移しますか？ゴミ箱から元に戻せます。": [
-    "src/client/chat/dialogs.tsx:240"
+    "src/client/chat/dialogs.tsx:250"
   ],
   ".zip（Notion の書き出し）や展開済みのフォルダのほか、.md・.csv も直接取り込めます": [
     "src/client/import/ImportDialog.tsx:168"
@@ -109,10 +109,10 @@
     "src/worker/routes/templates.ts:387"
   ],
   "Chrome で Kumo を開きます。": [
-    "src/client/components/InstallGuide.tsx:106"
+    "src/client/components/InstallGuide.tsx:107"
   ],
   "Chrome・Edge": [
-    "src/client/components/InstallGuide.tsx:121"
+    "src/client/components/InstallGuide.tsx:122"
   ],
   "Claude API キー未設定": [
     "src/client/pages/AdminIntegrations.tsx:86"
@@ -250,13 +250,13 @@
     "src/client/components/InstallGuide.tsx:31"
   ],
   "Kumo を閉じていても届きます（スマホは、ホーム画面に追加した Kumo から）。": [
-    "src/client/components/NotifyDialog.tsx:77"
+    "src/client/components/NotifyDialog.tsx:78"
   ],
   "Kumo を開いている間だけ通知します（この環境ではプッシュを使えません）": [
     "src/client/components/NotifyDialog.tsx:34"
   ],
   "Mac の Safari": [
-    "src/client/components/InstallGuide.tsx:133"
+    "src/client/components/InstallGuide.tsx:134"
   ],
   "Markdown でエクスポート": [
     "src/client/pages/PageView.tsx:221"
@@ -296,7 +296,7 @@
     "src/client/import/ImportDialog.tsx:120"
   ],
   "Safari で Kumo を開きます。": [
-    "src/client/components/InstallGuide.tsx:89"
+    "src/client/components/InstallGuide.tsx:90"
   ],
   "S（進行不能）": [
     "src/worker/routes/templates.ts:197"
@@ -359,7 +359,7 @@
     "src/client/components/InstallGuide.tsx:26"
   ],
   "iPhone・iPad は、Safari の共有メニューから「ホーム画面に追加」した Kumo を開き、そこで通知をオンにしてください（iOS 16.4 以降）。": [
-    "src/client/components/NotifyDialog.tsx:139"
+    "src/client/components/NotifyDialog.tsx:140"
   ],
   "if(条件, 真のとき, 偽のとき)": [
     "src/client/database/formula.ts:475"
@@ -416,7 +416,7 @@
     "src/client/database/timeline/layout.ts:286"
   ],
   "{0} が {1} に作成": [
-    "src/client/chat/dialogs.tsx:155"
+    "src/client/chat/dialogs.tsx:162"
   ],
   "{0} が {1} に作成したチャンネルの始まりです。": [
     "src/client/chat/ChatView.tsx:541"
@@ -446,7 +446,7 @@
     "src/client/pages/LoginPage.tsx:59"
   ],
   "{0} さんへの招待のリンクができました": [
-    "src/client/chat/dialogs.tsx:441"
+    "src/client/chat/dialogs.tsx:451"
   ],
   "{0} でリアクション": [
     "src/client/chat/MessageItem.tsx:237"
@@ -497,7 +497,7 @@
     "src/client/pages/AdminSecurity.tsx:369"
   ],
   "{0} をチャンネルから外しますか？": [
-    "src/client/chat/dialogs.tsx:318"
+    "src/client/chat/dialogs.tsx:328"
   ],
   "{0} を展開中…": [
     "src/client/import/notion.ts:94",
@@ -507,19 +507,19 @@
     "src/client/pages/PageView.tsx:129"
   ],
   "{0} 人": [
-    "src/client/chat/dialogs.tsx:675"
+    "src/client/chat/dialogs.tsx:712"
   ],
   "{0} 人を追加": [
-    "src/client/chat/dialogs.tsx:290"
+    "src/client/chat/dialogs.tsx:300"
   ],
   "{0} 人を追加しました": [
-    "src/client/chat/dialogs.tsx:271"
+    "src/client/chat/dialogs.tsx:281"
   ],
   "{0} 人を追加しました（{1} 人はこのチャンネルを見られないため追加できませんでした）": [
-    "src/client/chat/dialogs.tsx:271"
+    "src/client/chat/dialogs.tsx:281"
   ],
   "{0} 件のチャンネル": [
-    "src/client/chat/dialogs.tsx:659"
+    "src/client/chat/dialogs.tsx:696"
   ],
   "{0} 件のバックリンク": [
     "src/client/pages/PageView.tsx:346"
@@ -550,13 +550,13 @@
     "src/client/pages/AdminSecurity.tsx:494"
   ],
   "{0} 日": [
-    "src/client/chat/dialogs.tsx:428",
-    "src/client/chat/dialogs.tsx:429",
-    "src/client/chat/dialogs.tsx:430"
+    "src/client/chat/dialogs.tsx:438",
+    "src/client/chat/dialogs.tsx:439",
+    "src/client/chat/dialogs.tsx:440"
   ],
   "{0} 時": [
-    "src/client/components/NotifyDialog.tsx:104",
-    "src/client/components/NotifyDialog.tsx:114",
+    "src/client/components/NotifyDialog.tsx:105",
+    "src/client/components/NotifyDialog.tsx:115",
     "src/client/pages/AdminIntegrations.tsx:130"
   ],
   "{0} 行": [
@@ -669,7 +669,7 @@
     "src/client/board/ui/NodePalette.tsx:294"
   ],
   "{0}（自分）": [
-    "src/client/chat/api.ts:77"
+    "src/client/chat/api.ts:80"
   ],
   "{0}：{1}\n例：{2}\nクリックで追加（選択中のノードがあれば右につなぐ）／ドラッグで好きな場所へ": [
     "src/client/board/ui/NodePalette.tsx:210"
@@ -692,7 +692,7 @@
     "src/client/import/runner.ts:124"
   ],
   "「#{0}」として作成します": [
-    "src/client/chat/dialogs.tsx:606"
+    "src/client/chat/dialogs.tsx:643"
   ],
   "「#全体」チャンネルのスレッドで文章を選び、「データベースに入れる」でタスクの名前や期限に入れる": [
     "src/worker/demo.ts:156"
@@ -701,7 +701,7 @@
     "src/client/import/ImportDialog.tsx:230"
   ],
   "「Web アプリとして開く」があればオンのままにして、「追加」をタップします。": [
-    "src/client/components/InstallGuide.tsx:92"
+    "src/client/components/InstallGuide.tsx:93"
   ],
   "「{0}」: {1}": [
     "src/client/database/compute.ts:243"
@@ -747,19 +747,19 @@
     "src/worker/demo.ts:154"
   ],
   "「アプリをインストール」か「ホーム画面に追加」を選びます。": [
-    "src/client/components/InstallGuide.tsx:108"
+    "src/client/components/InstallGuide.tsx:109"
   ],
   "「インストール」をクリックします。": [
-    "src/client/components/InstallGuide.tsx:125"
+    "src/client/components/InstallGuide.tsx:126"
   ],
   "「インストール」をタップします。ホーム画面とアプリの一覧に Kumo が出ます。": [
-    "src/client/components/InstallGuide.tsx:109"
+    "src/client/components/InstallGuide.tsx:110"
   ],
   "「タスク」のボード表示で、カードをドラッグしてステータスを変える": [
     "src/worker/demo.ts:155"
   ],
   "「ホーム画面に追加」{0} を選びます（出てこないときは、下へスクロール）。": [
-    "src/client/components/InstallGuide.tsx:91"
+    "src/client/components/InstallGuide.tsx:92"
   ],
   "「前提タスク」プロパティを作成": [
     "src/client/database/timeline/Settings.tsx:110"
@@ -768,7 +768,7 @@
     "src/client/database/TimelineView.tsx:96"
   ],
   "「追加」をクリックします。": [
-    "src/client/components/InstallGuide.tsx:134"
+    "src/client/components/InstallGuide.tsx:135"
   ],
   "」": [
     "src/client/import/ImportDialog.tsx:122"
@@ -918,13 +918,16 @@
     "src/client/editor/scenario/views.tsx:208"
   ],
   "このチャンネルでは外部ゲストを招待できません": [
-    "src/worker/routes/chat.ts:527"
+    "src/worker/routes/chat.ts:536"
   ],
   "このチャンネルで話すこと": [
-    "src/client/chat/dialogs.tsx:613"
+    "src/client/chat/dialogs.tsx:650"
   ],
   "このチャンネルには外部ゲスト（ワークスペースの外の人）が参加できます。外部に見せてよい内容だけを書いてください。": [
     "src/client/chat/ChatView.tsx:311"
+  ],
+  "このチャンネルの新しいメッセージを、すべて知らせます（スレッドの返信は、自分のスレッドだけ）。": [
+    "src/client/chat/dialogs.tsx:101"
   ],
   "このチャンネルはゴミ箱にあります。読むことだけできます。": [
     "src/client/chat/ChatView.tsx:303"
@@ -977,14 +980,14 @@
     "src/client/components/NotifyDialog.tsx:34"
   ],
   "このブラウザで通知を受け取る": [
-    "src/client/components/NotifyDialog.tsx:71",
-    "src/client/components/NotifyDialog.tsx:80"
+    "src/client/components/NotifyDialog.tsx:72",
+    "src/client/components/NotifyDialog.tsx:81"
   ],
   "このブラウザの通知をオフにしました": [
     "src/client/components/NotifyDialog.tsx:37"
   ],
   "このブラウザは通知に対応していません。": [
-    "src/client/components/NotifyDialog.tsx:74"
+    "src/client/components/NotifyDialog.tsx:75"
   ],
   "このブロックを解除しますか？": [
     "src/client/pages/AdminSecurity.tsx:502"
@@ -1040,7 +1043,7 @@
     "src/client/pages/LoginPage.tsx:113"
   ],
   "このリンクは、ここで一度だけ表示されます。相手にだけ渡してください。使える期限: {0}": [
-    "src/client/chat/dialogs.tsx:449"
+    "src/client/chat/dialogs.tsx:459"
   ],
   "このログインを切断": [
     "src/client/pages/AdminSecurity.tsx:190"
@@ -1096,7 +1099,7 @@
     "src/worker/lib/capture.ts:277"
   ],
   "この通知の送り先は使えません": [
-    "src/worker/notify.ts:265"
+    "src/worker/notify.ts:266"
   ],
   "この選択肢を表示する条件（任意・自由記述）": [
     "src/client/editor/scenario/views.tsx:473"
@@ -1124,7 +1127,7 @@
   ],
   "しばらくしてからもう一度お試しください": [
     "src/worker/auth.ts:362",
-    "src/worker/routes/chat.ts:553"
+    "src/worker/routes/chat.ts:562"
   ],
   "すでに前提タスクに設定されています": [
     "src/client/database/TimelineView.tsx:439"
@@ -1142,6 +1145,9 @@
   ],
   "すべてのデータベース": [
     "src/client/pages/MyTasksPage.tsx:319"
+  ],
+  "すべてのメッセージ": [
+    "src/client/chat/dialogs.tsx:101"
   ],
   "すべての一致を置き換えます": [
     "src/client/database/formula.ts:483"
@@ -1197,7 +1203,7 @@
     "src/client/database/formula.ts:477"
   ],
   "なし": [
-    "src/client/components/NotifyDialog.tsx:101",
+    "src/client/components/NotifyDialog.tsx:102",
     "src/client/database/Panels.tsx:525",
     "src/client/database/Panels.tsx:546"
   ],
@@ -1219,7 +1225,7 @@
     "src/client/import/ImportDialog.tsx:30"
   ],
   "ほかのブラウザでも、メニューの「ホーム画面に追加」から追加できます。": [
-    "src/client/components/InstallGuide.tsx:112"
+    "src/client/components/InstallGuide.tsx:113"
   ],
   "または": [
     "src/client/database/Panels.tsx:216",
@@ -1229,7 +1235,7 @@
     "src/client/components/Dialogs.tsx:79"
   ],
   "まだありません。": [
-    "src/client/chat/dialogs.tsx:458",
+    "src/client/chat/dialogs.tsx:468",
     "src/client/pages/AdminGuests.tsx:158",
     "src/client/pages/AdminIntegrations.tsx:158"
   ],
@@ -1288,7 +1294,7 @@
     "src/client/pages/AdminPage.tsx:113"
   ],
   "アイコンが無いときは、Chrome はメニューの「キャスト、保存、共有」→「ページをアプリとしてインストール」、Edge はメニューの「アプリ」→「このサイトをアプリとしてインストール」から。": [
-    "src/client/components/InstallGuide.tsx:129"
+    "src/client/components/InstallGuide.tsx:130"
   ],
   "アイコンを追加": [
     "src/client/pages/PageHeader.tsx:164"
@@ -1333,7 +1339,7 @@
     "src/client/database/PropertyEditor.tsx:703"
   ],
   "アドレスバーの右にある、インストールのアイコン {0} をクリックします。": [
-    "src/client/components/InstallGuide.tsx:124"
+    "src/client/components/InstallGuide.tsx:125"
   ],
   "アニメーション": [
     "src/worker/routes/templates.ts:205"
@@ -1373,13 +1379,14 @@
     "src/worker/routes/templates.ts:453"
   ],
   "オフ": [
+    "src/client/chat/dialogs.tsx:103",
     "src/client/pages/AdminGuests.tsx:61"
   ],
   "オフにすると、ゲストは全員すぐに使えなくなります（参加の記録は残るので、オンに戻すと期限内の人はまた使えます）。ワークスペースのメンバーやドメインで許可した人は、ゲストとしては招待できません。": [
     "src/client/pages/AdminGuests.tsx:113"
   ],
   "オフにすると「新しいメッセージがあります」とだけ出します（ロック画面に内容を出したくないとき）。": [
-    "src/client/components/NotifyDialog.tsx:85"
+    "src/client/components/NotifyDialog.tsx:86"
   ],
   "オフにするとこのページに直接並びます": [
     "src/client/import/ImportDialog.tsx:231"
@@ -1484,7 +1491,7 @@
   "キャンセル": [
     "src/client/capture/CaptureDialog.tsx:377",
     "src/client/chat/Composer.tsx:384",
-    "src/client/chat/dialogs.tsx:624"
+    "src/client/chat/dialogs.tsx:661"
   ],
   "ギャラリー": [
     "src/client/database/meta.tsx:96",
@@ -1596,7 +1603,7 @@
     "src/worker/routes/templates.ts:375"
   ],
   "コピー": [
-    "src/client/chat/dialogs.tsx:445",
+    "src/client/chat/dialogs.tsx:455",
     "src/client/components/AiConnectionsDialog.tsx:31",
     "src/client/components/ShareDialog.tsx:212"
   ],
@@ -1628,10 +1635,10 @@
     "src/worker/routes/pages.ts:401"
   ],
   "ゴミ箱に移しました": [
-    "src/client/chat/dialogs.tsx:245"
+    "src/client/chat/dialogs.tsx:255"
   ],
   "ゴミ箱に移す": [
-    "src/client/chat/dialogs.tsx:248"
+    "src/client/chat/dialogs.tsx:258"
   ],
   "ゴミ箱に移動": [
     "src/client/components/Sidebar.tsx:397",
@@ -1727,11 +1734,11 @@
   ],
   "スターを付ける": [
     "src/client/chat/ChatView.tsx:293",
-    "src/client/chat/dialogs.tsx:207"
+    "src/client/chat/dialogs.tsx:215"
   ],
   "スターを外す": [
     "src/client/chat/ChatView.tsx:293",
-    "src/client/chat/dialogs.tsx:207"
+    "src/client/chat/dialogs.tsx:215"
   ],
   "スター付き": [
     "src/client/chat/ChatSidebar.tsx:123"
@@ -1892,10 +1899,10 @@
     "src/client/chat/ChatSidebar.tsx:161"
   ],
   "ダイレクトメッセージは、参加している人だけが見られます（管理者も見られません）。": [
-    "src/client/chat/dialogs.tsx:200"
+    "src/client/chat/dialogs.tsx:207"
   ],
   "ダイレクトメッセージは変更できません": [
-    "src/worker/routes/chat.ts:277"
+    "src/worker/routes/chat.ts:279"
   ],
   "ダウンロードした ZIP をそのままここにドロップ（解凍は不要です。Safari などで自動的に展開されたときは、そのフォルダをドロップ）": [
     "src/client/import/ImportDialog.tsx:129"
@@ -1954,10 +1961,10 @@
     "src/worker/knowledge/apply.ts:84"
   ],
   "チャンネルから外す": [
-    "src/client/chat/dialogs.tsx:316"
+    "src/client/chat/dialogs.tsx:326"
   ],
   "チャンネルから抜ける": [
-    "src/client/chat/dialogs.tsx:224"
+    "src/client/chat/dialogs.tsx:234"
   ],
   "チャンネルが見つかりません": [
     "src/client/chat/ChatView.tsx:43",
@@ -1971,13 +1978,13 @@
   ],
   "チャンネルに参加": [
     "src/client/chat/ChatView.tsx:426",
-    "src/client/chat/dialogs.tsx:231"
+    "src/client/chat/dialogs.tsx:241"
   ],
   "チャンネルのメッセージは Web 公開では表示されません": [
     "src/client/pages/PublicPage.tsx:48"
   ],
   "チャンネルの名前の横に出る、短い説明です。": [
-    "src/client/chat/dialogs.tsx:144"
+    "src/client/chat/dialogs.tsx:151"
   ],
   "チャンネルの始まりです。": [
     "src/client/chat/ChatView.tsx:542"
@@ -1985,21 +1992,24 @@
   "チャンネルの詳細": [
     "src/client/chat/ChatView.tsx:552"
   ],
+  "チャンネルの詳細の「通知」を「すべてのメッセージ」にすると、そのチャンネルの新しいメッセージをすべて知らせます。": [
+    "src/client/components/NotifyDialog.tsx:61"
+  ],
   "チャンネルは、話題やチームごとに作るのがおすすめです。": [
-    "src/client/chat/dialogs.tsx:606"
+    "src/client/chat/dialogs.tsx:643"
   ],
   "チャンネルを作成": [
     "src/client/chat/ChatPage.tsx:109",
     "src/client/chat/ChatSidebar.tsx:81",
-    "src/client/chat/dialogs.tsx:598"
+    "src/client/chat/dialogs.tsx:635"
   ],
   "チャンネルを名前やトピックで探す": [
-    "src/client/chat/dialogs.tsx:653"
+    "src/client/chat/dialogs.tsx:690"
   ],
   "チャンネルを探す": [
     "src/client/chat/ChatPage.tsx:112",
     "src/client/chat/ChatSidebar.tsx:82",
-    "src/client/chat/dialogs.tsx:648"
+    "src/client/chat/dialogs.tsx:685"
   ],
   "チャンネルを追加": [
     "src/client/chat/ChatSidebar.tsx:138",
@@ -2013,11 +2023,11 @@
     "src/client/pages/AdminIntegrations.tsx:91"
   ],
   "チャンネル名": [
-    "src/client/chat/dialogs.tsx:131"
+    "src/client/chat/dialogs.tsx:138"
   ],
   "チャンネル名を入れてください": [
-    "src/worker/routes/chat.ts:238",
-    "src/worker/routes/chat.ts:306"
+    "src/worker/routes/chat.ts:240",
+    "src/worker/routes/chat.ts:308"
   ],
   "テキスト": [
     "src/client/database/meta.tsx:43",
@@ -2028,16 +2038,16 @@
     "src/client/database/PropertyEditor.tsx:194"
   ],
   "テストの通知です。届いていれば設定は完了です。": [
-    "src/worker/notify.ts:294"
+    "src/worker/notify.ts:295"
   ],
   "テストの通知を送りました": [
-    "src/client/components/NotifyDialog.tsx:130"
+    "src/client/components/NotifyDialog.tsx:131"
   ],
   "テストの通知を送りました（{0} 台）": [
-    "src/client/components/NotifyDialog.tsx:130"
+    "src/client/components/NotifyDialog.tsx:131"
   ],
   "テストの通知を送る": [
-    "src/client/components/NotifyDialog.tsx:134"
+    "src/client/components/NotifyDialog.tsx:135"
   ],
   "テスト用の動作": [
     "src/client/pages/AdminIntegrations.tsx:86"
@@ -2168,16 +2178,16 @@
     "src/client/components/MoveDialog.tsx:35"
   ],
   "トピック": [
-    "src/client/chat/dialogs.tsx:144"
+    "src/client/chat/dialogs.tsx:151"
   ],
   "トピックを変えました": [
-    "src/client/chat/dialogs.tsx:148"
+    "src/client/chat/dialogs.tsx:155"
   ],
   "トピックを見る・変える": [
     "src/client/chat/ChatView.tsx:552"
   ],
   "トピック（任意）": [
-    "src/client/chat/dialogs.tsx:612"
+    "src/client/chat/dialogs.tsx:649"
   ],
   "トラブル対応": [
     "src/worker/knowledge/run.ts:78",
@@ -2368,11 +2378,11 @@
     "src/client/chat/dialogs.tsx:63"
   ],
   "ピン留めしたメッセージはありません。メッセージの「…」からピン留めすると、ここにまとまります。": [
-    "src/client/chat/dialogs.tsx:352"
+    "src/client/chat/dialogs.tsx:362"
   ],
   "ピン留めを外す": [
     "src/client/chat/MessageItem.tsx:81",
-    "src/client/chat/dialogs.tsx:367"
+    "src/client/chat/dialogs.tsx:377"
   ],
   "ファイル&メディア": [
     "src/client/database/meta.tsx:50"
@@ -2442,7 +2452,7 @@
     "src/client/database/FlowView.tsx:674"
   ],
   "ブラウザで通知がブロックされています。ブラウザの設定で、このサイトの通知を許可してください。": [
-    "src/client/components/NotifyDialog.tsx:76"
+    "src/client/components/NotifyDialog.tsx:77"
   ],
   "ブラウザで通知が許可されていません。ブラウザの設定で、このサイトの通知を許可してください。": [
     "src/client/components/NotifyDialog.tsx:33"
@@ -2662,7 +2672,7 @@
     "src/client/pages/PageView.tsx:97"
   ],
   "ホーム画面にできた Kumo のアイコンから開いて、ログインします（Safari とは別に、最初の 1 回だけ）。": [
-    "src/client/components/InstallGuide.tsx:93"
+    "src/client/components/InstallGuide.tsx:94"
   ],
   "ボイス": [
     "src/worker/routes/templates.ts:210"
@@ -2766,13 +2776,13 @@
     "src/client/chat/ChatSidebar.tsx:176"
   ],
   "メッセージを開く": [
-    "src/client/chat/dialogs.tsx:732"
+    "src/client/chat/dialogs.tsx:769"
   ],
   "メニュー": [
     "src/client/database/Card.tsx:107"
   ],
   "メニューバーの「ファイル」→「Dock に追加」をクリックします。": [
-    "src/client/components/InstallGuide.tsx:134"
+    "src/client/components/InstallGuide.tsx:135"
   ],
   "メモ": [
     "src/shared/board.ts:73",
@@ -2782,6 +2792,15 @@
     "src/client/chat/Composer.tsx:377",
     "src/client/chat/Composer.tsx:377",
     "src/client/chat/lists.tsx:194"
+  ],
+  "メンションだけ知らせます。未読も目立たせません。": [
+    "src/client/chat/dialogs.tsx:103"
+  ],
+  "メンションと、自分のスレッドへの返信を知らせます。": [
+    "src/client/chat/dialogs.tsx:102"
+  ],
+  "メンションと返信": [
+    "src/client/chat/dialogs.tsx:102"
   ],
   "メンションやスレッドへの返信が届くと、ここに出ます。": [
     "src/client/chat/lists.tsx:209"
@@ -2796,7 +2815,7 @@
   ],
   "メンバーを追加": [
     "src/client/chat/ChatView.tsx:548",
-    "src/client/chat/dialogs.tsx:285"
+    "src/client/chat/dialogs.tsx:295"
   ],
   "メンバー（{0}）": [
     "src/client/chat/dialogs.tsx:62"
@@ -2846,7 +2865,7 @@
   ],
   "ユーザーが見つかりません": [
     "src/client/database/PropertyEditor.tsx:626",
-    "src/worker/routes/chat.ts:617"
+    "src/worker/routes/chat.ts:626"
   ],
   "ユーザーを招待": [
     "src/client/pages/AdminPage.tsx:120"
@@ -2923,7 +2942,7 @@
   ],
   "リンクをコピーしました": [
     "src/client/chat/MessageItem.tsx:79",
-    "src/client/chat/dialogs.tsx:444",
+    "src/client/chat/dialogs.tsx:454",
     "src/client/components/RowPeek.tsx:112"
   ],
   "リンクを埋め込む": [
@@ -3016,16 +3035,16 @@
     "src/client/components/ShareDialog.tsx:87"
   ],
   "ワークスペースの全員のサイドバーに出て、抜けられなくなります（お知らせ用など）。": [
-    "src/client/chat/dialogs.tsx:168"
+    "src/client/chat/dialogs.tsx:175"
   ],
   "ワークスペースの外の人です": [
     "src/client/chat/MessageItem.tsx:311"
   ],
   "ワークスペースの外の人を、このチャンネルだけに招待します。相手は、招待したメールアドレスの Google アカウントでログインします。リンクは 1 回だけ使え、7 日で使えなくなります。": [
-    "src/client/chat/dialogs.tsx:414"
+    "src/client/chat/dialogs.tsx:424"
   ],
   "ワークスペースの外の人を、招待のリンクでこのチャンネルだけに招けます（相手は Google アカウントでログイン）。オフにすると、ゲストは全員外れます。": [
-    "src/client/chat/dialogs.tsx:176"
+    "src/client/chat/dialogs.tsx:183"
   ],
   "ワークスペースの外の人を、招待のリンクで決めた非公開チャンネルだけに招けます。ゲストはそのチャンネルのチャットしか見られず、ページ・データベース・ほかのチャンネル・メンバーのメールアドレスは見えません。相手は招待されたメールアドレスの Google アカウントでログインします。": [
     "src/client/pages/AdminGuests.tsx:65"
@@ -3050,7 +3069,7 @@
     "src/client/capture/CaptureDialog.tsx:345"
   ],
   "一緒に参加する人（任意）": [
-    "src/client/chat/dialogs.tsx:618"
+    "src/client/chat/dialogs.tsx:655"
   ],
   "一致するメンバーがいません": [
     "src/shared/capture.ts:53"
@@ -3271,7 +3290,7 @@
     "src/client/chat/ChatView.tsx:568"
   ],
   "作成": [
-    "src/client/chat/dialogs.tsx:627",
+    "src/client/chat/dialogs.tsx:664",
     "src/client/database/PropertyEditor.tsx:373"
   ],
   "作成する": [
@@ -3289,7 +3308,7 @@
     "src/client/database/meta.tsx:58"
   ],
   "作成者": [
-    "src/client/chat/dialogs.tsx:304",
+    "src/client/chat/dialogs.tsx:314",
     "src/client/database/meta.tsx:59"
   ],
   "使い方: script.google.com で新しいプロジェクトを作って貼り付け、保存して setup を一度実行します（権限を許可）。以後 1 時間ごとに送ります。": [
@@ -3305,13 +3324,13 @@
     "src/client/database/FormulaEditor.tsx:60"
   ],
   "例: 企画": [
-    "src/client/chat/dialogs.tsx:609"
+    "src/client/chat/dialogs.tsx:646"
   ],
   "例: 好感度 >= 3 / flag_met_alice": [
     "src/client/editor/scenario/views.tsx:477"
   ],
   "例: 毎週の進み具合を共有する": [
-    "src/client/chat/dialogs.tsx:146"
+    "src/client/chat/dialogs.tsx:153"
   ],
   "例: 笑顔 / 小声 / 遠くから": [
     "src/client/editor/scenario/views.tsx:298"
@@ -3328,7 +3347,7 @@
   "保存": [
     "src/client/board/templates/templates.ts:161",
     "src/client/chat/Composer.tsx:389",
-    "src/client/chat/dialogs.tsx:139"
+    "src/client/chat/dialogs.tsx:146"
   ],
   "保存しました": [
     "src/client/pages/AdminGuests.tsx:52",
@@ -3425,13 +3444,13 @@
     "src/client/database/FlowView.tsx:670"
   ],
   "全員が参加するチャンネル": [
-    "src/client/chat/dialogs.tsx:167"
+    "src/client/chat/dialogs.tsx:174"
   ],
   "全員が参加するチャンネルからは抜けられません": [
-    "src/worker/routes/chat.ts:361"
+    "src/worker/routes/chat.ts:363"
   ],
   "全員が参加するチャンネルです。ワークスペースの全員がメンバーです。": [
-    "src/client/chat/dialogs.tsx:281"
+    "src/client/chat/dialogs.tsx:291"
   ],
   "全員で使う": [
     "src/client/capture/CaptureDialog.tsx:364"
@@ -3451,7 +3470,7 @@
     "src/worker/routes/admin.ts:268"
   ],
   "公開にしました": [
-    "src/client/chat/dialogs.tsx:164"
+    "src/client/chat/dialogs.tsx:171"
   ],
   "公開リンクをコピーしました": [
     "src/client/components/ShareDialog.tsx:209"
@@ -3461,7 +3480,7 @@
     "src/client/pages/PageView.tsx:169"
   ],
   "共有ボタン {0} をタップします。見つからないときは、アドレスバーの {1} から「共有」を選びます。": [
-    "src/client/components/InstallGuide.tsx:90"
+    "src/client/components/InstallGuide.tsx:91"
   ],
   "共有設定を保存しました": [
     "src/client/components/ShareDialog.tsx:52"
@@ -3649,7 +3668,7 @@
     "src/client/database/formula.ts:271"
   ],
   "参加": [
-    "src/client/chat/dialogs.tsx:690"
+    "src/client/chat/dialogs.tsx:727"
   ],
   "参加しているスレッドはまだありません。メッセージにスレッドで返信すると、ここに新しい返信がまとまります。": [
     "src/client/chat/lists.tsx:111"
@@ -3658,32 +3677,32 @@
     "src/client/chat/ChatPage.tsx:93"
   ],
   "参加している人": [
-    "src/client/chat/dialogs.tsx:190"
+    "src/client/chat/dialogs.tsx:197"
   ],
   "参加できる期間": [
-    "src/client/chat/dialogs.tsx:426"
+    "src/client/chat/dialogs.tsx:436"
   ],
   "参加できる期間 {0} 日": [
-    "src/client/chat/dialogs.tsx:466"
+    "src/client/chat/dialogs.tsx:476"
   ],
   "参加中": [
-    "src/client/chat/dialogs.tsx:674"
+    "src/client/chat/dialogs.tsx:711"
   ],
   "参加済み": [
-    "src/client/chat/dialogs.tsx:410"
+    "src/client/chat/dialogs.tsx:420"
   ],
   "取り消しました": [
     "src/client/capture/CaptureDialog.tsx:176"
   ],
   "取り消し済み": [
-    "src/client/chat/dialogs.tsx:410"
+    "src/client/chat/dialogs.tsx:420"
   ],
   "取り消し線（{0}Shift+X）": [
     "src/client/chat/Composer.tsx:225"
   ],
   "取り消す": [
     "src/client/capture/CaptureDialog.tsx:172",
-    "src/client/chat/dialogs.tsx:479",
+    "src/client/chat/dialogs.tsx:489",
     "src/client/pages/AdminGuests.tsx:168"
   ],
   "取り込みが完了しました": [
@@ -3736,7 +3755,7 @@
     "src/client/board/ui/NodePalette.tsx:313"
   ],
   "右上のメニュー {0} をタップします。": [
-    "src/client/components/InstallGuide.tsx:107"
+    "src/client/components/InstallGuide.tsx:108"
   ],
   "合計": [
     "src/client/database/formula.ts:495",
@@ -3746,11 +3765,11 @@
     "src/client/editor/scenario/views.tsx:542"
   ],
   "同じ名前のチャンネルがあります": [
-    "src/worker/routes/chat.ts:239",
-    "src/worker/routes/chat.ts:307"
+    "src/worker/routes/chat.ts:241",
+    "src/worker/routes/chat.ts:309"
   ],
   "名前": [
-    "src/client/chat/dialogs.tsx:606",
+    "src/client/chat/dialogs.tsx:643",
     "src/client/components/AiConnectionsDialog.tsx:72",
     "src/client/database/TimelineView.tsx:920"
   ],
@@ -3758,13 +3777,13 @@
     "src/worker/do/BoardRoom.ts:499"
   ],
   "名前やメールアドレスで探す": [
-    "src/client/chat/dialogs.tsx:548"
+    "src/client/chat/dialogs.tsx:585"
   ],
   "名前を入力すると、その名前を話者にできます": [
     "src/client/editor/scenario/views.tsx:263"
   ],
   "名前を変えました": [
-    "src/client/chat/dialogs.tsx:138"
+    "src/client/chat/dialogs.tsx:145"
   ],
   "名前を変更": [
     "src/client/database/Card.tsx:113"
@@ -3845,35 +3864,35 @@
     "src/client/chat/ChatView.tsx:310"
   ],
   "外部ゲストとはダイレクトメッセージを使えません": [
-    "src/worker/routes/chat.ts:618"
+    "src/worker/routes/chat.ts:627"
   ],
   "外部ゲストの {0}（{1}）が #{2} に参加しました（招待: {3}）": [
     "src/worker/guests.ts:251"
   ],
   "外部ゲストの人数が上限（{0} 人）に達しています": [
-    "src/worker/routes/chat.ts:550"
+    "src/worker/routes/chat.ts:559"
   ],
   "外部ゲストは、管理者が管理画面でオンにすると使えます": [
-    "src/worker/routes/chat.ts:292",
-    "src/worker/routes/chat.ts:526"
+    "src/worker/routes/chat.ts:294",
+    "src/worker/routes/chat.ts:535"
   ],
   "外部ゲストをやめました": [
-    "src/client/chat/dialogs.tsx:181"
+    "src/client/chat/dialogs.tsx:188"
   ],
   "外部ゲストを使う": [
     "src/client/pages/AdminGuests.tsx:72"
   ],
   "外部ゲストを全員外し、使われていない招待も取り消します。よろしいですか？": [
-    "src/client/chat/dialogs.tsx:180"
+    "src/client/chat/dialogs.tsx:187"
   ],
   "外部ゲストを招待できる": [
-    "src/client/chat/dialogs.tsx:175"
+    "src/client/chat/dialogs.tsx:182"
   ],
   "外部ゲストを招待できるのは非公開チャンネルだけです": [
-    "src/worker/routes/chat.ts:289"
+    "src/worker/routes/chat.ts:291"
   ],
   "外部ゲストを招待できるようにしました": [
-    "src/client/chat/dialogs.tsx:181"
+    "src/client/chat/dialogs.tsx:188"
   ],
   "外部ゲスト（招待・参加・外す）": [
     "src/client/pages/AdminSecurity.tsx:159"
@@ -4102,7 +4121,7 @@
     "src/worker/lib/database.ts:65"
   ],
   "招待: {0}": [
-    "src/client/chat/dialogs.tsx:466",
+    "src/client/chat/dialogs.tsx:476",
     "src/client/pages/AdminGuests.tsx:135",
     "src/client/pages/AdminGuests.tsx:164"
   ],
@@ -4113,13 +4132,13 @@
     "src/client/pages/LoginPage.tsx:60"
   ],
   "招待された人だけが見られます。あとから変えることもできます。": [
-    "src/client/chat/dialogs.tsx:616"
+    "src/client/chat/dialogs.tsx:653"
   ],
   "招待された人だけが見られます。チャンネルを探す画面にも出ません。": [
-    "src/client/chat/dialogs.tsx:161"
+    "src/client/chat/dialogs.tsx:168"
   ],
   "招待する人のメールアドレス": [
-    "src/client/chat/dialogs.tsx:423"
+    "src/client/chat/dialogs.tsx:433"
   ],
   "招待できないドメイン": [
     "src/client/pages/AdminGuests.tsx:108"
@@ -4131,22 +4150,22 @@
     "src/client/pages/AdminGuests.tsx:75"
   ],
   "招待のリンク": [
-    "src/client/chat/dialogs.tsx:443"
+    "src/client/chat/dialogs.tsx:453"
   ],
   "招待のリンクが無効か、期限が切れています。招待した人に新しいリンクを頼んでください。": [
     "src/client/pages/LoginPage.tsx:18"
   ],
   "招待のリンクを作る": [
-    "src/client/chat/dialogs.tsx:436"
+    "src/client/chat/dialogs.tsx:446"
   ],
   "招待の一覧": [
-    "src/client/chat/dialogs.tsx:454"
+    "src/client/chat/dialogs.tsx:464"
   ],
   "招待の取り消し": [
     "src/client/pages/AdminSecurity.tsx:35"
   ],
   "招待を取り消しました": [
-    "src/client/chat/dialogs.tsx:475",
+    "src/client/chat/dialogs.tsx:485",
     "src/client/pages/AdminGuests.tsx:167"
   ],
   "拡大（+）": [
@@ -4291,7 +4310,7 @@
     "src/client/chat/ChatSidebar.tsx:99"
   ],
   "新しいメッセージがあります": [
-    "src/worker/notify.ts:163"
+    "src/worker/notify.ts:164"
   ],
   "新しい行": [
     "src/client/capture/CaptureDialog.tsx:275",
@@ -4487,8 +4506,8 @@
     "src/client/pages/AdminSecurity.tsx:479"
   ],
   "期限なし": [
-    "src/client/chat/dialogs.tsx:431",
-    "src/client/chat/dialogs.tsx:466",
+    "src/client/chat/dialogs.tsx:441",
+    "src/client/chat/dialogs.tsx:476",
     "src/client/database/timeline/days.ts:49"
   ],
   "期限のお知らせ：{0}": [
@@ -4498,7 +4517,7 @@
     "src/client/pages/MyTasksPage.tsx:563"
   ],
   "期限切れ": [
-    "src/client/chat/dialogs.tsx:410",
+    "src/client/chat/dialogs.tsx:420",
     "src/client/database/timeline/days.ts:44",
     "src/client/pages/MyTasksPage.tsx:267"
   ],
@@ -4515,7 +4534,7 @@
     "src/client/pages/AdminPage.tsx:163"
   ],
   "未使用（{0} まで）": [
-    "src/client/chat/dialogs.tsx:410"
+    "src/client/chat/dialogs.tsx:420"
   ],
   "未完了に戻す": [
     "src/client/pages/MyTasksPage.tsx:450",
@@ -4855,7 +4874,7 @@
     "src/client/pages/AdminSecurity.tsx:480"
   ],
   "相手を選んでください（8 人まで）。自分だけを選ぶと、メモ用のスペースになります。": [
-    "src/client/chat/dialogs.tsx:725"
+    "src/client/chat/dialogs.tsx:762"
   ],
   "真偽を反転します": [
     "src/client/database/formula.ts:478"
@@ -5112,7 +5131,7 @@
     "src/client/chat/ChatView.tsx:527"
   ],
   "自分のタイムゾーンの時刻です。": [
-    "src/client/components/NotifyDialog.tsx:121"
+    "src/client/components/NotifyDialog.tsx:122"
   ],
   "自分のタスク": [
     "src/worker/routes/templates.ts:329"
@@ -5247,8 +5266,8 @@
   ],
   "見つかりません": [
     "src/client/capture/CaptureDialog.tsx:293",
-    "src/client/chat/dialogs.tsx:551",
-    "src/client/chat/dialogs.tsx:695"
+    "src/client/chat/dialogs.tsx:588",
+    "src/client/chat/dialogs.tsx:732"
   ],
   "見つかりませんでした": [
     "src/client/components/Dialogs.tsx:79"
@@ -5399,7 +5418,7 @@
     "src/client/pages/AdminSecurity.tsx:481"
   ],
   "追加した Kumo は、Dock・タスクバー・スタートメニューから、ほかのアプリと同じように開けます。追加の項目が無いブラウザ（Firefox など）では、Chrome・Edge・Safari で開いてください。": [
-    "src/client/components/InstallGuide.tsx:137"
+    "src/client/components/InstallGuide.tsx:138"
   ],
   "追加しました": [
     "src/client/pages/AdminIntegrations.tsx:267"
@@ -5408,7 +5427,7 @@
     "src/client/components/InstallGuide.tsx:46"
   ],
   "追加のしかた": [
-    "src/client/components/NotifyDialog.tsx:148"
+    "src/client/components/NotifyDialog.tsx:149"
   ],
   "追加報酬": [
     "src/client/board/templates/templates.ts:215"
@@ -5428,42 +5447,45 @@
   ],
   "通知": [
     "src/client/chat/ChatSidebar.tsx:208",
-    "src/client/components/NotifyDialog.tsx:57",
-    "src/client/components/Sidebar.tsx:150"
+    "src/client/chat/dialogs.tsx:504",
+    "src/client/chat/dialogs.tsx:505"
   ],
   "通知しない時間帯": [
-    "src/client/components/NotifyDialog.tsx:90"
+    "src/client/components/NotifyDialog.tsx:91"
   ],
   "通知しない時間帯の始まり": [
-    "src/client/components/NotifyDialog.tsx:95"
+    "src/client/components/NotifyDialog.tsx:96"
   ],
   "通知しない時間帯の終わり": [
-    "src/client/components/NotifyDialog.tsx:111"
+    "src/client/components/NotifyDialog.tsx:112"
   ],
   "通知に内容を出す": [
-    "src/client/components/NotifyDialog.tsx:84",
-    "src/client/components/NotifyDialog.tsx:87"
+    "src/client/components/NotifyDialog.tsx:85",
+    "src/client/components/NotifyDialog.tsx:88"
   ],
   "通知は、ホーム画面に追加した Kumo を開いて、メニューの「通知」でオンにすると届きます（iOS 16.4 以降）。": [
-    "src/client/components/InstallGuide.tsx:96"
+    "src/client/components/InstallGuide.tsx:97"
   ],
   "通知はありません": [
     "src/client/components/Dialogs.tsx:297"
   ],
+  "通知を「{0}」にしました": [
+    "src/client/chat/dialogs.tsx:210"
+  ],
   "通知をオフにしました": [
-    "src/client/chat/dialogs.tsx:209"
+    "src/client/chat/dialogs.tsx:218"
   ],
   "通知をオフにする": [
-    "src/client/chat/dialogs.tsx:210"
+    "src/client/chat/dialogs.tsx:219"
   ],
   "通知をオンにしました": [
-    "src/client/chat/dialogs.tsx:209"
+    "src/client/chat/dialogs.tsx:218"
   ],
   "通知をオンにする": [
-    "src/client/chat/dialogs.tsx:210"
+    "src/client/chat/dialogs.tsx:219"
   ],
   "通知を受け取る端末: {0} 台": [
-    "src/client/components/NotifyDialog.tsx:136"
+    "src/client/components/NotifyDialog.tsx:137"
   ],
   "週": [
     "src/client/database/CalendarView.tsx:270",
@@ -5593,16 +5615,16 @@
     "src/shared/capture.ts:52"
   ],
   "非公開にしました": [
-    "src/client/chat/dialogs.tsx:164"
+    "src/client/chat/dialogs.tsx:171"
   ],
   "非公開にする": [
-    "src/client/chat/dialogs.tsx:616"
+    "src/client/chat/dialogs.tsx:653"
   ],
   "非公開のチャンネルは、全員が参加するチャンネルにできません": [
-    "src/worker/routes/chat.ts:288"
+    "src/worker/routes/chat.ts:290"
   ],
   "非公開チャンネル": [
-    "src/client/chat/dialogs.tsx:160"
+    "src/client/chat/dialogs.tsx:167"
   ],
   "非表示にする": [
     "src/client/database/Panels.tsx:428"
@@ -5677,8 +5699,8 @@
     "src/client/chat/MessageItem.tsx:151"
   ],
   "（自分）": [
-    "src/client/chat/dialogs.tsx:196",
-    "src/client/chat/dialogs.tsx:303",
-    "src/client/chat/dialogs.tsx:557"
+    "src/client/chat/dialogs.tsx:203",
+    "src/client/chat/dialogs.tsx:313",
+    "src/client/chat/dialogs.tsx:594"
   ]
 }

@@ -2,7 +2,7 @@
  * 通知: Web Push（Kumo を閉じていても届く）と、開いている画面への知らせ（WorkspaceHub の notice）。
  * 有料の配信サービスは使わない。プッシュはブラウザの会社の無料の配信元に Worker から直接送る（lib/webpush.ts）。
  *
- * 送るのは、メンション・DM・自分のスレッド（参加している・お気に入り）への返信だけ。
+ * 送るのは、メンション・DM・自分のスレッド（参加している・お気に入り）への返信と、「すべてのメッセージ」にしたチャンネルの新しいメッセージ。
  *   - 通知をオフにした会話はメンションだけ
  *   - その会話を開いている人にはプッシュを送らない（画面のほうが知らせる）
  *   - 送る前に、その人が今もログインできて、その会話を見られるかを確かめる（外された人・外部ゲストのチャンネル外には送らない）
@@ -106,7 +106,7 @@ export function inQuietHours(s: NotifySettings, timeZone: string, at = Date.now(
 }
 
 // ---------- 送る ----------
-export type NoticeReason = "mention" | "dm" | "reply";
+export type NoticeReason = "mention" | "dm" | "reply" | "all";
 
 /**
  * チャットの通知を送る（ChatRoom から）。reasons: 受け取る人と理由。
@@ -128,7 +128,8 @@ export async function deliverChatNotices(
     viewingUsers(env, n.pageId, ids),
   ]);
   const mutedSet = new Set(muted.map((m) => m.user_id));
-  const rank = (id: string) => (n.reasons.get(id) === "reply" ? 1 : 0);
+  // 上限があるので、メンション・DM → 自分のスレッドへの返信 → 「すべてのメッセージ」の順に送る
+  const rank = (id: string) => ({ mention: 0, dm: 0, reply: 1, all: 2 })[n.reasons.get(id)!];
   users.sort((a, b) => rank(a.id) - rank(b.id));
   let vapid: StoredVapid | null = null;
   let budget = MAX_PUSHES_PER_MESSAGE;

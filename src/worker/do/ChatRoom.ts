@@ -391,13 +391,17 @@ export class ChatRoom extends Server<Env> {
       await notifyUsers(env, [...new Set([sender.id, ...results.map((r) => r.user_id), ...notified])], event);
     }
     for (const u of notified) await notifyUsers(env, [u], { type: "notifications", userId: u });
-    // 通知（プッシュと、開いている画面）: メンション・DM・自分のスレッド（参加・お気に入り）への返信
+    // 通知（プッシュと、開いている画面）: メンション・DM・自分のスレッド（参加・お気に入り）への返信・「すべてのメッセージ」にしたチャンネル
     const reasons = new Map<string, NoticeReason>();
     for (const u of notified) reasons.set(u, targets.get(u) === "mention" ? "mention" : "reply");
     for (const f of followers) if (f !== sender.id && !reasons.has(f)) reasons.set(f, "reply");
     if (info?.dm) {
       const { results } = await env.DB.prepare("SELECT user_id FROM chat_members WHERE page_id = ?").bind(pageId).all<{ user_id: string }>();
       for (const m of results) if (m.user_id !== sender.id && !reasons.has(m.user_id)) reasons.set(m.user_id, "dm");
+    } else if (!parent) {
+      // 通知を「すべてのメッセージ」にした人へ（スレッドの返信は、ほかと同じく自分のスレッドだけ）
+      const { results } = await env.DB.prepare("SELECT user_id FROM chat_members WHERE page_id = ? AND notify_all = 1").bind(pageId).all<{ user_id: string }>();
+      for (const m of results) if (m.user_id !== sender.id && !reasons.has(m.user_id)) reasons.set(m.user_id, "all");
     }
     await deliverChatNotices(env, {
       pageId,

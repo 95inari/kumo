@@ -248,6 +248,32 @@ try {
   assert.equal((await nextPush(bobDev, "mentions get through a mute")).body, `${aliceName}: @${bobName} ミュート中のメンション`);
   await call(`/api/chat/channels/${channel.id}/me`, { method: "PATCH", cookie: B, json: { muted: false } });
 
+  // ---- 6b. 通知の段階「すべてのメッセージ」: チャンネルの新しいメッセージを全部。スレッドの返信は自分のスレッドだけ ----
+  const level = async () => {
+    const c = (await call("/api/chat/overview", { cookie: B })).data.conversations.find((x) => x.id === channel.id);
+    return c.notifyAll ? "all" : c.muted ? "off" : "default";
+  };
+  assert.equal(await level(), "default");
+  await call(`/api/chat/channels/${channel.id}/me`, { method: "PATCH", cookie: B, json: { notify: "loud" }, expect: 400 });
+  await call(`/api/chat/channels/${channel.id}/me`, { method: "PATCH", cookie: B, json: { notify: "all" } });
+  assert.equal(await level(), "all");
+  const a1 = await sent(room, "a1", `全員への連絡 ${run}`);
+  assert.deepEqual(await nextPush(bobDev, "all messages"), { title: `#${channel.name}`, body: `${aliceName}: 全員への連絡 ${run}`, url: `/chat/${channel.id}?m=${a1.seq}`, tag: `chat:${channel.id}` });
+  await sent(room, "a2", "ほかの人のスレッドへの返信", a1.seq);
+  await noPush(bobDev, "thread replies only reach people in the thread");
+  // オフにすると「すべて」もやめる（メンションだけ）。ミュート（muted）でも同じ
+  await call(`/api/chat/channels/${channel.id}/me`, { method: "PATCH", cookie: B, json: { notify: "off" } });
+  assert.equal(await level(), "off");
+  await sent(room, "a3", "オフの間の連絡");
+  await noPush(bobDev, "off means mentions only");
+  await call(`/api/chat/channels/${channel.id}/me`, { method: "PATCH", cookie: B, json: { notify: "all" } });
+  await call(`/api/chat/channels/${channel.id}/me`, { method: "PATCH", cookie: B, json: { muted: true } });
+  assert.equal(await level(), "off", "muting turns all-messages off");
+  await call(`/api/chat/channels/${channel.id}/me`, { method: "PATCH", cookie: B, json: { notify: "default" } });
+  assert.equal(await level(), "default");
+  await sent(room, "a4", "標準に戻したあとの連絡");
+  await noPush(bobDev, "default does not notify every message");
+
   // ---- 7. DM: 送った人の名前と本文。見られない会話のメンションは届かない ----
   const dm = (await call("/api/chat/dms", { method: "POST", cookie: AL, json: { userIds: [bobId] } })).data;
   const dmRoom = await connect(`/parties/chat-room/${dm.id}`, AL);

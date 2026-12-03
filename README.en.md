@@ -35,7 +35,7 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 | Import | Import a Notion export ("Markdown & CSV" ZIP) with page hierarchy, content, databases, and images |
 | Chat | Public and private channels plus direct messages, with threads, reactions, @mentions, pins, save for later, typing indicators, unread markers, and search. Sidebar → "Chat" ([details](#chat-and-add-to-database)) |
 | External guests | Invite people outside the workspace (partners, clients) to chosen private channels only, with an invite link ([details](#external-guests)) |
-| Notifications | Desktop and phone notifications for chat mentions, DMs, and replies in your threads, even when Kumo is closed (Web Push, no paid services) ([details](#notifications)) |
+| Notifications | Desktop and phone notifications for chat mentions, DMs, and replies in your threads (or every message, per channel), even when Kumo is closed (Web Push, no paid services) ([details](#notifications)) |
 | Add to database | Select text in a document or channel and put it straight into a database row or field (date, select, person, number, …), with a link back to the source and undo |
 | Knowledge summaries | Muse (or the Claude API) turns decisions, how-tos, FAQs and more from channels and Google Meet notes ("Notes by Gemini") into a knowledge base ([details](#knowledge-summaries)) |
 
@@ -133,7 +133,7 @@ To turn them on:
 Notifications are turned on per browser (device). To get them on both your computer and your phone, turn them on in each. The **Notifications** dialog shows how many devices receive them.
 
 - They arrive even when Kumo is closed (Web Push). On phones, use Kumo added to the home screen (iPhone and iPad need iOS 16.4 or later). Browsers without push support are notified only while Kumo is open.
-- Conversations with notifications turned off only notify you of mentions, and nothing is sent for a conversation you have open.
+- Choose per channel under **Notifications** in the channel's details: **All messages** (every new message; thread replies only for your threads), **Mentions and replies** (the default), or **Off** (mentions only, and unread messages aren't highlighted). In a DM, **Turn off notifications** leaves only mentions. Nothing is sent for a conversation you have open.
 - Turn off **Show message contents in notifications** to show only "You have a new message" (for example, to keep contents off your lock screen). You can also set **Quiet hours** (in your time zone).
 - It costs nothing. The Worker sends directly to the browser vendors' free push services (Google, Mozilla, Apple, Microsoft). Contents are encrypted with the device's keys, so the push services can't read them. The key that identifies the sender (VAPID) is generated on first use and stored in D1, so there's no secret to set up.
 - Before sending, Kumo checks that the person can still sign in and can still see the conversation. Devices that signed out or whose sign-in expired, and removed guests, get nothing. When someone else signs in on a shared computer, the previous person's notifications stop there.
@@ -143,7 +143,7 @@ If notifications don't arrive:
 - If you see "Notifications are blocked in your browser", allow notifications for Kumo in the browser's site settings, then turn them on again (in Chrome and Edge, the icon at the left of the address bar → Notifications; in Safari on a Mac, Settings → Websites → Notifications).
 - iPhone and iPad don't get notifications in a Safari tab. Open Kumo from the home screen and turn them on there, and check that Kumo is allowed under Settings → Notifications on the device.
 - If even the test notification doesn't show up, check the OS's Focus or Do Not Disturb mode, and that notifications for your browser (or Kumo) aren't turned off in the OS settings.
-- If the test notification arrives but messages don't, check whether you turned off notifications for that conversation (then only mentions notify you), whether you have that conversation open, and whether you're in **Quiet hours**.
+- If the test notification arrives but messages don't, check whether you turned off notifications for that conversation (then only mentions notify you; ordinary channel messages notify you only with **All messages**), whether you have that conversation open, and whether you're in **Quiet hours**.
 
 ## Use as an app (PWA)
 
@@ -292,7 +292,7 @@ For a custom domain, set `APP_URL` in `wrangler.jsonc` and register the redirect
 
 ## Updating
 
-- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (chat, external guests, knowledge summaries, and notifications add migrations `0008`–`0017` and the `ChatRoom` Durable Object; both are applied by this step. `0013` removes the Slack integration's settings).
+- **Deployed with the setup script:** `git pull`, `npm install`, then `npm run deploy`. D1 migrations are applied inside `npm run deploy` (chat, external guests, knowledge summaries, and notifications add migrations `0008`–`0018` and the `ChatRoom` Durable Object; both are applied by this step. `0013` removes the Slack integration's settings).
 - **Deployed with the Deploy button:** bring this repository's changes into the repository that was created for you and push; it deploys automatically.
 
 ## Cost

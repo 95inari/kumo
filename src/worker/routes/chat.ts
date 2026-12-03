@@ -107,6 +107,7 @@ chatRoutes.get("/overview", async (c) => {
     restricted: number;
     created_by: string | null;
     muted: number;
+    notify_all: number;
     starred: number;
     position: number | null;
     last_seq: number;
@@ -120,12 +121,12 @@ chatRoutes.get("/overview", async (c) => {
   };
   const [convs, notes, threads] = await env.DB.batch([
     env.DB.prepare(
-      `WITH mine(page_id, muted, starred, position) AS (
-         SELECT page_id, muted, starred, position FROM chat_members WHERE user_id = ?
+      `WITH mine(page_id, muted, notify_all, starred, position) AS (
+         SELECT page_id, muted, notify_all, starred, position FROM chat_members WHERE user_id = ?
          UNION ALL
-         SELECT page_id, 0, 0, NULL FROM chat_heads WHERE everyone = 1 AND page_id NOT IN (SELECT page_id FROM chat_members WHERE user_id = ?)
+         SELECT page_id, 0, 0, 0, NULL FROM chat_heads WHERE everyone = 1 AND page_id NOT IN (SELECT page_id FROM chat_members WHERE user_id = ?)
        )
-       SELECT p.id, p.title, p.dm, p.restricted, p.created_by, mine.muted, mine.starred, mine.position,
+       SELECT p.id, p.title, p.dm, p.restricted, p.created_by, mine.muted, mine.notify_all, mine.starred, mine.position,
          coalesce(h.last_seq, 0) AS last_seq, coalesce(h.last_at, p.created_at) AS last_at, coalesce(h.top_count, 0) AS top_count,
          coalesce(h.topic, '') AS topic, coalesce(h.everyone, 0) AS everyone, coalesce(h.guests_allowed, 0) AS guests_allowed,
          coalesce(r.last_seq, 0) AS read_seq, coalesce(r.read_count, 0) AS read_count
@@ -174,6 +175,7 @@ chatRoutes.get("/overview", async (c) => {
       createdBy: r.created_by,
       guests: !r.dm && !!r.guests_allowed,
       muted: !!r.muted,
+      notifyAll: !r.dm && !!r.notify_all,
       starred: !!r.starred,
       position: r.position,
       unread,
@@ -378,15 +380,22 @@ async function removeMember(env: Env, row: PageRow, userId: string, email: strin
 chatRoutes.patch("/channels/:id/me", async (c) => {
   const user = c.get("user");
   const pageId = c.req.param("id");
-  const parsed = z.object({ muted: z.boolean().optional(), starred: z.boolean().optional() }).safeParse(await c.req.json().catch(() => null));
+  // 通知の段階: all = すべてのメッセージ / default = メンションと自分のスレッドへの返信 / off = メンションだけ（muted）
+  const parsed = z
+    .object({ muted: z.boolean().optional(), starred: z.boolean().optional(), notify: z.enum(["all", "default", "off"]).optional() })
+    .safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json(invalid, 400);
   const ch = await channelFor(c.env, user, pageId, "view");
   if ("error" in ch) return c.json({ error: ch.error }, ch.status);
-  const { muted, starred } = parsed.data;
+  const { starred, notify } = parsed.data;
+  const muted = notify ? notify === "off" : parsed.data.muted;
+  // DM はもともと全部知らせるので「すべてのメッセージ」は無い。ミュートにしたら「すべて」もやめる
+  const notifyAll = notify ? notify === "all" && !ch.row.dm : muted ? false : undefined;
   await c.env.DB.batch([
     c.env.DB.prepare("INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at) VALUES (?, ?, ?)").bind(pageId, user.id, now()),
-    c.env.DB.prepare("UPDATE chat_members SET muted = coalesce(?, muted), starred = coalesce(?, starred) WHERE page_id = ? AND user_id = ?").bind(
+    c.env.DB.prepare("UPDATE chat_members SET muted = coalesce(?, muted), notify_all = coalesce(?, notify_all), starred = coalesce(?, starred) WHERE page_id = ? AND user_id = ?").bind(
       muted === undefined ? null : muted ? 1 : 0,
+      notifyAll === undefined ? null : notifyAll ? 1 : 0,
       starred === undefined ? null : starred ? 1 : 0,
       pageId,
       user.id,

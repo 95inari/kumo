@@ -92,7 +92,10 @@ export interface ChatConversation {
   createdBy: string | null;
   /** 外部ゲストを招待できるチャンネル */
   guests: boolean;
+  /** 通知をオフ（メンションだけ知らせる） */
   muted: boolean;
+  /** チャンネルの新しいメッセージをすべて知らせる（muted と同時にはオンにならない。DM は常に false） */
+  notifyAll: boolean;
   starred: boolean;
   /** サイドバーでドラッグして並べた順（null なら名前順） */
   position: number | null;

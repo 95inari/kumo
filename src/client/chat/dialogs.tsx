@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Bell, BellOff, Check, Copy, Globe, Hash, Lock, LogOut, Pin, PinOff, Search, Star, Trash2, UserMinus, Users } from "lucide-react";
+import { Bell, BellOff, BellRing, Check, Copy, Globe, Hash, Lock, LogOut, Pin, PinOff, Search, Star, Trash2, UserMinus, Users } from "lucide-react";
 import { channelName, type ChatChannelDetail, type ChatConversation, type ChatMessage, type GuestInvite } from "../../shared/chat";
 import type { User } from "../../shared/types";
 import { Api } from "../lib/api";
@@ -11,7 +11,7 @@ import { formatDate, formatDateTime, t } from "../lib/i18n";
 import { Avatar, Modal, Spinner, Toggle, toast } from "../components/ui";
 import type { ChatHandle } from "./useChat";
 import { MessageBody } from "./body";
-import { ChatApi } from "./api";
+import { ChatApi, type NotifyLevel } from "./api";
 import { PresenceAvatar } from "./presence";
 import { GuestBadge } from "./MessageItem";
 
@@ -95,6 +95,13 @@ export function ChannelDetails({
     </Modal>
   );
 }
+
+/** チャンネルの通知の段階（DM は「通知をオフにする」だけ） */
+const NOTIFY_LEVELS: { value: NotifyLevel; label: () => string; hint: () => string }[] = [
+  { value: "all", label: () => t("すべてのメッセージ"), hint: () => t("このチャンネルの新しいメッセージを、すべて知らせます（スレッドの返信は、自分のスレッドだけ）。") },
+  { value: "default", label: () => t("メンションと返信"), hint: () => t("メンションと、自分のスレッドへの返信を知らせます。") },
+  { value: "off", label: () => t("オフ"), hint: () => t("メンションだけ知らせます。未読も目立たせません。") },
+];
 
 function AboutTab({ ch, conv, isDm, members, onClose }: { ch: ChatChannelDetail; conv: ChatConversation | undefined; isDm: boolean; members: string[]; onClose: () => void }) {
   const { me, userById } = useApp();
@@ -200,15 +207,18 @@ function AboutTab({ ch, conv, isDm, members, onClose }: { ch: ChatChannelDetail;
           <div className="text-[12px] text-soft mt-2">{t("ダイレクトメッセージは、参加している人だけが見られます（管理者も見られません）。")}</div>
         </Field>
       )}
+      {!isDm && conv && <NotifyLevelField level={conv.notifyAll ? "all" : conv.muted ? "off" : "default"} busy={busy} onChange={(l) => void run(() => ChatApi.setMine(ch.id, { notify: l.value }), t("通知を「{0}」にしました", l.label()))} />}
       <div className="flex flex-wrap gap-2 pt-1">
         {member ? (
           <>
             <button className="btn" disabled={busy} onClick={() => void run(() => ChatApi.setMine(ch.id, { starred: !conv?.starred }))}>
               <Star size={14} className={clsx(conv?.starred && "fill-amber-400 text-amber-400")} /> {conv?.starred ? t("スターを外す") : t("スターを付ける")}
             </button>
-            <button className="btn" disabled={busy} onClick={() => void run(() => ChatApi.setMine(ch.id, { muted: !conv?.muted }), conv?.muted ? t("通知をオンにしました") : t("通知をオフにしました"))}>
-              {conv?.muted ? <Bell size={14} /> : <BellOff size={14} />} {conv?.muted ? t("通知をオンにする") : t("通知をオフにする")}
-            </button>
+            {isDm && (
+              <button className="btn" disabled={busy} onClick={() => void run(() => ChatApi.setMine(ch.id, { muted: !conv?.muted }), conv?.muted ? t("通知をオンにしました") : t("通知をオフにしました"))}>
+                {conv?.muted ? <Bell size={14} /> : <BellOff size={14} />} {conv?.muted ? t("通知をオンにする") : t("通知をオフにする")}
+              </button>
+            )}
             {!isDm && !conv?.everyone && conv && !guest && (
               <button
                 className="btn"
@@ -485,6 +495,33 @@ function GuestsTab({ ch }: { ch: ChatChannelDetail }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** チャンネルの通知: すべてのメッセージ / メンションと返信 / オフ */
+function NotifyLevelField({ level, busy, onChange }: { level: NotifyLevel; busy: boolean; onChange: (l: (typeof NOTIFY_LEVELS)[number]) => void }) {
+  return (
+    <Field label={t("通知")} hint={NOTIFY_LEVELS.find((l) => l.value === level)!.hint()}>
+      <div role="radiogroup" aria-label={t("通知")} className="inline-flex flex-wrap items-center rounded-md p-0.5 bg-[var(--bg-hover)]">
+        {NOTIFY_LEVELS.map((l) => (
+          <button
+            key={l.value}
+            type="button"
+            role="radio"
+            aria-checked={level === l.value}
+            disabled={busy}
+            onClick={() => level !== l.value && onChange(l)}
+            className={clsx(
+              "h-7 px-2.5 rounded text-[13px] whitespace-nowrap transition-colors inline-flex items-center gap-1.5",
+              level === l.value ? "bg-[var(--bg)] dark:bg-[#3a3a3a] shadow-sm font-medium" : "text-soft hover:text-[var(--fg)]",
+            )}
+          >
+            {l.value === "all" ? <BellRing size={13} /> : l.value === "off" ? <BellOff size={13} /> : <Bell size={13} />}
+            {l.label()}
+          </button>
+        ))}
+      </div>
+    </Field>
   );
 }
 

@@ -7,6 +7,9 @@ import type { ChatActivityItem, ChatBrowseItem, ChatChannelDetail, ChatConversat
 import { useApp } from "../lib/app";
 
 /** チャット画面の API（/api/chat）。メッセージそのものは useChat（WebSocket） */
+/** チャンネルの通知の段階: すべてのメッセージ / メンションと自分のスレッドへの返信（標準）/ オフ（メンションだけ） */
+export type NotifyLevel = "all" | "default" | "off";
+
 export const ChatApi = {
   overview: () => api<ChatOverview>("/api/chat/overview"),
   browse: () => api<ChatBrowseItem[]>("/api/chat/browse"),
@@ -23,7 +26,7 @@ export const ChatApi = {
   leave: (id: string) => api(`/api/chat/channels/${encodeURIComponent(id)}/leave`, { method: "POST" }),
   /** サイドバーの並び順（ids の順に並べる。reset で名前順に戻す） */
   setOrder: (ids: string[], reset = false) => api("/api/chat/order", { method: "PUT", json: { ids, reset } }),
-  setMine: (id: string, body: { muted?: boolean; starred?: boolean }) => api(`/api/chat/channels/${encodeURIComponent(id)}/me`, { method: "PATCH", json: body }),
+  setMine: (id: string, body: { muted?: boolean; starred?: boolean; notify?: NotifyLevel }) => api(`/api/chat/channels/${encodeURIComponent(id)}/me`, { method: "PATCH", json: body }),
   members: (id: string) => api<{ members: string[]; everyone: boolean }>(`/api/chat/channels/${encodeURIComponent(id)}/members`),
   addMembers: (id: string, userIds: string[]) =>
     api<{ added: string[]; skipped: string[] }>(`/api/chat/channels/${encodeURIComponent(id)}/members`, { method: "POST", json: { userIds } }),

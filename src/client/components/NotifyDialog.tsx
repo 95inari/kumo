@@ -57,7 +57,8 @@ export function NotifyDialog({ open, onClose }: { open: boolean; onClose: () => 
     <Modal open onClose={onClose} title={t("通知")} width={480}>
       <div className="p-4 space-y-4 text-[14px]">
         <p className="text-[12.5px] text-soft">
-          {t("メンション・ダイレクトメッセージ・自分のスレッド（返信した・お気に入り）への返信を知らせます。通知をオフにした会話は、メンションだけ知らせます。その会話を開いているときは送りません。")}
+          {t("メンション・ダイレクトメッセージ・自分のスレッド（返信した・お気に入り）への返信を知らせます。通知をオフにした会話は、メンションだけ知らせます。その会話を開いているときは送りません。")}{" "}
+          {t("チャンネルの詳細の「通知」を「すべてのメッセージ」にすると、そのチャンネルの新しいメッセージをすべて知らせます。")}
         </p>
         {q.isLoading || !form ? (
           <div className="py-6 flex justify-center">
