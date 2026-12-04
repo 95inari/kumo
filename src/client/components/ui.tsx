@@ -212,6 +212,32 @@ export function Modal({
   );
 }
 
+/** スマホ向け: 画面の下から出るパネル（背景を押す・Esc で閉じる） */
+export function Sheet({ open, onClose, children, label }: { open: boolean; onClose: () => void; children: ReactNode; label?: string }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.isComposing && e.keyCode !== 229 && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[900] flex flex-col justify-end bg-black/40" onClick={onClose}>
+      <div
+        data-popover
+        role="dialog"
+        aria-label={label}
+        className="popover w-full max-w-[480px] mx-auto max-h-[85vh] overflow-auto scrollbar-thin rounded-b-none rounded-t-2xl pb-[max(8px,env(safe-area-inset-bottom))]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto mt-2 mb-1 h-1 w-9 rounded-full bg-[var(--border)]" />
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 export function Avatar({ user, size = 24, ring }: { user?: User | null; size?: number; ring?: boolean }) {
   const name = user?.name || user?.email || "?";
   const style: CSSProperties = {

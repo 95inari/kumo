@@ -135,7 +135,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
               action={
                 guest ? undefined : <MenuButton
                   button={({ onClick }) => (
-                    <button className="p-0.5 rounded hover-bg text-faint opacity-0 group-hover:opacity-100" onClick={onClick} title={t("チャンネルを追加")} aria-label={t("チャンネルを追加")}>
+                    <button className="p-0.5 rounded hover-bg text-faint opacity-0 group-hover:opacity-100 touch:opacity-100" onClick={onClick} title={t("チャンネルを追加")} aria-label={t("チャンネルを追加")}>
                       <Plus size={14} />
                     </button>
                   )}
@@ -164,7 +164,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
               items={dms}
               current={current}
               action={
-                <button className="p-0.5 rounded hover-bg text-faint opacity-0 group-hover:opacity-100" onClick={() => setDialog("dm")} title={t("新しいメッセージ")} aria-label={t("新しいメッセージ")}>
+                <button className="p-0.5 rounded hover-bg text-faint opacity-0 group-hover:opacity-100 touch:opacity-100" onClick={() => setDialog("dm")} title={t("新しいメッセージ")} aria-label={t("新しいメッセージ")}>
                   <Plus size={14} />
                 </button>
               }

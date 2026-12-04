@@ -1,12 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import clsx from "clsx";
-import { Bookmark, BookmarkCheck, DatabaseZap, FileIcon, Link2, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Trash2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, Copy, DatabaseZap, FileIcon, Link2, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Trash2 } from "lucide-react";
 import { QUICK_REACTIONS, type ChatMessage } from "../../shared/chat";
 import type { CaptureInfo } from "../../shared/capture";
 import type { User } from "../../shared/types";
 import { formatDateTime, t } from "../lib/i18n";
-import { Avatar, EmojiPicker, Menu, Popover, Tag, toast, type MenuItem } from "../components/ui";
+import { Avatar, EmojiPicker, Menu, Popover, Sheet, Tag, toast, type MenuItem } from "../components/ui";
 import { openPeek } from "../database/peek";
 import { MessageBody, decodeMentions } from "./body";
 import { Composer } from "./Composer";
@@ -61,6 +61,9 @@ export function MessageItem({
   const [reactAnchor, setReactAnchor] = useState<HTMLElement | null>(null);
   const [moreEmoji, setMoreEmoji] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  // スマホ: 長押しで下から出す操作（actions: リアクションと操作の一覧、react: リアクションだけ、emoji: 絵文字をすべて）
+  const [sheet, setSheet] = useState<false | "actions" | "react" | "emoji">(false);
+  const longPress = useLongPress(() => setSheet("actions"));
   const user = userById(m.userId);
   const mine = m.userId === me;
   const saved = actions.isSaved(m.seq);
@@ -97,13 +100,28 @@ export function MessageItem({
         ]
       : []),
   ];
+  const closeSheet = () => setSheet(false);
+  const copyText = () =>
+    void navigator.clipboard.writeText(decodeMentions(m.body, userById, new Map(), actions.channelName)).then(() => toast(t("テキストをコピーしました")));
+  const sheetItems: MenuItem[] = [
+    ...(!inThread && actions.openThread && canWrite ? [{ label: t("スレッドで返信"), icon: <MessageSquareReply size={15} />, onClick: () => actions.openThread?.(m.seq) }] : []),
+    ...(m.body ? [{ label: t("テキストをコピー"), icon: <Copy size={15} />, onClick: copyText }] : []),
+    // 「↑」で編集はキーボードの操作なので、スマホでは出さない
+    ...menuItems.map((it) => ({ ...it, hint: undefined })),
+  ];
+  const reactedByMe = (e: string) => m.reactions.some((r) => r.emoji === e && r.users.includes(me));
+  const touchUi = () => matchMedia("(hover: none)").matches;
 
   return (
     <div
       data-chat-seq={m.seq}
+      {...(!editing && !m.deleted ? longPress : {})}
       className={clsx(
         "group relative flex gap-3 px-5 py-0.5",
         !editing && "hover:bg-[var(--bg-hover)]",
+        // スマホでは長押しで操作を出すので、文字の選択・リンクのプレビューは出さない（文字は「テキストをコピー」で写せる）
+        !editing && "touch:select-none touch:[-webkit-touch-callout:none]",
+        sheet && "bg-[var(--bg-hover)]",
         showHead && "mt-2 pt-1.5",
         highlight && "bg-amber-100/60 dark:bg-amber-500/15",
         !highlight && pinned && "bg-amber-50/70 dark:bg-amber-500/[0.07]",
@@ -146,7 +164,7 @@ export function MessageItem({
         ) : m.deleted ? (
           <div className="text-[13px] text-faint italic">{t("このメッセージは削除されました")}</div>
         ) : (
-          <div data-chat-body={m.seq} className="text-[14.5px] leading-[1.55] whitespace-pre-wrap break-words select-text">
+          <div data-chat-body={m.seq} className="text-[14.5px] leading-[1.55] whitespace-pre-wrap break-words select-text touch:select-none">
             <MessageBody body={m.body} userById={userById} me={me} />
             {m.editedAt && <span className="text-[11px] text-faint ml-1">{t("（編集済み）")}</span>}
           </div>
@@ -185,7 +203,12 @@ export function MessageItem({
               </button>
             ))}
             {canWrite && (
-              <button className="inline-flex items-center rounded-full border border-c bg-soft px-1.5 leading-[22px] text-faint opacity-0 group-hover:opacity-100 hover:text-[var(--fg)]" title={t("リアクションを追加")} onClick={(e) => setReactAnchor(e.currentTarget)}>
+              <button
+                className="inline-flex items-center rounded-full border border-c bg-soft px-1.5 leading-[22px] text-faint opacity-0 group-hover:opacity-100 touch:opacity-100 hover:text-[var(--fg)]"
+                title={t("リアクションを追加")}
+                aria-label={t("リアクションを追加")}
+                onClick={(e) => (touchUi() ? setSheet("react") : setReactAnchor(e.currentTarget))}
+              >
                 <SmilePlus size={14} />
               </button>
             )}
@@ -306,8 +329,101 @@ export function MessageItem({
           </div>
         )}
       </Popover>
+      {/* ポータルで出すので、中の操作は行の長押しに数えない（useLongPress で除く） */}
+      <Sheet open={!!sheet} onClose={closeSheet} label={t("メッセージの操作")}>
+        {sheet === "emoji" ? (
+          <div className="flex justify-center">
+            <EmojiPicker
+              onPick={(e) => {
+                actions.react(m.seq, e);
+                closeSheet();
+              }}
+            />
+          </div>
+        ) : (
+          <>
+            {canWrite && (
+              <div className="grid gap-1 px-3 py-2" style={{ gridTemplateColumns: `repeat(${QUICK_REACTIONS.length + 1}, minmax(0, 1fr))` }}>
+                {QUICK_REACTIONS.map((e) => (
+                  <button
+                    key={e}
+                    className={clsx(
+                      "aspect-square max-h-11 rounded-full flex items-center justify-center text-[22px] leading-none",
+                      reactedByMe(e) ? "bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] ring-1 ring-[var(--accent)]" : "bg-soft",
+                    )}
+                    aria-label={t("{0} でリアクション", e)}
+                    onClick={() => {
+                      actions.react(m.seq, e);
+                      closeSheet();
+                    }}
+                  >
+                    {e}
+                  </button>
+                ))}
+                <button className="aspect-square max-h-11 rounded-full flex items-center justify-center bg-soft text-soft" aria-label={t("リアクションを追加")} onClick={() => setSheet("emoji")}>
+                  <SmilePlus size={20} />
+                </button>
+              </div>
+            )}
+            {sheet === "actions" && (
+              <div className={clsx("px-1 [&_.menu-item]:py-3 [&_.menu-item]:text-[15px]", canWrite && "border-t border-c")}>
+                <Menu items={sheetItems} onClose={closeSheet} />
+              </div>
+            )}
+          </>
+        )}
+      </Sheet>
     </div>
   );
+}
+
+/** 指で長押ししたら onLongPress を呼ぶ（指が動いたら取り消す）。長押しのあとの、指を離したときのタップと端末のメニューは止める */
+function useLongPress(onLongPress: () => void) {
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const fired = useRef(false);
+  const cancel = () => {
+    if (press.current) clearTimeout(press.current.timer);
+    press.current = null;
+  };
+  useEffect(
+    () => () => {
+      if (press.current) clearTimeout(press.current.timer);
+    },
+    [],
+  );
+  return {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      fired.current = false;
+      // ポップオーバーなど、ポータルで出したものの中は数えない
+      if (e.pointerType !== "touch" || !e.isPrimary || !e.currentTarget.contains(e.target as Node)) return;
+      cancel();
+      const { clientX: x, clientY: y } = e;
+      press.current = {
+        x,
+        y,
+        timer: window.setTimeout(() => {
+          press.current = null;
+          fired.current = true;
+          // Android は指に短く伝える（一度も画面を押していないうちは、ブラウザーが止めるので呼ばない）
+          if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(10);
+          onLongPress();
+        }, 450),
+      };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const p = press.current;
+      if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) cancel();
+    },
+    onPointerUp: cancel,
+    onPointerCancel: cancel,
+    // 長押しで出したあと、指を離してもリンクやボタンを押したことにしない
+    onTouchEnd: (e: React.TouchEvent) => {
+      if (fired.current) e.preventDefault();
+    },
+    onContextMenu: (e: React.MouseEvent) => {
+      if (fired.current || press.current) e.preventDefault();
+    },
+  };
 }
 
 /** 外部ゲストの印（名前の横・メンバーの一覧） */

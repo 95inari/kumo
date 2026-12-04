@@ -130,7 +130,7 @@
     "src/client/database/FlowView.tsx:801"
   ],
   "Esc でキャンセル・Shift+Enter で保存": [
-    "src/client/chat/MessageItem.tsx:345"
+    "src/client/chat/MessageItem.tsx:465"
   ],
   "FAQ": [
     "src/worker/lib/knowledge.ts:15"
@@ -428,16 +428,16 @@
     "src/client/chat/lists.tsx:224"
   ],
   "{0} がピン留め": [
-    "src/client/chat/MessageItem.tsx:123"
+    "src/client/chat/MessageItem.tsx:141"
   ],
   "{0} がメンションしました": [
     "src/client/chat/lists.tsx:224"
   ],
   "{0} がリアクション": [
-    "src/client/chat/MessageItem.tsx:176"
+    "src/client/chat/MessageItem.tsx:194"
   ],
   "{0} が入れました": [
-    "src/client/chat/MessageItem.tsx:200"
+    "src/client/chat/MessageItem.tsx:224"
   ],
   "{0} が入力中…": [
     "src/client/chat/ChatView.tsx:565"
@@ -452,7 +452,8 @@
     "src/client/chat/dialogs.tsx:451"
   ],
   "{0} でリアクション": [
-    "src/client/chat/MessageItem.tsx:237"
+    "src/client/chat/MessageItem.tsx:265",
+    "src/client/chat/MessageItem.tsx:354"
   ],
   "{0} と {1} が入力中…": [
     "src/client/chat/ChatView.tsx:567"
@@ -541,7 +542,7 @@
   ],
   "{0} 件の返信": [
     "src/client/chat/ChatView.tsx:684",
-    "src/client/chat/MessageItem.tsx:220"
+    "src/client/chat/MessageItem.tsx:248"
   ],
   "{0} 台": [
     "src/client/pages/AdminSecurity.tsx:360"
@@ -787,12 +788,12 @@
   ],
   "あとで読む": [
     "src/client/chat/ChatSidebar.tsx:115",
-    "src/client/chat/MessageItem.tsx:128",
+    "src/client/chat/MessageItem.tsx:146",
     "src/client/chat/lists.tsx:252"
   ],
   "あとで読むに保存": [
-    "src/client/chat/MessageItem.tsx:82",
-    "src/client/chat/MessageItem.tsx:251"
+    "src/client/chat/MessageItem.tsx:85",
+    "src/client/chat/MessageItem.tsx:279"
   ],
   "あとで読むに保存しました": [
     "src/client/chat/ChatView.tsx:136"
@@ -1036,11 +1037,11 @@
     "src/client/board/ui/ConnectionBanner.tsx:31"
   ],
   "このメッセージは削除されました": [
-    "src/client/chat/MessageItem.tsx:74",
-    "src/client/chat/MessageItem.tsx:147"
+    "src/client/chat/MessageItem.tsx:77",
+    "src/client/chat/MessageItem.tsx:165"
   ],
   "このメッセージを削除しますか？": [
-    "src/client/chat/MessageItem.tsx:94"
+    "src/client/chat/MessageItem.tsx:97"
   ],
   "このユーザーでログイン": [
     "src/client/pages/LoginPage.tsx:113"
@@ -1177,7 +1178,7 @@
     "src/worker/lib/capture.ts:282"
   ],
   "その他": [
-    "src/client/chat/MessageItem.tsx:259",
+    "src/client/chat/MessageItem.tsx:287",
     "src/client/database/FormulaEditor.tsx:87",
     "src/client/database/formula.ts:474"
   ],
@@ -1185,7 +1186,7 @@
     "src/client/components/Sidebar.tsx:387"
   ],
   "その他…": [
-    "src/client/chat/MessageItem.tsx:299"
+    "src/client/chat/MessageItem.tsx:327"
   ],
   "その方向に追加（ラベル入力中の Tab も可）": [
     "src/client/board/ui/NodePalette.tsx:313"
@@ -1270,7 +1271,7 @@
     "src/client/board/templates/templates.ts:130"
   ],
   "よく使う": [
-    "src/client/components/ui.tsx:235"
+    "src/client/components/ui.tsx:261"
   ],
   "よく使う保存先に登録": [
     "src/client/capture/CaptureDialog.tsx:358"
@@ -1788,7 +1789,8 @@
     "src/client/chat/lists.tsx:88"
   ],
   "スレッドで返信": [
-    "src/client/chat/MessageItem.tsx:247"
+    "src/client/chat/MessageItem.tsx:107",
+    "src/client/chat/MessageItem.tsx:275"
   ],
   "スレッドの返信": [
     "src/client/chat/lists.tsx:195"
@@ -1802,7 +1804,7 @@
     "src/client/chat/lists.tsx:84"
   ],
   "スレッドを表示": [
-    "src/client/chat/MessageItem.tsx:222"
+    "src/client/chat/MessageItem.tsx:250"
   ],
   "セキュリティ：{0}": [
     "src/client/components/Dialogs.tsx:289"
@@ -1985,7 +1987,7 @@
     "src/client/chat/ChatPage.tsx:105"
   ],
   "チャンネルにピン留め": [
-    "src/client/chat/MessageItem.tsx:81"
+    "src/client/chat/MessageItem.tsx:84"
   ],
   "チャンネルに参加": [
     "src/client/chat/ChatView.tsx:426",
@@ -2044,6 +2046,12 @@
     "src/client/database/meta.tsx:43",
     "src/client/editor/BlockMenu.tsx:41",
     "src/worker/lib/scenario-extract.ts:266"
+  ],
+  "テキストをコピー": [
+    "src/client/chat/MessageItem.tsx:108"
+  ],
+  "テキストをコピーしました": [
+    "src/client/chat/MessageItem.tsx:105"
   ],
   "テキストを入力…": [
     "src/client/database/PropertyEditor.tsx:194"
@@ -2398,7 +2406,7 @@
     "src/client/chat/dialogs.tsx:362"
   ],
   "ピン留めを外す": [
-    "src/client/chat/MessageItem.tsx:81",
+    "src/client/chat/MessageItem.tsx:84",
     "src/client/chat/dialogs.tsx:377"
   ],
   "ファイル&メディア": [
@@ -2786,14 +2794,17 @@
   "メッセージの一部を選ぶと、データベースの行や項目にそのまま入れられます。": [
     "src/client/chat/ChatView.tsx:543"
   ],
+  "メッセージの操作": [
+    "src/client/chat/MessageItem.tsx:333"
+  ],
   "メッセージの🔖から保存すると、ここにまとまります。あとで読みたいものや、やることのメモに。": [
     "src/client/chat/lists.tsx:258"
   ],
   "メッセージを削除": [
-    "src/client/chat/MessageItem.tsx:90"
+    "src/client/chat/MessageItem.tsx:93"
   ],
   "メッセージを編集": [
-    "src/client/chat/MessageItem.tsx:85"
+    "src/client/chat/MessageItem.tsx:88"
   ],
   "メッセージを送る相手を選ぶ": [
     "src/client/chat/ChatSidebar.tsx:176"
@@ -2913,8 +2924,9 @@
     "src/client/board/ui/ArrowLabelChips.tsx:29"
   ],
   "リアクションを追加": [
-    "src/client/chat/MessageItem.tsx:188",
-    "src/client/chat/MessageItem.tsx:242"
+    "src/client/chat/MessageItem.tsx:208",
+    "src/client/chat/MessageItem.tsx:209",
+    "src/client/chat/MessageItem.tsx:270"
   ],
   "リアルタイム同期中": [
     "src/client/chat/ChatView.tsx:297",
@@ -2959,12 +2971,12 @@
     "src/client/chat/Composer.tsx:226"
   ],
   "リンクをコピー": [
-    "src/client/chat/MessageItem.tsx:83",
+    "src/client/chat/MessageItem.tsx:86",
     "src/client/components/RowPeek.tsx:108",
     "src/client/components/RowPeek.tsx:109"
   ],
   "リンクをコピーしました": [
-    "src/client/chat/MessageItem.tsx:79",
+    "src/client/chat/MessageItem.tsx:82",
     "src/client/chat/dialogs.tsx:454",
     "src/client/components/RowPeek.tsx:112"
   ],
@@ -3061,7 +3073,7 @@
     "src/client/chat/dialogs.tsx:175"
   ],
   "ワークスペースの外の人です": [
-    "src/client/chat/MessageItem.tsx:311"
+    "src/client/chat/MessageItem.tsx:431"
   ],
   "ワークスペースの外の人を、このチャンネルだけに招待します。相手は、招待したメールアドレスの Google アカウントでログインします。リンクは 1 回だけ使え、7 日で使えなくなります。": [
     "src/client/chat/dialogs.tsx:424"
@@ -3129,7 +3141,7 @@
     "src/shared/ua.ts:22"
   ],
   "不明なユーザー": [
-    "src/client/chat/MessageItem.tsx:135",
+    "src/client/chat/MessageItem.tsx:153",
     "src/client/chat/lists.tsx:162",
     "src/client/chat/lists.tsx:267"
   ],
@@ -3207,7 +3219,7 @@
     "src/client/database/formula.ts:221"
   ],
   "人・手": [
-    "src/client/components/ui.tsx:237"
+    "src/client/components/ui.tsx:263"
   ],
   "今あなたが使っている IP・端末・国はブロックできません": [
     "src/worker/routes/admin.ts:312"
@@ -3385,8 +3397,8 @@
     "src/client/chat/lists.tsx:285"
   ],
   "保存を外す": [
-    "src/client/chat/MessageItem.tsx:82",
-    "src/client/chat/MessageItem.tsx:251",
+    "src/client/chat/MessageItem.tsx:85",
+    "src/client/chat/MessageItem.tsx:279",
     "src/client/chat/lists.tsx:279"
   ],
   "保存中…": [
@@ -3646,7 +3658,7 @@
     "src/client/components/ShareDialog.tsx:98"
   ],
   "削除": [
-    "src/client/components/ui.tsx:267",
+    "src/client/components/ui.tsx:293",
     "src/client/database/Card.tsx:116",
     "src/client/database/PropertyEditor.tsx:425"
   ],
@@ -3873,7 +3885,7 @@
     "src/client/chat/Composer.tsx:292"
   ],
   "外部ゲスト": [
-    "src/client/chat/MessageItem.tsx:312",
+    "src/client/chat/MessageItem.tsx:432",
     "src/client/chat/dialogs.tsx:64",
     "src/client/pages/AdminGuests.tsx:59"
   ],
@@ -4490,7 +4502,7 @@
     "src/client/database/meta.tsx:61"
   ],
   "最終返信 {0}": [
-    "src/client/chat/MessageItem.tsx:221"
+    "src/client/chat/MessageItem.tsx:249"
   ],
   "最近更新された 300 件を表示しています": [
     "src/client/pages/MyTasksPage.tsx:377"
@@ -4762,7 +4774,7 @@
     "src/worker/lib/knowledge.ts:15"
   ],
   "活動": [
-    "src/client/components/ui.tsx:240"
+    "src/client/components/ui.tsx:266"
   ],
   "演算子: + - * / % ^": [
     "src/client/database/FormulaEditor.tsx:123"
@@ -4776,7 +4788,7 @@
   ],
   "無題": [
     "src/client/capture/CaptureDialog.tsx:324",
-    "src/client/chat/MessageItem.tsx:204",
+    "src/client/chat/MessageItem.tsx:228",
     "src/client/components/Dialogs.tsx:326"
   ],
   "無題の見出し": [
@@ -4786,7 +4798,7 @@
     "src/client/board/BoardEditor.tsx:193"
   ],
   "物": [
-    "src/client/components/ui.tsx:241"
+    "src/client/components/ui.tsx:267"
   ],
   "状態": [
     "src/shared/board.ts:66",
@@ -5108,7 +5120,7 @@
     "src/client/chat/Composer.tsx:374"
   ],
   "絵文字を入力・貼り付け": [
-    "src/client/components/ui.tsx:257"
+    "src/client/components/ui.tsx:283"
   ],
   "絶対値": [
     "src/client/database/formula.ts:492"
@@ -5174,7 +5186,7 @@
     "src/client/database/compute.ts:286"
   ],
   "自然": [
-    "src/client/components/ui.tsx:238"
+    "src/client/components/ui.tsx:264"
   ],
   "色": [
     "src/client/database/PropertyEditor.tsx:440"
@@ -5337,7 +5349,7 @@
     "src/client/database/PropertyMenu.tsx:283"
   ],
   "記号": [
-    "src/client/components/ui.tsx:242"
+    "src/client/components/ui.tsx:268"
   ],
   "記録はありません": [
     "src/client/pages/AdminSecurity.tsx:315"
@@ -5672,10 +5684,10 @@
     "src/client/database/TimelineView.tsx:1041"
   ],
   "顔": [
-    "src/client/components/ui.tsx:236"
+    "src/client/components/ui.tsx:262"
   ],
   "食べ物": [
-    "src/client/components/ui.tsx:239"
+    "src/client/components/ui.tsx:265"
   ],
   "驚き": [
     "src/worker/routes/templates.ts:459"
@@ -5732,7 +5744,7 @@
     "src/client/pages/MyTasksPage.tsx:541"
   ],
   "（編集済み）": [
-    "src/client/chat/MessageItem.tsx:151"
+    "src/client/chat/MessageItem.tsx:169"
   ],
   "（自分）": [
     "src/client/chat/dialogs.tsx:203",

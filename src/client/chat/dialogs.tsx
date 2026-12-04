@@ -322,7 +322,7 @@ function MembersTab({ ch, isDm, members, everyone }: { ch: ChatChannelDetail; is
               </div>
               {canRemove && u !== me.id && (
                 <button
-                  className="btn btn-ghost p-1.5 text-faint hover:text-red-500 opacity-0 group-hover:opacity-100"
+                  className="btn btn-ghost p-1.5 text-faint hover:text-red-500 opacity-0 group-hover:opacity-100 touch:opacity-100"
                   title={t("チャンネルから外す")}
                   onClick={() => {
                     if (!confirm(t("{0} をチャンネルから外しますか？", user?.name ?? ""))) return;
@@ -373,7 +373,7 @@ function PinsTab({ chat, onJump }: { chat: ChatHandle; onJump: (m: ChatMessage) 
             <span className="text-[11px] text-faint">{formatDateTime(m.createdAt)}</span>
             <span className="flex-1" />
             <button
-              className="btn btn-ghost p-1 text-faint opacity-0 group-hover:opacity-100"
+              className="btn btn-ghost p-1 text-faint opacity-0 group-hover:opacity-100 touch:opacity-100"
               title={t("ピン留めを外す")}
               onClick={(e) => {
                 e.stopPropagation();
@@ -715,7 +715,7 @@ export function BrowseChannelsDialog({ onClose, onCreate }: { onClose: () => voi
                 </div>
                 {!c.joined && (
                   <button
-                    className="btn btn-primary text-xs opacity-0 group-hover:opacity-100 focus:opacity-100"
+                    className="btn btn-primary text-xs opacity-0 group-hover:opacity-100 touch:opacity-100 focus:opacity-100"
                     onClick={(e) => {
                       e.stopPropagation();
                       void ChatApi.join(c.id)

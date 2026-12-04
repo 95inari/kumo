@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+/* マウスを乗せられない端末（スマホ・タブレット）。hover: の操作はここでは出ないので、代わりの見せ方に使う */
+@custom-variant touch (@media (hover: none));
 
 @theme {
   --font-sans: "Inter", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;

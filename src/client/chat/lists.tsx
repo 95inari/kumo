@@ -275,7 +275,7 @@ export function SavedView() {
                     <div className="text-[14px] mt-0.5 break-words line-clamp-4 whitespace-pre-wrap">{stripFormatting(x.text)}</div>
                   </div>
                   <button
-                    className="btn btn-ghost p-1.5 self-start text-faint opacity-0 group-hover:opacity-100"
+                    className="btn btn-ghost p-1.5 self-start text-faint opacity-0 group-hover:opacity-100 touch:opacity-100"
                     title={t("保存を外す")}
                     aria-label={t("保存を外す")}
                     onClick={(e) => {
