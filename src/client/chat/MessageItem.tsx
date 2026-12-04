@@ -196,13 +196,18 @@ export function MessageItem({
             {captures.map((c) => (
               <button
                 key={c.id}
-                className="inline-flex items-center gap-1.5 rounded-md border border-c px-2 py-0.5 text-[12px] hover-bg max-w-[320px]"
+                // スマホの幅では、行の名前を省略して収める（はみ出すとスレッドが横にずれる）
+                className="inline-flex items-center gap-1.5 rounded-md border border-c px-2 py-0.5 text-[12px] hover-bg max-w-[min(320px,100%)]"
                 title={t("{0} が入れました", userById(c.userId)?.name ?? "")}
                 onClick={() => openPeek(navigate, c.rowId)}
               >
-                <span>{c.rowIcon ?? "🗂️"}</span>
-                <span className="truncate">{c.rowTitle || t("無題")}</span>
-                {c.status && <Tag name={c.status.name} color={c.status.color} />}
+                <span className="shrink-0">{c.rowIcon ?? "🗂️"}</span>
+                <span className="truncate min-w-0">{c.rowTitle || t("無題")}</span>
+                {c.status && (
+                  <span className="shrink-0">
+                    <Tag name={c.status.name} color={c.status.color} />
+                  </span>
+                )}
               </button>
             ))}
           </div>

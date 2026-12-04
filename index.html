@@ -3,6 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      // iPhone・iPad は、文字が 16px より小さい入力欄を押すと画面を拡大し、そのままにする（右端が切れて見える）。
+      // maximum-scale=1 で、押したときの拡大を止める（iOS の Safari は、これがあっても指で拡大できる）。
+      // ほかの端末ではこの拡大は起きず、付けると指で拡大できなくなるので、iOS にだけ付ける
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+        var vp = document.querySelector('meta[name="viewport"]');
+        vp.setAttribute("content", vp.getAttribute("content") + ", maximum-scale=1");
+      }
+    </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
