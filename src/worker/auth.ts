@@ -2,13 +2,15 @@ import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import type { AppEnv, Env, SessionInfo } from "./env";
 import type { Role, User } from "../shared/types";
-import { colorFor, isLocalHost, newId, normEmail, now, randomToken, sha256, base64url } from "./lib/util";
+import { colorFor, isLocalHost, newId, normEmail, now, parseJson, randomToken, sha256, base64url } from "./lib/util";
 import { clientInfo, ensureDeviceId, logAccess, notifyAdmins, touchSession, type ClientInfo } from "./security";
 import { DEMO_REPO_URL, isDemo, isGuestEmail } from "./lib/demo-flags";
 import { GUEST_SESSION_TTL, INVITE_COOKIE, acceptInvite, guestChannel, hasGuestAccess, isInviteToken, maskEmail, openInvite } from "./guests";
+import { matchesTeamAccount, parseTeamSwitch, rememberTeamSource, type TeamSwitch } from "./lib/teams";
 
 const SESSION_COOKIE = "kumo_session";
 const OAUTH_COOKIE = "kumo_oauth";
+const TEAM_COOKIE = "kumo_team_switch";
 const SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
 
 export interface UserRow {
@@ -252,9 +254,50 @@ authRoutes.get("/config", (c) => {
   return c.json({
     google: Boolean(c.env.GOOGLE_CLIENT_ID && c.env.GOOGLE_CLIENT_SECRET),
     devLogin: devLoginEnabled(c.env, url),
+    teamName: c.env.TEAM_NAME?.trim().slice(0, 80) || url.host,
     // デモモードなら、ゲストとして試すボタンと案内を出す
     demo: isDemo(c.env) ? { repoUrl: DEMO_REPO_URL } : null,
   });
+});
+
+function pendingTeamSwitch(c: Context<AppEnv>, key: string) {
+  const pending = parseJson<(TeamSwitch & { key: string }) | null>(getCookie(c, TEAM_COOKIE), null);
+  return pending?.key === key ? parseTeamSwitch(pending.account, pending.from) : null;
+}
+
+function finishTeamSwitch(c: Context<AppEnv>, user: User, team: TeamSwitch) {
+  deleteCookie(c, TEAM_COOKIE, { path: "/auth" });
+  rememberTeamSource(c, user.id, team);
+}
+
+// Worker の入口から画面へ移動する。照合用の値は URL フラグメントのままブラウザが引き継ぐ。
+authRoutes.get("/team-switch", (c) => c.redirect("/team-switch"));
+
+// 切り替え先のセッションを照合し、必要なときに同じアカウントでのログインを案内する。
+authRoutes.post("/team-session", async (c) => {
+  c.header("Cache-Control", "private, no-store");
+  if (isDemo(c.env)) return c.json({ error: "disabled" }, 404);
+  const url = new URL(c.req.url);
+  const origin = c.req.header("origin");
+  if (origin && origin !== url.origin) return c.json({ error: "forbidden" }, 403);
+  if (!c.req.header("content-type")?.startsWith("application/json")) return c.json({ error: "invalid_team" }, 400);
+  const body = await c.req.json<{ account?: unknown; from?: unknown }>().catch(() => null);
+  const team = parseTeamSwitch(body?.account, body?.from);
+  if (!team) return c.json({ error: "invalid_team" }, 400);
+  const session = await readSession(c.env, c.req.header("cookie"));
+  if (session && session.user.role !== "guest" && await matchesTeamAccount(team, session.user.email)) {
+    rememberTeamSource(c, session.user.id, team);
+    return c.json({ login: null });
+  }
+  const key = randomToken(16);
+  setCookie(c, TEAM_COOKIE, JSON.stringify({ ...team, key }), {
+    httpOnly: true,
+    secure: url.protocol === "https:",
+    sameSite: "Lax",
+    path: "/auth",
+    maxAge: 600,
+  });
+  return c.json({ login: key });
 });
 
 // ---- Google OAuth (Authorization Code + PKCE) ----
@@ -264,8 +307,10 @@ authRoutes.get("/google", async (c) => {
   const state = randomToken(16);
   const verifier = randomToken(32);
   const challenge = base64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
-  const returnTo = safeReturnTo(c.req.query("return_to"));
-  setCookie(c, OAUTH_COOKIE, JSON.stringify({ state, verifier, returnTo }), {
+  const team = c.req.query("team");
+  if (team && !pendingTeamSwitch(c, team)) return c.redirect("/login?error=team_expired");
+  const returnTo = team ? "/" : safeReturnTo(c.req.query("return_to"));
+  setCookie(c, OAUTH_COOKIE, JSON.stringify({ state, verifier, returnTo, team }), {
     httpOnly: true,
     secure: new URL(c.req.url).protocol === "https:",
     sameSite: "Lax",
@@ -288,16 +333,19 @@ authRoutes.get("/google", async (c) => {
 authRoutes.get("/google/callback", async (c) => {
   const raw = getCookie(c, OAUTH_COOKIE);
   deleteCookie(c, OAUTH_COOKIE, { path: "/auth" });
-  let saved: { state: string; verifier: string; returnTo: string } | null = null;
-  try {
-    saved = raw ? JSON.parse(raw) : null;
-  } catch {
-    saved = null;
-  }
+  const saved = parseJson<{ state: string; verifier: string; returnTo: string; team?: string } | null>(raw, null);
+  const failed = (error: string, email?: string) => {
+    const params = new URLSearchParams({ error });
+    if (email) params.set("email", email);
+    if (saved?.team && error !== "team_expired") params.set("team", saved.team);
+    return c.redirect(`/login?${params}`);
+  };
   const code = c.req.query("code");
   if (!saved || !code || c.req.query("state") !== saved.state) {
-    return c.redirect("/login?error=state");
+    return failed("state");
   }
+  const team = saved.team ? pendingTeamSwitch(c, saved.team) : null;
+  if (saved.team && !team) return failed("team_expired");
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -312,20 +360,21 @@ authRoutes.get("/google/callback", async (c) => {
   });
   if (!tokenRes.ok) {
     await logAccess(c.env, { event: "login_failed", info: clientInfo(c.req.raw), deviceId: ensureDeviceId(c), detail: "token" });
-    return c.redirect("/login?error=token");
+    return failed("token");
   }
   const tok = (await tokenRes.json()) as { access_token?: string };
   const infoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
     headers: { authorization: `Bearer ${tok.access_token}` },
   });
-  if (!infoRes.ok) return c.redirect("/login?error=userinfo");
+  if (!infoRes.ok) return failed("userinfo");
   const info = (await infoRes.json()) as { email?: string; email_verified?: boolean; name?: string; picture?: string };
   if (!info.email || !info.email_verified) {
     await logAccess(c.env, { event: "login_failed", info: clientInfo(c.req.raw), email: info.email ?? null, deviceId: ensureDeviceId(c), detail: "unverified" });
-    return c.redirect("/login?error=unverified");
+    return failed("unverified");
   }
+  if (team && !(await matchesTeamAccount(team, info.email))) return failed("team_account");
   // 外部ゲストの招待リンクから来たとき
-  const invite = getCookie(c, INVITE_COOKIE);
+  const invite = team ? null : getCookie(c, INVITE_COOKIE);
   if (invite) {
     const r = await acceptInvite(c, invite, { email: info.email, name: info.name, picture: info.picture });
     // 違うアカウントで入ったときは、招待を残したまま選び直してもらう
@@ -338,13 +387,14 @@ authRoutes.get("/google/callback", async (c) => {
     await createSession(c, r.user);
     return c.redirect(`/chat/${encodeURIComponent(r.pageId)}`);
   }
-  const role = await resolveAllowedRole(c.env, info.email);
+  const role = team ? await memberRole(c.env, info.email) : await resolveAllowedRole(c.env, info.email);
   if (!role) {
     await recordDenied(c, normEmail(info.email), "not_allowed");
-    return c.redirect(`/login?error=not_allowed&email=${encodeURIComponent(info.email)}`);
+    return failed("not_allowed", info.email);
   }
   const user = await upsertUser(c.env, { email: info.email, name: info.name, picture: info.picture }, role);
   await createSession(c, user);
+  if (team) finishTeamSwitch(c, user, team);
   return c.redirect(safeReturnTo(saved.returnTo));
 });
 
@@ -381,9 +431,12 @@ authRoutes.get("/invite-info", async (c) => {
 // ---- 開発用ログイン（DEV_LOGIN=true かつ localhost のときだけ） ----
 authRoutes.post("/dev-login", async (c) => {
   if (!devLoginEnabled(c.env, new URL(c.req.url))) return c.json({ error: "disabled" }, 404);
-  const body = await c.req.json<{ email?: string; name?: string }>();
+  const body = await c.req.json<{ email?: string; name?: string; team?: string }>();
   if (!body.email) return c.json({ error: "email required" }, 400);
-  const invite = getCookie(c, INVITE_COOKIE);
+  const team = body.team ? pendingTeamSwitch(c, body.team) : null;
+  if (body.team && !team) return c.json({ error: "team_expired" }, 400);
+  if (team && !(await matchesTeamAccount(team, body.email))) return c.json({ error: "team_account" }, 403);
+  const invite = team ? null : getCookie(c, INVITE_COOKIE);
   if (invite) {
     const r = await acceptInvite(c, invite, { email: body.email, name: body.name });
     if (!r.ok) return c.json({ error: r.error }, 403);
@@ -391,13 +444,14 @@ authRoutes.post("/dev-login", async (c) => {
     await createSession(c, r.user);
     return c.json({ ok: true, user: r.user, pageId: r.pageId });
   }
-  const role = await resolveAllowedRole(c.env, body.email);
+  const role = team ? await memberRole(c.env, body.email) : await resolveAllowedRole(c.env, body.email);
   if (!role) {
     await recordDenied(c, normEmail(body.email), "not_allowed (dev)");
     return c.json({ error: "not_allowed" }, 403);
   }
   const user = await upsertUser(c.env, { email: body.email, name: body.name }, role);
   await createSession(c, user);
+  if (team) finishTeamSwitch(c, user, team);
   return c.json({ ok: true, user });
 });
 
@@ -413,5 +467,6 @@ authRoutes.post("/logout", async (c) => {
     }
   }
   deleteCookie(c, SESSION_COOKIE, { path: "/" });
+  deleteCookie(c, TEAM_COOKIE, { path: "/auth" });
   return c.json({ ok: true });
 });

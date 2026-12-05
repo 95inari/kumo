@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import {
   Bell,
+  Building2,
   ChevronDown,
   ChevronRight,
   ChevronsLeft,
@@ -48,6 +49,7 @@ import { useChatBadge } from "../chat/api";
 import { NotifyDialog } from "./NotifyDialog";
 import { disableNotifications } from "../lib/notify";
 import { openInstallGuide } from "./InstallGuide";
+import { TeamsDialog } from "./TeamsDialog";
 
 const EXPANDED_KEY = "kumo-expanded";
 
@@ -81,7 +83,9 @@ export function Sidebar({
   const [languageOpen, setLanguageOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [notifyOpen, setNotifyOpen] = useState(false);
+  const [teamsOpen, setTeamsOpen] = useState(false);
   const config = useQuery({ queryKey: ["auth-config"], queryFn: Api.authConfig, staleTime: Infinity });
+  const teamName = config.data?.demo ? null : config.data?.teamName;
   // チャンネルはチャットの画面にまとめる（ページの一覧には出さない）
   const children = useMemo(() => buildChildren(pages.filter((p) => p.type !== "chat")), [pages]);
   const chatBadge = useChatBadge();
@@ -133,12 +137,16 @@ export function Sidebar({
           button={({ onClick }) => (
             <button onClick={onClick} className="flex items-center gap-2 flex-1 min-w-0 rounded px-1.5 py-1 hover-bg">
               <Avatar user={me} size={22} />
-              <span className="truncate font-medium">{me.name}</span>
+              <span className="flex-1 min-w-0 text-left">
+                <span className="block truncate font-medium leading-4">{me.name}</span>
+                {teamName && <span className="block truncate text-xs text-faint leading-tight">{teamName}</span>}
+              </span>
               <ChevronDown size={14} className="text-faint shrink-0" />
             </button>
           )}
           items={[
             { label: <span className="text-faint text-xs">{me.email}</span>, disabled: true },
+            ...(teamName ? [{ label: t("チームを切り替える"), icon: <Building2 size={15} />, onClick: () => setTeamsOpen(true) }] : []),
             { divider: true, label: "" },
             { label: t("ライト"), icon: <Sun size={15} />, onClick: () => theme.setMode("light"), hint: theme.mode === "light" ? "✓" : undefined },
             { label: t("ダーク"), icon: <Moon size={15} />, onClick: () => theme.setMode("dark"), hint: theme.mode === "dark" ? "✓" : undefined },
@@ -167,6 +175,7 @@ export function Sidebar({
         <LanguageDialog open={languageOpen} onClose={() => setLanguageOpen(false)} />
         {aiOpen && <AiConnectionsDialog onClose={() => setAiOpen(false)} />}
         <NotifyDialog open={notifyOpen} onClose={() => setNotifyOpen(false)} />
+        {teamsOpen && teamName && <TeamsDialog currentName={teamName} onClose={() => setTeamsOpen(false)} />}
       </div>
 
       <div className="px-2 space-y-0.5 shrink-0">

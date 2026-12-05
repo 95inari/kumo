@@ -9,6 +9,7 @@ import { AppProvider } from "./lib/app";
 import { Spinner } from "./components/ui";
 import { Layout } from "./components/Layout";
 import { LoginPage } from "./pages/LoginPage";
+import { TeamSwitchPage } from "./pages/TeamSwitchPage";
 import { HomePage } from "./pages/HomePage";
 import { PageView } from "./pages/PageView";
 
@@ -109,6 +110,7 @@ export function App() {
     <Suspense fallback={<FullSpinner />}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/team-switch" element={<TeamSwitchPage />} />
         <Route path="/share/:token" element={<PublicPage />} />
         <Route path="/blocked" element={<BlockedPage />} />
         <Route path="/*" element={<AuthedApp />} />

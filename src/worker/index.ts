@@ -26,6 +26,7 @@ import { connectionRoutes, mcpRoutes } from "./mcp/auth";
 import { ingestHandler, knowledgeAdminRoutes, knowledgeUserRoutes } from "./knowledge/routes";
 import { guestAdminRoutes, guestGuard } from "./guests";
 import { notifyRoutes } from "./notify";
+import { teamRoutes } from "./routes/teams";
 
 export { DocRoom } from "./do/DocRoom";
 // ボードの部屋は Excalidraw 版で BoardRoomV2 に改名（以前の tldraw 版のインスタンスを確実に入れ替えるため。データは移行で引き継ぐ）
@@ -78,6 +79,8 @@ api.route("/import", importRoutes);
 api.route("/captures", captureRoutes);
 api.route("/chat", chatRoutes);
 api.route("/notify", notifyRoutes);
+api.use("/teams/*", demoGuard);
+api.route("/teams", teamRoutes);
 api.use("/knowledge/*", demoGuard);
 api.route("/knowledge", knowledgeUserRoutes);
 api.route("/ai/connections", connectionRoutes);

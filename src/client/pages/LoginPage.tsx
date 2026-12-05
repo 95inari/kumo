@@ -18,19 +18,24 @@ const ERRORS: Record<string, string> = {
   invite_invalid: t("招待のリンクが無効か、期限が切れています。招待した人に新しいリンクを頼んでください。"),
   invite_email: t("招待されたメールアドレスと違うアカウントです。招待されたメールアドレスの Google アカウントを選んで、もう一度ログインしてください。"),
   invite_closed: t("この招待は使えなくなりました（チャンネルの設定が変わったなど）。招待した人に確かめてください。"),
+  team_account: t("切り替え元と同じメールアドレスの Google アカウントを選び直してください。"),
+  team_expired: t("チーム切り替えの有効期限が切れました。切り替え元からやり直してください。"),
 };
 
 export function LoginPage() {
   const [params] = useSearchParams();
   const cfg = useQuery({ queryKey: ["auth-config"], queryFn: Api.authConfig });
-  const returnTo = params.get("return_to") ?? "/";
+  const team = params.get("team") || undefined;
+  const returnTo = team ? "/" : params.get("return_to") ?? "/";
+  const googleParams = new URLSearchParams({ return_to: returnTo });
+  if (team) googleParams.set("team", team);
   const error = params.get("error");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [devError, setDevError] = useState<string | null>(null);
   const [guestBusy, setGuestBusy] = useState(false);
   // 外部ゲストの招待リンクから来たとき（リンクのトークンはサーバーがクッキーに移してある）
-  const fromInvite = params.get("invite") === "1";
+  const fromInvite = !team && params.get("invite") === "1";
   const invite = useQuery({ queryKey: ["invite-info"], queryFn: Api.inviteInfo, enabled: fromInvite, retry: false });
   const inv = invite.data?.invite ?? null;
 
@@ -38,7 +43,7 @@ export function LoginPage() {
     e.preventDefault();
     setDevError(null);
     try {
-      const r = await Api.devLogin(email, name || undefined);
+      const r = await Api.devLogin(email, name || undefined, team);
       location.href = r.pageId ? `/chat/${encodeURIComponent(r.pageId)}` : returnTo;
     } catch (err) {
       const code = (err as Error).message;
@@ -51,7 +56,7 @@ export function LoginPage() {
       <div className="w-full max-w-sm popover p-8">
         <div className="flex items-center gap-2 mb-6">
           <img src="/favicon.svg" alt="" className="h-8 w-8" />
-          <div className="text-xl font-semibold">Kumo</div>
+          <div className="text-xl font-semibold">{team ? cfg.data?.teamName ?? "Kumo" : "Kumo"}</div>
         </div>
         <h1 className="text-lg font-semibold mb-1">{inv ? t("#{0} への招待", inv.channel) : t("ログイン")}</h1>
         {inv ? (
@@ -60,7 +65,7 @@ export function LoginPage() {
             <p>{t("招待されたメールアドレス（{0}）の Google アカウントでログインしてください。", inv.email)}</p>
           </div>
         ) : (
-          !(cfg.data?.demo && !cfg.data.google) && <p className="text-sm text-soft mb-6">{t("管理者に招待されたアカウントでログインしてください。")}</p>
+          !(cfg.data?.demo && !cfg.data.google) && <p className="text-sm text-soft mb-6">{team ? t("切り替え元と同じメールアドレスでログインしてください。") : t("管理者に招待されたアカウントでログインしてください。")}</p>
         )}
         {error && (
           <div className="mb-4 rounded-md border border-red-300 bg-red-50 dark:bg-red-950/40 dark:border-red-900 px-3 py-2 text-sm text-red-700 dark:text-red-300">
@@ -91,7 +96,7 @@ export function LoginPage() {
           </div>
         )}
         {cfg.data?.demo && !cfg.data.google ? null : cfg.data?.google !== false ? (
-          <a href={`/auth/google?return_to=${encodeURIComponent(returnTo)}`} className="btn w-full justify-center py-2 text-[15px]">
+          <a href={`/auth/google?${googleParams}`} className="btn w-full justify-center py-2 text-[15px]">
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden>
               <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
               <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />

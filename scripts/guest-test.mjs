@@ -141,6 +141,8 @@ const forbidden = [
   ["POST", "/api/captures"],
   ["GET", "/api/admin/guests"],
   ["GET", "/api/admin/allowed"],
+  ["GET", "/api/teams"],
+  ["POST", "/api/teams/switch"],
   ["GET", "/api/ai/connections"],
   ["POST", "/api/knowledge/tokens"],
   ["GET", "/api/tasks/mine"],

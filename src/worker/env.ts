@@ -14,6 +14,7 @@ export interface Env {
   WorkspaceHub: DurableObjectNamespace<WorkspaceHub>;
   ChatRoom: DurableObjectNamespace<ChatRoom>;
   APP_URL?: string;
+  TEAM_NAME?: string;
   ALLOWED_DOMAINS?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

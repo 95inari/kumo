@@ -72,14 +72,26 @@ export interface PermissionsInfo {
   shareToken: string | null;
 }
 
+export interface TeamLink {
+  origin: string;
+  name: string;
+}
+
 export const Api = {
-  authConfig: () => api<{ google: boolean; devLogin: boolean; demo: { repoUrl: string } | null }>("/auth/config"),
+  authConfig: () => api<{ google: boolean; devLogin: boolean; teamName: string; demo: { repoUrl: string } | null }>("/auth/config"),
   /** デモモードで、ゲストとして入る */
   demoLogin: () => api<{ ok: true }>("/auth/demo/login", { method: "POST" }),
-  devLogin: (email: string, name?: string) => api<{ ok: true; user: User; pageId?: string }>("/auth/dev-login", { method: "POST", json: { email, name } }),
+  devLogin: (email: string, name?: string, team?: string) => api<{ ok: true; user: User; pageId?: string }>("/auth/dev-login", { method: "POST", json: { email, name, team } }),
   /** 外部ゲストの招待リンクから来たときの、招待の中身 */
   inviteInfo: () => api<{ invite: { channel: string; inviter: string; email: string; expiresAt: number } | null }>("/auth/invite-info"),
   logout: () => api("/auth/logout", { method: "POST" }),
+  teamSession: (account: string, from: string | null) => api<{ login: string | null }>("/auth/team-session", { method: "POST", json: { account, from } }),
+  teams: {
+    list: () => api<{ teams: TeamLink[]; source: string | null }>("/api/teams"),
+    save: (origin: string, name: string) => api<TeamLink>("/api/teams", { method: "PUT", json: { origin, name } }),
+    remove: (origin: string) => api<{ ok: true }>(`/api/teams?${new URLSearchParams({ origin })}`, { method: "DELETE" }),
+    switchTo: (origin: string) => api<{ url: string }>("/api/teams/switch", { method: "POST", json: { origin } }),
+  },
   me: () => api<User>("/api/me"),
   /** 画面の言語とタイムゾーンを保存する */
   updateMe: (body: { locale?: string; timezone?: string }) => api<User>("/api/me", { method: "PATCH", json: body }),

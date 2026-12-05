@@ -12,7 +12,7 @@
     "src/client/chat/ChatView.tsx:405"
   ],
   "#{0} への招待": [
-    "src/client/pages/LoginPage.tsx:56"
+    "src/client/pages/LoginPage.tsx:61"
   ],
   "#{0} へようこそ": [
     "src/client/chat/ChatView.tsx:538"
@@ -87,7 +87,7 @@
   ],
   "AI 連携": [
     "src/client/components/AiConnectionsDialog.tsx:49",
-    "src/client/components/Sidebar.tsx:148",
+    "src/client/components/Sidebar.tsx:156",
     "src/worker/mcp/auth.ts:69"
   ],
   "Anthropic の API キーを Worker のシークレットに入れます（料金は Anthropic から請求されます）。": [
@@ -130,7 +130,7 @@
     "src/client/database/FlowView.tsx:801"
   ],
   "Esc でキャンセル・Shift+Enter で保存": [
-    "src/client/chat/MessageItem.tsx:465"
+    "src/client/chat/MessageItem.tsx:466"
   ],
   "FAQ": [
     "src/worker/lib/knowledge.ts:15"
@@ -145,7 +145,7 @@
     "src/client/components/AiConnectionsDialog.tsx:156"
   ],
   "Google でログイン": [
-    "src/client/pages/LoginPage.tsx:101"
+    "src/client/pages/LoginPage.tsx:106"
   ],
   "Google との通信に失敗しました。": [
     "src/client/pages/LoginPage.tsx:14"
@@ -184,10 +184,10 @@
     "src/client/pages/AdminPage.tsx:113"
   ],
   "Google ログインが未設定です（GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET）。": [
-    "src/client/pages/LoginPage.tsx:104"
+    "src/client/pages/LoginPage.tsx:109"
   ],
   "Google ログインが設定されていません（GOOGLE_CLIENT_ID）": [
-    "src/worker/auth.ts:263"
+    "src/worker/auth.ts:306"
   ],
   "HP が 0？、所持金が足りる？": [
     "src/shared/board.ts:65"
@@ -290,7 +290,7 @@
     "src/client/pages/HomePage.tsx:52"
   ],
   "Notion から取り込む…": [
-    "src/client/components/Sidebar.tsx:122"
+    "src/client/components/Sidebar.tsx:126"
   ],
   "Notion で「Markdown と CSV」形式で書き出した ZIP をそのまま読み込めます": [
     "src/client/pages/HomePage.tsx:53"
@@ -446,7 +446,7 @@
     "src/client/pages/PageView.tsx:161"
   ],
   "{0} さんが、外部ゲストとして #{1} に招待しています。参加すると、このチャンネルだけを見たり書いたりできます。": [
-    "src/client/pages/LoginPage.tsx:59"
+    "src/client/pages/LoginPage.tsx:64"
   ],
   "{0} さんへの招待のリンクができました": [
     "src/client/chat/dialogs.tsx:451"
@@ -502,6 +502,10 @@
   ],
   "{0} をチャンネルから外しますか？": [
     "src/client/chat/dialogs.tsx:328"
+  ],
+  "{0} を一覧から外す": [
+    "src/client/components/TeamsDialog.tsx:72",
+    "src/client/components/TeamsDialog.tsx:73"
   ],
   "{0} を展開中…": [
     "src/client/import/notion.ts:94",
@@ -661,10 +665,10 @@
     "src/client/database/flow/FlowNode.tsx:71"
   ],
   "{0}（{1}）が初めての国（{2}・{3}）からログインしました。IP: {4}": [
-    "src/worker/auth.ts:143"
+    "src/worker/auth.ts:145"
   ],
   "{0}（{1}）が初めての国（{2}）からログインしました。IP: {3}": [
-    "src/worker/auth.ts:144"
+    "src/worker/auth.ts:146"
   ],
   "{0}（クリックして選択・Delete で削除）": [
     "src/client/database/FlowView.tsx:566"
@@ -823,7 +827,7 @@
   ],
   "お気に入り": [
     "src/client/chat/lists.tsx:93",
-    "src/client/components/Sidebar.tsx:191"
+    "src/client/components/Sidebar.tsx:200"
   ],
   "お気に入りから外す": [
     "src/client/chat/ChatView.tsx:646",
@@ -836,7 +840,7 @@
     "src/client/chat/lists.tsx:130"
   ],
   "お気に入りに追加": [
-    "src/client/components/Sidebar.tsx:392",
+    "src/client/components/Sidebar.tsx:401",
     "src/client/pages/PageView.tsx:181"
   ],
   "お気に入りのスレッドはまだありません。スレッドの ☆ を押すと、ここにまとまり、新しい返信も届きます。": [
@@ -969,7 +973,7 @@
     "src/worker/guests.ts:185"
   ],
   "このネットワークまたは端末からのアクセスは、管理者によって制限されています。心当たりがない場合は管理者に連絡してください。": [
-    "src/client/App.tsx:24"
+    "src/client/App.tsx:25"
   ],
   "このネットワークまたは端末からのアクセスは管理者によってブロックされています。": [
     "src/client/pages/LoginPage.tsx:17"
@@ -1044,7 +1048,7 @@
     "src/client/chat/MessageItem.tsx:97"
   ],
   "このユーザーでログイン": [
-    "src/client/pages/LoginPage.tsx:113"
+    "src/client/pages/LoginPage.tsx:118"
   ],
   "このリンクは、ここで一度だけ表示されます。相手にだけ渡してください。使える期限: {0}": [
     "src/client/chat/dialogs.tsx:459"
@@ -1130,7 +1134,7 @@
     "src/client/pages/AdminSecurity.tsx:320"
   ],
   "しばらくしてからもう一度お試しください": [
-    "src/worker/auth.ts:362",
+    "src/worker/auth.ts:412",
     "src/worker/routes/chat.ts:562"
   ],
   "すでに前提タスクに設定されています": [
@@ -1183,7 +1187,7 @@
     "src/client/database/formula.ts:474"
   ],
   "その他::メニュー": [
-    "src/client/components/Sidebar.tsx:387"
+    "src/client/components/Sidebar.tsx:396"
   ],
   "その他…": [
     "src/client/chat/MessageItem.tsx:327"
@@ -1317,7 +1321,7 @@
     "src/client/chat/ChatSidebar.tsx:199"
   ],
   "アクセスがブロックされています": [
-    "src/client/App.tsx:23"
+    "src/client/App.tsx:24"
   ],
   "アクセスできないページ": [
     "src/client/editor/schema.tsx:95"
@@ -1351,7 +1355,7 @@
   "アプリとして使う": [
     "src/client/chat/ChatSidebar.tsx:209",
     "src/client/components/InstallGuide.tsx:35",
-    "src/client/components/Sidebar.tsx:151"
+    "src/client/components/Sidebar.tsx:159"
   ],
   "アート": [
     "src/worker/routes/templates.ts:169",
@@ -1542,7 +1546,7 @@
     "src/worker/demo.ts:51"
   ],
   "ゲストとして試す": [
-    "src/client/pages/LoginPage.tsx:87"
+    "src/client/pages/LoginPage.tsx:92"
   ],
   "ゲストの上限": [
     "src/client/pages/AdminGuests.tsx:89"
@@ -1587,7 +1591,7 @@
     "src/shared/board.ts:67"
   ],
   "ゲーム開発プロジェクト…": [
-    "src/client/components/Sidebar.tsx:121"
+    "src/client/components/Sidebar.tsx:125"
   ],
   "ゲーム開発プロジェクトを作成": [
     "src/client/components/GameProjectDialog.tsx:48",
@@ -1633,7 +1637,7 @@
   ],
   "ゴミ箱": [
     "src/client/components/Dialogs.tsx:125",
-    "src/client/components/Sidebar.tsx:224"
+    "src/client/components/Sidebar.tsx:233"
   ],
   "ゴミ箱にあるページだけ完全に削除できます": [
     "src/worker/routes/pages.ts:401"
@@ -1645,7 +1649,7 @@
     "src/client/chat/dialogs.tsx:258"
   ],
   "ゴミ箱に移動": [
-    "src/client/components/Sidebar.tsx:397",
+    "src/client/components/Sidebar.tsx:406",
     "src/client/pages/PageView.tsx:242"
   ],
   "ゴミ箱に移動しました": [
@@ -1659,7 +1663,7 @@
     "src/client/components/Dialogs.tsx:127"
   ],
   "サイドバーを閉じる": [
-    "src/client/components/Sidebar.tsx:164"
+    "src/client/components/Sidebar.tsx:172"
   ],
   "サイドバーを開く": [
     "src/client/chat/ChatSidebar.tsx:90",
@@ -1678,7 +1682,7 @@
     "src/client/board/ui/ConnectionBanner.tsx:45"
   ],
   "システムに合わせる": [
-    "src/client/components/Sidebar.tsx:145"
+    "src/client/components/Sidebar.tsx:153"
   ],
   "シナリオ": [
     "src/client/components/GameProjectDialog.tsx:18",
@@ -1927,7 +1931,7 @@
     "src/shared/board.ts:64"
   ],
   "ダーク": [
-    "src/client/components/Sidebar.tsx:144"
+    "src/client/components/Sidebar.tsx:152"
   ],
   "チェックあり": [
     "src/client/database/BoardView.tsx:98",
@@ -1957,7 +1961,7 @@
   "チャット": [
     "src/client/chat/ChatPage.tsx:49",
     "src/client/chat/ChatSidebar.tsx:96",
-    "src/client/components/Sidebar.tsx:178"
+    "src/client/components/Sidebar.tsx:187"
   ],
   "チャットに戻る": [
     "src/client/chat/ChatView.tsx:45"
@@ -2042,6 +2046,34 @@
     "src/worker/routes/chat.ts:240",
     "src/worker/routes/chat.ts:308"
   ],
+  "チームに切り替えています…": [
+    "src/client/pages/TeamSwitchPage.tsx:34"
+  ],
+  "チームの Kumo の URL": [
+    "src/client/components/TeamsDialog.tsx:99"
+  ],
+  "チームの Kumo の URL を入力してください。": [
+    "src/worker/routes/teams.ts:29"
+  ],
+  "チームの一覧を取得できませんでした。": [
+    "src/client/components/TeamsDialog.tsx:87"
+  ],
+  "チームを切り替えられませんでした。": [
+    "src/client/pages/TeamSwitchPage.tsx:30"
+  ],
+  "チームを切り替える": [
+    "src/client/components/Sidebar.tsx:149",
+    "src/client/components/TeamsDialog.tsx:38"
+  ],
+  "チームを追加": [
+    "src/client/components/TeamsDialog.tsx:106"
+  ],
+  "チーム切り替えの有効期限が切れました。切り替え元からやり直してください。": [
+    "src/client/pages/LoginPage.tsx:22"
+  ],
+  "チーム名（任意）": [
+    "src/client/components/TeamsDialog.tsx:103"
+  ],
   "テキスト": [
     "src/client/database/meta.tsx:43",
     "src/client/editor/BlockMenu.tsx:41",
@@ -2077,7 +2109,7 @@
     "src/client/components/Dialogs.tsx:223"
   ],
   "テンプレートから作成…": [
-    "src/client/components/Sidebar.tsx:120"
+    "src/client/components/Sidebar.tsx:124"
   ],
   "テンプレートにする": [
     "src/client/pages/PageView.tsx:209"
@@ -2128,7 +2160,7 @@
     "src/shared/board.ts:70"
   ],
   "データベース": [
-    "src/client/components/Sidebar.tsx:109",
+    "src/client/components/Sidebar.tsx:113",
     "src/client/editor/DocEditor.tsx:333",
     "src/client/import/ImportDialog.tsx:215"
   ],
@@ -2233,7 +2265,7 @@
     "src/client/editor/scenario/styles.ts:66"
   ],
   "ドキュメント": [
-    "src/client/components/Sidebar.tsx:107",
+    "src/client/components/Sidebar.tsx:111",
     "src/client/pages/HomePage.tsx:59",
     "src/worker/lib/knowledge.ts:16"
   ],
@@ -2297,7 +2329,7 @@
     "src/worker/knowledge/run.ts:140"
   ],
   "ナレッジベース": [
-    "src/client/components/Sidebar.tsx:111"
+    "src/client/components/Sidebar.tsx:115"
   ],
   "ナレッジベースを作りました": [
     "src/client/pages/AdminIntegrations.tsx:239"
@@ -2637,12 +2669,12 @@
     "src/client/import/ImportDialog.tsx:269"
   ],
   "ページ::複数": [
-    "src/client/components/Sidebar.tsx:198",
+    "src/client/components/Sidebar.tsx:207",
     "src/client/editor/DocEditor.tsx:291",
     "src/client/editor/DocEditor.tsx:422"
   ],
   "ページがありません": [
-    "src/client/components/Sidebar.tsx:210",
+    "src/client/components/Sidebar.tsx:219",
     "src/client/database/GalleryView.tsx:84",
     "src/client/database/ListView.tsx:23"
   ],
@@ -2684,7 +2716,7 @@
     "src/client/components/Dialogs.tsx:57"
   ],
   "ページを追加": [
-    "src/client/components/Sidebar.tsx:202"
+    "src/client/components/Sidebar.tsx:211"
   ],
   "ページを選択": [
     "src/client/database/Panels.tsx:156"
@@ -2693,7 +2725,7 @@
     "src/client/pages/PageView.tsx:176"
   ],
   "ホーム": [
-    "src/client/components/Sidebar.tsx:174",
+    "src/client/components/Sidebar.tsx:183",
     "src/client/pages/HomePage.tsx:20"
   ],
   "ホームに戻る": [
@@ -2737,7 +2769,7 @@
     "src/client/editor/DocEditor.tsx:374"
   ],
   "ボード（ホワイトボード）": [
-    "src/client/components/Sidebar.tsx:108",
+    "src/client/components/Sidebar.tsx:112",
     "src/client/editor/DocEditor.tsx:311"
   ],
   "ポン": [
@@ -2747,7 +2779,7 @@
     "src/client/board/templates/templates.ts:118"
   ],
   "マイタスク": [
-    "src/client/components/Sidebar.tsx:175",
+    "src/client/components/Sidebar.tsx:184",
     "src/client/pages/MyTasksPage.tsx:109",
     "src/client/pages/MyTasksPage.tsx:229"
   ],
@@ -2911,7 +2943,7 @@
     "src/client/database/Panels.tsx:146"
   ],
   "ライト": [
-    "src/client/components/Sidebar.tsx:143"
+    "src/client/components/Sidebar.tsx:151"
   ],
   "ライバル": [
     "src/worker/routes/templates.ts:221"
@@ -3016,7 +3048,7 @@
   ],
   "ログアウト": [
     "src/client/chat/ChatSidebar.tsx:211",
-    "src/client/components/Sidebar.tsx:153",
+    "src/client/components/Sidebar.tsx:161",
     "src/client/pages/AdminSecurity.tsx:25"
   ],
   "ログアウトさせました": [
@@ -3028,7 +3060,7 @@
   "ログイン": [
     "src/client/pages/AdminSecurity.tsx:24",
     "src/client/pages/AdminSecurity.tsx:152",
-    "src/client/pages/LoginPage.tsx:56"
+    "src/client/pages/LoginPage.tsx:61"
   ],
   "ログイン {0}": [
     "src/client/pages/AdminSecurity.tsx:395"
@@ -3037,10 +3069,10 @@
     "src/client/board/sync.ts:241"
   ],
   "ログインせずに試せます。データはだれでも見られて、1時間ごとに消えます。": [
-    "src/client/pages/LoginPage.tsx:89"
+    "src/client/pages/LoginPage.tsx:94"
   ],
   "ログインに失敗しました。": [
-    "src/client/pages/LoginPage.tsx:67"
+    "src/client/pages/LoginPage.tsx:72"
   ],
   "ログインの有効期限が切れました。別のタブでログインし直してから再接続すると、この画面の変更を保存できます。": [
     "src/client/board/ui/ConnectionBanner.tsx:21"
@@ -3073,7 +3105,7 @@
     "src/client/chat/dialogs.tsx:175"
   ],
   "ワークスペースの外の人です": [
-    "src/client/chat/MessageItem.tsx:431"
+    "src/client/chat/MessageItem.tsx:432"
   ],
   "ワークスペースの外の人を、このチャンネルだけに招待します。相手は、招待したメールアドレスの Google アカウントでログインします。リンクは 1 回だけ使え、7 日で使えなくなります。": [
     "src/client/chat/dialogs.tsx:424"
@@ -3191,10 +3223,10 @@
     "src/client/database/Panels.tsx:561"
   ],
   "中にページはありません": [
-    "src/client/components/Sidebar.tsx:416"
+    "src/client/components/Sidebar.tsx:425"
   ],
   "中にページを追加": [
-    "src/client/components/Sidebar.tsx:403"
+    "src/client/components/Sidebar.tsx:412"
   ],
   "中央値": [
     "src/client/database/meta.tsx:128"
@@ -3632,6 +3664,15 @@
   "切り捨てます": [
     "src/client/database/formula.ts:490"
   ],
+  "切り替え元と同じメールアドレスでログインしてください。": [
+    "src/client/pages/LoginPage.tsx:68"
+  ],
+  "切り替え元と同じメールアドレスの Google アカウントを選び直してください。": [
+    "src/client/pages/LoginPage.tsx:21"
+  ],
+  "切り替え元を追加（{0}）": [
+    "src/client/components/TeamsDialog.tsx:91"
+  ],
   "切断しました": [
     "src/client/pages/AdminSecurity.tsx:195"
   ],
@@ -3663,7 +3704,7 @@
     "src/client/database/PropertyEditor.tsx:425"
   ],
   "削除が終わりませんでした。もう一度お試しください。": [
-    "src/client/lib/api.ts:132"
+    "src/client/lib/api.ts:144"
   ],
   "削除しました": [
     "src/client/pages/AdminPage.tsx:200"
@@ -3763,7 +3804,7 @@
   ],
   "受信トレイ": [
     "src/client/components/Dialogs.tsx:292",
-    "src/client/components/Sidebar.tsx:185"
+    "src/client/components/Sidebar.tsx:194"
   ],
   "古い": [
     "src/worker/lib/knowledge.ts:35"
@@ -3885,7 +3926,7 @@
     "src/client/chat/Composer.tsx:292"
   ],
   "外部ゲスト": [
-    "src/client/chat/MessageItem.tsx:432",
+    "src/client/chat/MessageItem.tsx:433",
     "src/client/chat/dialogs.tsx:64",
     "src/client/pages/AdminGuests.tsx:59"
   ],
@@ -4164,7 +4205,7 @@
     "src/client/pages/LoginPage.tsx:19"
   ],
   "招待されたメールアドレス（{0}）の Google アカウントでログインしてください。": [
-    "src/client/pages/LoginPage.tsx:60"
+    "src/client/pages/LoginPage.tsx:65"
   ],
   "招待された人だけが見られます。あとから変えることもできます。": [
     "src/client/chat/dialogs.tsx:653"
@@ -4337,7 +4378,7 @@
     "src/client/editor/blocks/EmbedBlock.tsx:154"
   ],
   "新しいページ": [
-    "src/client/components/Sidebar.tsx:220"
+    "src/client/components/Sidebar.tsx:229"
   ],
   "新しいメッセージ": [
     "src/client/chat/ChatPage.tsx:115",
@@ -4589,10 +4630,10 @@
     "src/client/pages/AdminSecurity.tsx:26"
   ],
   "未登録のアカウント（{0}）がログインしようとしました。IP: {1}": [
-    "src/worker/auth.ts:165"
+    "src/worker/auth.ts:167"
   ],
   "未登録のアカウント（{0}）がログインしようとしました。IP: {1}（{2}）": [
-    "src/worker/auth.ts:164"
+    "src/worker/auth.ts:166"
   ],
   "未登録のログイン": [
     "src/client/pages/AdminSecurity.tsx:154"
@@ -4686,7 +4727,7 @@
     "src/worker/routes/templates.ts:410"
   ],
   "検索": [
-    "src/client/components/Sidebar.tsx:173",
+    "src/client/components/Sidebar.tsx:182",
     "src/client/database/FormulaEditor.tsx:80",
     "src/client/database/Panels.tsx:91"
   ],
@@ -4814,6 +4855,12 @@
   "現在": [
     "src/client/editor/scenario/views.tsx:287",
     "src/client/editor/scenario/views.tsx:632"
+  ],
+  "現在のチーム": [
+    "src/client/components/TeamsDialog.tsx:47"
+  ],
+  "現在のチームは登録済みです。": [
+    "src/worker/routes/teams.ts:30"
   ],
   "現在の日時": [
     "src/client/database/formula.ts:497"
@@ -4947,7 +4994,7 @@
     "src/client/board/templates/templates.ts:83"
   ],
   "移動…": [
-    "src/client/components/Sidebar.tsx:395",
+    "src/client/components/Sidebar.tsx:404",
     "src/client/pages/PageView.tsx:207"
   ],
   "種別": [
@@ -5078,7 +5125,7 @@
     "src/client/pages/AdminGuests.tsx:79"
   ],
   "管理者に招待されたアカウントでログインしてください。": [
-    "src/client/pages/LoginPage.tsx:63"
+    "src/client/pages/LoginPage.tsx:68"
   ],
   "管理者のみアクセスできます": [
     "src/client/pages/AdminPage.tsx:35"
@@ -5087,7 +5134,7 @@
     "src/client/pages/AdminPage.tsx:170"
   ],
   "管理（ユーザー・足跡）": [
-    "src/client/components/Sidebar.tsx:186"
+    "src/client/components/Sidebar.tsx:195"
   ],
   "範囲": [
     "src/client/database/meta.tsx:131"
@@ -5261,7 +5308,7 @@
     "src/client/database/timeline/Settings.tsx:69"
   ],
   "表示名（任意）": [
-    "src/client/pages/LoginPage.tsx:111"
+    "src/client/pages/LoginPage.tsx:116"
   ],
   "被ダメージ": [
     "src/client/board/templates/templates.ts:88"
@@ -5279,7 +5326,7 @@
     "src/client/database/Panels.tsx:92"
   ],
   "複製": [
-    "src/client/components/Sidebar.tsx:394",
+    "src/client/components/Sidebar.tsx:403",
     "src/client/database/Card.tsx:114",
     "src/client/database/TableView.tsx:172"
   ],
@@ -5362,7 +5409,7 @@
     "src/worker/mcp/auth.ts:77"
   ],
   "許可済みのメールアドレス": [
-    "src/client/pages/LoginPage.tsx:110"
+    "src/client/pages/LoginPage.tsx:115"
   ],
   "試してみること": [
     "src/worker/demo.ts:152"
@@ -5614,7 +5661,7 @@
     "src/client/database/TimelineView.tsx:640"
   ],
   "開発用ログイン（localhost のみ）": [
-    "src/client/pages/LoginPage.tsx:109"
+    "src/client/pages/LoginPage.tsx:114"
   ],
   "関係者": [
     "src/worker/lib/knowledge.ts:44",
