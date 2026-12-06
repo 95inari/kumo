@@ -1,4 +1,5 @@
 import { locale, t } from "./i18n";
+import { appPath, routePath } from "./workspace";
 import type {
   AccessLog,
   ActiveSession,
@@ -29,18 +30,19 @@ export class ApiError extends Error {
 
 export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, ...rest } = init;
-  const res = await fetch(path, {
+  const res = await fetch(appPath(path), {
     credentials: "same-origin",
     ...rest,
     headers: { "x-kumo-locale": locale, ...(json !== undefined ? { "content-type": "application/json" } : {}), ...(rest.headers ?? {}) },
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   });
-  if (res.status === 401 && !path.startsWith("/auth") && !location.pathname.startsWith("/login") && !location.pathname.startsWith("/share/")) {
-    location.href = `/login?return_to=${encodeURIComponent(location.pathname + location.search)}`;
+  const currentPath = routePath(location.pathname);
+  if (res.status === 401 && !path.startsWith("/auth") && !currentPath.startsWith("/login") && !currentPath.startsWith("/share/")) {
+    location.href = appPath(`/login?return_to=${encodeURIComponent(currentPath + location.search)}`);
   }
-  if (res.status === 403 && !location.pathname.startsWith("/blocked")) {
+  if (res.status === 403 && !currentPath.startsWith("/blocked")) {
     const j = (await res.clone().json().catch(() => null)) as { error?: string } | null;
-    if (j?.error === "blocked") location.href = "/blocked";
+    if (j?.error === "blocked") location.href = appPath("/blocked");
   }
   if (!res.ok) {
     let msg = res.statusText;
@@ -87,7 +89,9 @@ export const Api = {
   logout: () => api("/auth/logout", { method: "POST" }),
   teamSession: (account: string, from: string | null) => api<{ login: string | null }>("/auth/team-session", { method: "POST", json: { account, from } }),
   teams: {
-    list: () => api<{ teams: TeamLink[]; source: string | null }>("/api/teams"),
+    list: () => api<{ teams: TeamLink[]; workspaces: { id: string | null; name: string }[]; source: string | null }>("/api/teams"),
+    create: (name: string, requestId: string) => api<{ id: string; name: string; url: string }>("/api/teams", { method: "POST", json: { name, requestId } }),
+    enter: (id: string | null) => api<{ url: string }>("/api/teams/enter", { method: "POST", json: { id } }),
     save: (origin: string, name: string) => api<TeamLink>("/api/teams", { method: "PUT", json: { origin, name } }),
     remove: (origin: string) => api<{ ok: true }>(`/api/teams?${new URLSearchParams({ origin })}`, { method: "DELETE" }),
     switchTo: (origin: string) => api<{ url: string }>("/api/teams/switch", { method: "POST", json: { origin } }),

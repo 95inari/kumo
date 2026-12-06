@@ -1,3 +1,4 @@
+import { appBase, appPath } from "../lib/workspace";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as Y from "yjs";
 import YProvider from "y-partyserver/provider";
@@ -68,6 +69,7 @@ export default function BoardEditor({
     const doc = new Y.Doc();
     const provider = new YProvider(location.host, pageId, doc, {
       party: "board-room",
+      prefix: appBase ? appPath(`/parties/board-room/${encodeURIComponent(pageId)}`) : undefined,
       protocol: location.protocol === "https:" ? "wss" : "ws",
       params: publicToken ? { share: publicToken } : undefined,
       maxBackoffTimeout: 5000,

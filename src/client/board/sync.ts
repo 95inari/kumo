@@ -1,3 +1,4 @@
+import { appPath } from "../lib/workspace";
 import * as Y from "yjs";
 import type YProvider from "y-partyserver/provider";
 import { CaptureUpdateAction, reconcileElements, restoreElements } from "@excalidraw/excalidraw";
@@ -79,7 +80,7 @@ class UploadError extends Error {
 async function uploadImage(file: File, pageId: string): Promise<string> {
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch(`/api/files?board=${encodeURIComponent(pageId)}`, { method: "POST", body: form, credentials: "same-origin" });
+  const res = await fetch(appPath(`/api/files?board=${encodeURIComponent(pageId)}`), { method: "POST", body: form, credentials: "same-origin" });
   if (!res.ok) {
     let msg = res.statusText;
     try {
@@ -197,7 +198,7 @@ export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YP
       if (!f || yFiles.has(f.id) || uploading.has(f.id)) continue;
       // アップロード済みの画像（別のボードからコピーした・版の履歴から戻した画像）は、このボードにも URL を記録する。
       // 記録しないと、ほかの人の画面に出ず、元のボードで消したときに使っていないとみなされて消える
-      if (f.dataURL.startsWith("/files/")) {
+      if (f.dataURL.startsWith(appPath("/files/"))) {
         doc.transact(() => yFiles.set(f.id, { id: f.id, mimeType: f.mimeType, url: f.dataURL, created: f.created ?? now }), LOCAL);
         continue;
       }

@@ -3,7 +3,9 @@ import { getServerByName } from "partyserver";
 import type { AppEnv, Env } from "./env";
 import { H_ACCESS, H_SESSION, H_SHARE, H_USER } from "./env";
 import type { Access, User } from "../shared/types";
-import { authRoutes, readSession, requireAdmin, requireAuth } from "./auth";
+import { authRoutes, googleCallbackWorkspace, readSession, requireAdmin, requireAuth } from "./auth";
+import { isWorkspaceId, workspaceIdFromPath, workspacePrefix } from "../shared/workspace";
+import { findWorkspace, roomName, workspaceEnv } from "./lib/workspaces";
 import { getPageAccess } from "./access";
 import { headerJson } from "./lib/util";
 import { canViewWithShareToken } from "./lib/share";
@@ -33,6 +35,7 @@ export { DocRoom } from "./do/DocRoom";
 export { BoardRoom as BoardRoomV2 } from "./do/BoardRoom";
 export { WorkspaceHub } from "./do/WorkspaceHub";
 export { ChatRoom } from "./do/ChatRoom";
+export { WorkspaceData } from "./do/WorkspaceData";
 
 const app = new Hono<AppEnv>();
 
@@ -137,7 +140,7 @@ app.get("/parties/doc-room/:id", async (c) => {
   const id = c.req.param("id");
   const info = await resolveWsAccess(c.env, c.req.raw, id);
   if (info instanceof Response) return info;
-  const stub = await getServerByName(c.env.DocRoom, id);
+  const stub = await getServerByName(c.env.DocRoom, roomName(c.env, id));
   return stub.fetch(withIdentity(c.req.raw, info));
 });
 
@@ -146,7 +149,7 @@ app.get("/parties/board-room/:id", async (c) => {
   const id = c.req.param("id");
   const info = await resolveWsAccess(c.env, c.req.raw, id);
   if (info instanceof Response) return info;
-  const stub = await getServerByName(c.env.BoardRoom, id);
+  const stub = await getServerByName(c.env.BoardRoom, roomName(c.env, id));
   return stub.fetch(withIdentity(c.req.raw, info));
 });
 
@@ -159,7 +162,7 @@ app.get("/parties/chat-room/:id", async (c) => {
   if (info instanceof Response) return info;
   const page = await c.env.DB.prepare("SELECT type FROM pages WHERE id = ?").bind(id).first<string>("type");
   if (page !== "chat") return c.text("not a channel", 400);
-  const stub = await getServerByName(c.env.ChatRoom, id);
+  const stub = await getServerByName(c.env.ChatRoom, roomName(c.env, id));
   return stub.fetch(withIdentity(c.req.raw, info));
 });
 
@@ -168,14 +171,36 @@ app.get("/parties/workspace-hub/:name", async (c) => {
   if (!sameOrigin(c.env, c.req.raw)) return c.text("forbidden origin", 403);
   const session = await readSession(c.env, c.req.header("cookie"));
   if (!session) return c.text("unauthorized", 401);
-  const stub = await getServerByName(c.env.WorkspaceHub, "main");
+  const stub = await getServerByName(c.env.WorkspaceHub, roomName(c.env, "main"));
   return stub.fetch(withIdentity(c.req.raw, { user: session.user, access: "view", sessionId: session.sessionId }));
 });
 
 app.all("/api/*", (c) => c.json({ error: "not_found" }, 404));
 
+const WORKER_PATH = /^\/(?:api|auth|parties|files|mcp|oauth|\.well-known)(?:\/|$)/;
+const TEAM_OAUTH_METADATA = /^\/\.well-known\/(oauth-authorization-server|oauth-protected-resource)\/w\/([a-z0-9]{17})(\/mcp)?$/;
+
 export default {
-  fetch: app.fetch,
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const metadata = TEAM_OAUTH_METADATA.exec(path);
+    const callback = path === "/auth/google/callback" ? googleCallbackWorkspace(request) : undefined;
+    const id = workspaceIdFromPath(path) ?? metadata?.[2] ?? callback;
+    if (!id && !path.startsWith("/w/")) return app.fetch(request, env, ctx);
+    if (!id || !isWorkspaceId(id) || !await findWorkspace(env, id)) return new Response("Not found", { status: 404 });
+    if (path === workspacePrefix(id)) {
+      url.pathname += "/";
+      return Response.redirect(url.href, 308);
+    }
+    if (metadata) url.pathname = `/.well-known/${metadata[1]}${metadata[3] ?? ""}`;
+    else if (!callback) url.pathname = path.slice(workspacePrefix(id).length) || "/";
+    if (!WORKER_PATH.test(url.pathname)) {
+      url.pathname = "/";
+      return env.ASSETS ? env.ASSETS.fetch(new Request(url, request)) : new Response("Not found", { status: 404 });
+    }
+    return app.fetch(new Request(url, request), workspaceEnv(env, id), ctx);
+  },
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(runScheduled(env, controller));
     ctx.waitUntil(pruneSecurity(env));

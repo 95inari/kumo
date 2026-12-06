@@ -9,7 +9,7 @@ import { expireGuests } from "./guests";
  * それぞれのユーザーのタイムゾーンで朝 8 時になった人に、期限が 今日・明日・昨日（期限切れ）の担当タスクを受信トレイで知らせる。
  * 同じユーザー・ページへの期限通知はその人のタイムゾーンで 1 日 1 件までなので、何度実行されても重複しない。
  */
-export async function runScheduled(env: Env, controller: ScheduledController): Promise<void> {
+export async function runScheduled(env: Env, controller: Pick<ScheduledController, "scheduledTime">): Promise<void> {
   // デモでは期限の通知の代わりに、毎時すべてを見本の状態に戻す
   if (isDemo(env)) {
     await resetDemo(env);

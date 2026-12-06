@@ -2,6 +2,8 @@ import { createContext, Fragment, useContext, type ReactNode } from "react";
 import { Link } from "react-router";
 import clsx from "clsx";
 import type { User } from "../../shared/types";
+import { workspaceIdFromPath } from "../../shared/workspace";
+import { currentWorkspaceId, routePath } from "../lib/workspace";
 
 /**
  * メッセージの本文を表示用にする（本文はプレーンテキスト。保存するときに書式は付けない）。
@@ -163,7 +165,9 @@ function token(part: string, userById: (id: string) => User | undefined, me: str
 function linkTo(href: string, label: string): ReactNode {
   try {
     const url = new URL(href);
-    if (url.origin === location.origin) return <Link to={url.pathname + url.search} className="text-[var(--accent)] hover:underline break-all">{label}</Link>;
+    if (url.origin === location.origin && workspaceIdFromPath(url.pathname) === currentWorkspaceId) {
+      return <Link to={routePath(url.pathname) + url.search + url.hash} className="text-[var(--accent)] hover:underline break-all">{label}</Link>;
+    }
   } catch {
     /* そのまま */
   }

@@ -1,3 +1,4 @@
+import { appPath } from "../lib/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChatClientMessage, ChatFile, ChatMessage, ChatServerMessage } from "../../shared/chat";
 import type { Access } from "../../shared/types";
@@ -75,7 +76,7 @@ export function useChat(pageId: string, me: string) {
     setPins(null);
     const connect = () => {
       const proto = location.protocol === "https:" ? "wss" : "ws";
-      const ws = new WebSocket(`${proto}://${location.host}/parties/chat-room/${encodeURIComponent(pageId)}`);
+      const ws = new WebSocket(`${proto}://${location.host}${appPath(`/parties/chat-room/${encodeURIComponent(pageId)}`)}`);
       wsRef.current = ws;
       setStatus("connecting");
       ws.onopen = () => {

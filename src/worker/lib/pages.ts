@@ -1,3 +1,4 @@
+import { roomName } from "./workspaces";
 import { generateKeyBetween } from "fractional-indexing";
 import { getServerByName } from "partyserver";
 import type { Env } from "../env";
@@ -163,10 +164,10 @@ export async function subtreeIds(env: Env, rootId: string): Promise<string[]> {
 }
 
 export async function docStub(env: Env, pageId: string) {
-  return getServerByName(env.DocRoom, pageId);
+  return getServerByName(env.DocRoom, roomName(env, pageId));
 }
 export async function boardStub(env: Env, pageId: string) {
-  return getServerByName(env.BoardRoom, pageId);
+  return getServerByName(env.BoardRoom, roomName(env, pageId));
 }
 
 /** 本文（ドキュメント/ボード）を別ページへコピー */

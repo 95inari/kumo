@@ -1,4 +1,4 @@
-import { AuthorizationError, CimdFetchError, getOAuthApi, insufficientScope, OAuthProvider, type OAuthProviderOptions, type OAuthResourceContext } from "@cloudflare/workers-oauth-provider";
+import { AuthorizationError, CimdFetchError, getOAuthApi, insufficientScope, OAuthAuthorizationServer, OAuthProvider, OAuthResourceServer, type OAuthProviderOptions, type OAuthResourceContext } from "@cloudflare/workers-oauth-provider";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { html } from "hono/html";
 import type { AppEnv, Env } from "../env";
@@ -6,35 +6,64 @@ import { readSession } from "../auth";
 import { isDemo } from "../lib/demo-flags";
 import { newId, randomToken, sha256 } from "../lib/util";
 import { handleMcp, type McpGrant } from "./server";
+import { workspacePath, workspaceUrl } from "../lib/workspaces";
 
 const PAGE_SCOPE = "kumo:pages";
 const TOKEN_PREFIX = "kumo_mcp_";
 const originOf = (c: Context<AppEnv>) => new URL(c.env.APP_URL || c.req.url).origin;
+const endpointOf = (c: Context<AppEnv>) => workspaceUrl(c.env, c.req.url) + "/mcp";
+
+function endpoints(base: string) {
+  return {
+    authorizeEndpoint: base + "/oauth/authorize",
+    tokenEndpoint: base + "/oauth/token",
+    clientRegistrationEndpoint: base + "/oauth/register",
+    clientIdMetadataDocumentEnabled: true,
+    scopesSupported: [PAGE_SCOPE, "offline_access"],
+  };
+}
+
+function resourceHandler(req: Request, env: Env, { auth, props }: OAuthResourceContext<McpGrant>) {
+  if (auth.clientId && !auth.scope.includes(PAGE_SCOPE)) return insufficientScope(auth, [PAGE_SCOPE]);
+  return handleMcp(req, env, props);
+}
+
+async function personalGrant(env: Env, token: string, resource: string) {
+  if (!token.startsWith(TOKEN_PREFIX)) return null;
+  const record = await env.DB.prepare("SELECT user_id, can_write FROM mcp_tokens WHERE token_hash = ? AND expires_at > ? AND scope = 'mcp'")
+    .bind(await sha256(token), Date.now()).first<{ user_id: string; can_write: number }>();
+  return record ? { audience: resource, props: { userId: record.user_id, canWrite: !!record.can_write } } : null;
+}
 
 function options(origin: string): OAuthProviderOptions<Env> {
   const resource = origin + "/mcp";
   return {
     apiRoute: "/mcp",
-    apiHandler: { fetch(req, env, ctx) {
-      const { auth, props } = ctx as OAuthResourceContext<McpGrant>;
-      if (auth.clientId && !auth.scope.includes(PAGE_SCOPE)) return insufficientScope(auth, [PAGE_SCOPE]);
-      return handleMcp(req, env, props);
-    } },
+    apiHandler: { fetch: (req, env, ctx) => resourceHandler(req, env, ctx as OAuthResourceContext<McpGrant>) },
     defaultHandler: { fetch: () => new Response(null, { status: 404 }) },
-    authorizeEndpoint: origin + "/oauth/authorize",
-    tokenEndpoint: origin + "/oauth/token",
-    clientRegistrationEndpoint: origin + "/oauth/register",
-    clientIdMetadataDocumentEnabled: true,
-    scopesSupported: [PAGE_SCOPE, "offline_access"],
+    ...endpoints(origin),
     requiredScopes: [PAGE_SCOPE],
     resourceMetadata: { resource, authorization_servers: [origin], resource_name: "Kumo" },
-    async resolveExternalToken({ env, token }) {
-      if (!token.startsWith(TOKEN_PREFIX)) return null;
-      const record = await env.DB.prepare("SELECT user_id, can_write FROM mcp_tokens WHERE token_hash = ? AND expires_at > ? AND scope = 'mcp'")
-        .bind(await sha256(token), Date.now()).first<{ user_id: string; can_write: number }>();
-      return record ? { audience: resource, props: { userId: record.user_id, canWrite: !!record.can_write } } : null;
-    },
+    resolveExternalToken: ({ env, token }) => personalGrant(env, token, resource),
   };
+}
+
+function teamAuthorization(c: Context<AppEnv>) {
+  const issuer = workspaceUrl(c.env, c.req.url);
+  return new OAuthAuthorizationServer<Env>({ ...endpoints(issuer), issuer, resources: [endpointOf(c)], cookiePrefix: `__Host-kumo-${c.env.workspaceId}-` });
+}
+
+function oauthApi(c: Context<AppEnv>) {
+  return c.env.workspaceId ? teamAuthorization(c).getOAuthApi(c.env) : getOAuthApi(options(originOf(c)), c.env);
+}
+
+function oauthRequest(c: Context<AppEnv>) {
+  if (!c.env.workspaceId) return c.req.raw;
+  const url = new URL(c.req.url);
+  if (url.pathname === "/.well-known/oauth-authorization-server") url.pathname += workspacePath(c.env, "");
+  else if (url.pathname.startsWith("/.well-known/oauth-protected-resource")) url.pathname = "/.well-known/oauth-protected-resource" + workspacePath(c.env, "/mcp");
+  else url.pathname = workspacePath(c.env, url.pathname);
+  return new Request(url, c.req.raw);
 }
 
 const guard: MiddlewareHandler<AppEnv> = async (c, next) => {
@@ -45,12 +74,12 @@ const guard: MiddlewareHandler<AppEnv> = async (c, next) => {
 // The app owns the consent page. The provider handles discovery, registrations, PKCE, refresh and revocation.
 export const mcpRoutes = new Hono<AppEnv>();
 mcpRoutes.on(["GET", "POST"], "/oauth/authorize", guard, async (c) => {
-  const req = c.req.raw;
-  const oauth = getOAuthApi(options(originOf(c)), c.env);
+  const req = oauthRequest(c);
+  const oauth = oauthApi(c);
   const session = await readSession(c.env, c.req.header("cookie"));
   if (!session) {
     if (req.method === "POST") return c.json({ error: "session_expired" }, 401);
-    return c.redirect(`/login?return_to=${encodeURIComponent("/oauth/authorize" + new URL(req.url).search)}`);
+    return c.redirect(workspacePath(c.env, `/login?return_to=${encodeURIComponent("/oauth/authorize" + new URL(req.url).search)}`));
   }
   // 外部ゲストは AI 連携を使えない
   if (session.user.role === "guest") return c.json({ error: "forbidden" }, 403);
@@ -71,7 +100,7 @@ mcpRoutes.on(["GET", "POST"], "/oauth/authorize", guard, async (c) => {
         <main><h1>Kumo · ${t("AI 連携")}</h1><p>${t("接続先")} <strong>${details.clientName}</strong><br>
         ${details.clientDomain ? html`<br>${details.clientDomain}` : ""}<br>
         <small>OAuth redirect · ${details.redirectUri}</small></p><p>${session.user.email}<br>${t("このアカウントが閲覧できるページの検索と読み取りを許可します。")}</p>
-        <form method="post" action="/oauth/authorize">
+        <form method="post" action="${workspacePath(c.env, "/oauth/authorize")}">
         <input type="hidden" name="handle" value="${handle}"><input type="hidden" name="subject" value="${session.user.id}">
         <label><input type="checkbox" name="write" value="yes"> ${t("ページの作成・編集も許可する")}</label>
         <p><button name="action" value="allow">${t("許可する")}</button><button name="action" value="deny">${t("キャンセル")}</button></p></form></main></html>`;
@@ -110,7 +139,18 @@ for (const path of ["/mcp", "/oauth/register", "/oauth/token", "/.well-known/oau
     const origin = originOf(c);
     const requestOrigin = c.req.header("origin");
     if (path === "/mcp" && requestOrigin && requestOrigin !== origin) return c.json({ error: "invalid_origin" }, 403);
-    return new OAuthProvider(options(origin)).fetch(c.req.raw, c.env, c.executionCtx as ExecutionContext);
+    const ctx = c.executionCtx as ExecutionContext;
+    if (!c.env.workspaceId) return new OAuthProvider(options(origin)).fetch(c.req.raw, c.env, ctx);
+    const auth = teamAuthorization(c);
+    const request = oauthRequest(c);
+    if (path !== "/mcp" && !path.startsWith("/.well-known/oauth-protected-resource")) return auth.fetch(request, c.env, ctx);
+    const resource = endpointOf(c);
+    return new OAuthResourceServer<Env, McpGrant>({
+      resourceMetadata: { resource, authorization_servers: [workspaceUrl(c.env, c.req.url)], resource_name: "Kumo" },
+      requiredScopes: [PAGE_SCOPE],
+      handler: { fetch: resourceHandler },
+      validateToken: (env) => (audience, token) => token.startsWith(TOKEN_PREFIX) ? personalGrant(env, token, audience) : auth.validateToken<McpGrant>(audience, token, env),
+    }).fetch(request, c.env, ctx);
   });
 }
 
@@ -124,7 +164,7 @@ connectionRoutes.use("*", guard, async (c, next) => {
 });
 connectionRoutes.get("/", async (c) => {
   const userId = c.get("user").id;
-  const oauth = getOAuthApi(options(originOf(c)), c.env);
+  const oauth = oauthApi(c);
   const generation = await c.env.DB.prepare("SELECT mcp_grant_generation FROM users WHERE id = ?").bind(userId).first<number>("mcp_grant_generation");
   const tokens = await c.env.DB.prepare("SELECT id, name, can_write, expires_at, scope FROM mcp_tokens WHERE user_id = ? AND expires_at > ? ORDER BY expires_at DESC")
     .bind(userId, Date.now()).all<{ id: string; name: string; can_write: number; expires_at: number; scope: string }>();
@@ -139,7 +179,7 @@ connectionRoutes.get("/", async (c) => {
     }
     cursor = page.cursor;
   } while (cursor);
-  return c.json({ endpoint: originOf(c) + "/mcp", connections });
+  return c.json({ endpoint: endpointOf(c), connections });
 });
 connectionRoutes.post("/tokens", async (c) => {
   if (!c.req.header("content-type")?.startsWith("application/json")) return c.json({ error: "expected_json" }, 415);
@@ -157,7 +197,7 @@ connectionRoutes.delete("/:kind/:id", async (c) => {
   if (!/^[a-zA-Z0-9_-]+$/.test(id)) return c.json({ error: "invalid_id" }, 400);
   const userId = c.get("user").id;
   if (kind === "token") await c.env.DB.prepare("DELETE FROM mcp_tokens WHERE id = ? AND user_id = ?").bind(id, userId).run();
-  else if (kind === "oauth") await getOAuthApi(options(originOf(c)), c.env).revokeGrant(id, userId);
+  else if (kind === "oauth") await oauthApi(c).revokeGrant(id, userId);
   else return c.json({ error: "invalid_kind" }, 400);
   return c.json({ ok: true });
 });

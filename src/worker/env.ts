@@ -2,17 +2,22 @@ import type { DocRoom } from "./do/DocRoom";
 import type { BoardRoom } from "./do/BoardRoom";
 import type { WorkspaceHub } from "./do/WorkspaceHub";
 import type { ChatRoom } from "./do/ChatRoom";
+import type { WorkspaceData } from "./do/WorkspaceData";
 import type { User, Access } from "../shared/types";
 import type { Locale, Translate } from "../shared/i18n";
 
 export interface Env {
-  DB: D1Database;
+  DB: Pick<D1Database, "prepare" | "batch">;
+  WorkspaceData: DurableObjectNamespace<WorkspaceData>;
+  ASSETS?: Fetcher;
   OAUTH_KV: KVNamespace;
   FILES: R2Bucket;
   DocRoom: DurableObjectNamespace<DocRoom>;
   BoardRoom: DurableObjectNamespace<BoardRoom>;
   WorkspaceHub: DurableObjectNamespace<WorkspaceHub>;
   ChatRoom: DurableObjectNamespace<ChatRoom>;
+  workspaceId?: string;
+  root?: Env;
   APP_URL?: string;
   TEAM_NAME?: string;
   ALLOWED_DOMAINS?: string;

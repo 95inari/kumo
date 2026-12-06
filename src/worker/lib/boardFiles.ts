@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { workspacePath } from "./workspaces";
 
 /**
  * ボードの画像（R2）の後片付け。
@@ -9,11 +10,15 @@ import type { Env } from "../env";
 const CHUNK = 80;
 
 /** /files/… の URL から R2 のキーを取り出す（ほかの形の URL は扱わない） */
-export function fileKey(url: string): string | null {
-  if (!url.startsWith("/files/")) return null;
+const WORKSPACE_FILES = "workspaces/";
+
+export function fileKey(env: Env, url: string): string | null {
+  const prefix = workspacePath(env, "/files/");
+  if (!url.startsWith(prefix)) return null;
   try {
-    const key = decodeURIComponent(url.slice("/files/".length));
-    return key && !key.startsWith("/") ? key : null;
+    const key = decodeURIComponent(url.slice(prefix.length));
+    if (!key || key.startsWith("/") || key.startsWith(WORKSPACE_FILES)) return null;
+    return env.workspaceId ? `${WORKSPACE_FILES}${env.workspaceId}/${key}` : key;
   } catch {
     return null;
   }
@@ -42,7 +47,7 @@ export async function writeBoardFiles(env: Env, pageId: string, urls: string[]) 
  */
 export async function deleteUnusedBoardFiles(env: Env, pageId: string, urls: string[]): Promise<number> {
   let deleted = 0;
-  const list = [...new Set(urls)].filter((u) => fileKey(u));
+  const list = [...new Set(urls)].filter((u) => fileKey(env, u));
   for (let i = 0; i < list.length; i += CHUNK) {
     const chunk = list.slice(i, i + CHUNK);
     const marks = chunk.map(() => "?").join(", ");
@@ -53,7 +58,7 @@ export async function deleteUnusedBoardFiles(env: Env, pageId: string, urls: str
     const inUse = new Set(used.results.map((r) => r.url));
     const gone = uploads.results.map((r) => r.url).filter((u) => !inUse.has(u));
     if (!gone.length) continue;
-    await env.FILES.delete(gone.map((u) => fileKey(u)!));
+    await env.FILES.delete(gone.map((u) => fileKey(env, u)!));
     await env.DB.prepare(`DELETE FROM board_uploads WHERE url IN (${gone.map(() => "?").join(", ")})`).bind(...gone).run();
     deleted += gone.length;
   }

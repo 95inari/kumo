@@ -2,11 +2,12 @@ import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import type { AllowedDomain, AllowedEmail, Role } from "../../shared/types";
 import { normEmail, now } from "../lib/util";
-import { toUser, type UserRow } from "../auth";
-import { notify } from "../hub";
+import { bootstrapAdmins, toUser, type UserRow } from "../auth";
+import { disconnectUsers, notify } from "../hub";
 import type { AccessLog, ActiveSession, BlockKind, BlockRule, SecuritySummary } from "../../shared/types";
 import { clientInfo, deviceIdFrom, findBlock, invalidateBlocks, ipMatches, isValidIpRule, logAccess, type BlockRow } from "../security";
 import { newId } from "../lib/util";
+import { primaryEnv } from "../lib/workspaces";
 
 export const adminRoutes = new Hono<AppEnv>();
 
@@ -14,11 +15,30 @@ const ROLES: Role[] = ["admin", "member"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 adminRoutes.get("/allowed", async (c) => {
+  const { workspaceId, DB } = c.env;
+  const bootstrap = await bootstrapAdmins(c.env);
+  if (workspaceId) {
+    const { results } = await primaryEnv(c.env).DB.prepare(`
+      SELECT email, role, added_by, created_at FROM workspace_emails
+      WHERE workspace_id = ? AND role <> 'blocked' ORDER BY created_at DESC
+    `).bind(workspaceId).all<{ email: string; role: Role; added_by: string | null; created_at: number }>();
+    const emails = [...bootstrap, ...results.map((entry) => entry.email)];
+    const local = await DB.prepare("SELECT * FROM users WHERE email IN (SELECT value FROM json_each(?))").bind(JSON.stringify(emails)).all<UserRow>();
+    const users = new Map(local.results.map((user) => [user.email, user]));
+    const out: (AllowedEmail & { bootstrap?: boolean })[] = results.filter((entry) => !bootstrap.includes(entry.email)).map((entry) => {
+      const user = users.get(entry.email);
+      return { email: entry.email, role: entry.role, addedBy: entry.added_by, createdAt: entry.created_at, user: user ? toUser(user) : null, lastLoginAt: user?.last_login_at ?? null };
+    });
+    for (const email of bootstrap) {
+      const user = users.get(email);
+      out.unshift({ email, role: "admin", addedBy: null, createdAt: 0, user: user ? toUser(user) : null, lastLoginAt: user?.last_login_at ?? null, bootstrap: true });
+    }
+    return c.json(out);
+  }
   const { results } = await c.env.DB.prepare(
     `SELECT u.*, a.email AS a_email, a.role AS a_role, a.added_by AS a_added_by, a.created_at AS a_created
      FROM allowed_emails a LEFT JOIN users u ON u.email = a.email ORDER BY a.created_at DESC`,
   ).all<Record<string, unknown>>();
-  const bootstrap = (c.env.BOOTSTRAP_ADMIN_EMAILS ?? "").split(",").map(normEmail).filter(Boolean);
   const out: (AllowedEmail & { bootstrap?: boolean })[] = results.map((r) => ({
     email: r.a_email as string,
     role: r.a_role as Role,
@@ -43,13 +63,13 @@ adminRoutes.post("/allowed", async (c) => {
   const emails = [...new Set([...(body.emails ?? []), ...(body.email ? [body.email] : [])].map(normEmail))].filter((e) => EMAIL_RE.test(e));
   if (!emails.length) return c.json({ error: t("有効なメールアドレスがありません") }, 400);
   const me = c.get("user");
-  await c.env.DB.batch(
-    emails.map((e) =>
-      c.env.DB.prepare(
-        "INSERT INTO allowed_emails (email, role, added_by, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET role = excluded.role",
-      ).bind(e, role, me.id, now()),
-    ),
-  );
+  const { workspaceId } = c.env;
+  const db = primaryEnv(c.env).DB;
+  await db.batch(emails.map((email) => workspaceId
+    ? db.prepare(`INSERT INTO workspace_emails (workspace_id, email, role, added_by, created_at) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(workspace_id, email) DO UPDATE SET role = excluded.role`).bind(workspaceId, email, role, me.id, now())
+    : db.prepare(`INSERT INTO allowed_emails (email, role, added_by, created_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT(email) DO UPDATE SET role = excluded.role`).bind(email, role, me.id, now())));
   await c.env.DB.batch(emails.map((e) => c.env.DB.prepare("UPDATE users SET role = ?, disabled = 0 WHERE email = ?").bind(role, e)));
   await notify(c.env, { type: "users" });
   return c.json({ ok: true, added: emails });
@@ -61,10 +81,16 @@ adminRoutes.patch("/allowed/:email", async (c) => {
   const { role } = await c.req.json<{ role: Role }>();
   if (!ROLES.includes(role)) return c.json({ error: "invalid role" }, 400);
   if (email === c.get("user").email && role !== "admin") return c.json({ error: t("自分自身の管理者権限は外せません") }, 400);
-  await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE allowed_emails SET role = ? WHERE email = ?").bind(role, email),
-    c.env.DB.prepare("UPDATE users SET role = ? WHERE email = ?").bind(role, email),
-  ]);
+  const { workspaceId, DB } = c.env;
+  const updateUser = DB.prepare("UPDATE users SET role = ? WHERE email = ?").bind(role, email);
+  if (workspaceId) {
+    if (role !== "admin" && (await bootstrapAdmins(c.env)).includes(email)) return c.json({ error: "forbidden" }, 403);
+    await primaryEnv(c.env).DB.prepare("UPDATE workspace_emails SET role = ? WHERE workspace_id = ? AND email = ? AND role <> 'blocked'")
+      .bind(role, workspaceId, email).run();
+    await updateUser.run();
+  } else {
+    await DB.batch([DB.prepare("UPDATE allowed_emails SET role = ? WHERE email = ?").bind(role, email), updateUser]);
+  }
   await notify(c.env, { type: "users" });
   return c.json({ ok: true });
 });
@@ -73,20 +99,34 @@ adminRoutes.delete("/allowed/:email", async (c) => {
   const t = c.get("t");
   const email = normEmail(decodeURIComponent(c.req.param("email")));
   if (email === c.get("user").email) return c.json({ error: t("自分自身は削除できません") }, 400);
-  const u = await c.env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first<{ id: string }>();
-  const stmts = [c.env.DB.prepare("DELETE FROM allowed_emails WHERE email = ?").bind(email)];
+  const { workspaceId, DB } = c.env;
+  const u = await DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first<{ id: string }>();
+  const stmts: D1PreparedStatement[] = [];
+  if (workspaceId) {
+    if ((await bootstrapAdmins(c.env)).includes(email)) return c.json({ error: "forbidden" }, 403);
+    await primaryEnv(c.env).DB.prepare(`INSERT INTO workspace_emails (workspace_id, email, role, added_by, created_at) VALUES (?, ?, 'blocked', ?, ?)
+      ON CONFLICT(workspace_id, email) DO UPDATE SET role = 'blocked'`).bind(workspaceId, email, c.get("user").id, now()).run();
+  } else {
+    stmts.push(DB.prepare("DELETE FROM allowed_emails WHERE email = ?").bind(email));
+  }
   if (u) {
     stmts.push(c.env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(u.id));
     // ドメイン許可でも入れなくする（再登録・再ログインで解除される）
     stmts.push(c.env.DB.prepare("UPDATE users SET disabled = 1 WHERE id = ?").bind(u.id));
   }
-  await c.env.DB.batch(stmts);
+  if (stmts.length) await DB.batch(stmts);
+  if (u) await disconnectUsers(c.env, [u.id]);
   await notify(c.env, { type: "users" });
   return c.json({ ok: true });
 });
 
 adminRoutes.get("/domains", async (c) => {
-  const { results } = await c.env.DB.prepare("SELECT * FROM allowed_domains ORDER BY domain").all<{ domain: string; role: Role; created_at: number }>();
+  const { workspaceId } = c.env;
+  const db = primaryEnv(c.env).DB;
+  const query = workspaceId
+    ? db.prepare("SELECT domain, role, created_at FROM workspace_domains WHERE workspace_id = ? ORDER BY domain").bind(workspaceId)
+    : db.prepare("SELECT domain, role, created_at FROM allowed_domains ORDER BY domain");
+  const { results } = await query.all<{ domain: string; role: Role; created_at: number }>();
   return c.json(results.map((r): AllowedDomain => ({ domain: r.domain, role: r.role, createdAt: r.created_at })));
 });
 
@@ -95,16 +135,24 @@ adminRoutes.post("/domains", async (c) => {
   const { domain, role } = await c.req.json<{ domain: string; role?: Role }>();
   const d = (domain ?? "").trim().toLowerCase().replace(/^@/, "");
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) return c.json({ error: t("ドメインの形式が正しくありません") }, 400);
-  await c.env.DB.prepare(
-    "INSERT INTO allowed_domains (domain, role, added_by, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(domain) DO UPDATE SET role = excluded.role",
-  )
-    .bind(d, role && ROLES.includes(role) ? role : "member", c.get("user").id, now())
-    .run();
+  const { workspaceId } = c.env;
+  const db = primaryEnv(c.env).DB;
+  const r = role && ROLES.includes(role) ? role : "member";
+  await (workspaceId
+    ? db.prepare(`INSERT INTO workspace_domains (workspace_id, domain, role, created_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT(workspace_id, domain) DO UPDATE SET role = excluded.role`).bind(workspaceId, d, r, now())
+    : db.prepare(`INSERT INTO allowed_domains (domain, role, added_by, created_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT(domain) DO UPDATE SET role = excluded.role`).bind(d, r, c.get("user").id, now())).run();
   return c.json({ ok: true });
 });
 
 adminRoutes.delete("/domains/:domain", async (c) => {
-  await c.env.DB.prepare("DELETE FROM allowed_domains WHERE domain = ?").bind(c.req.param("domain").toLowerCase()).run();
+  const { workspaceId } = c.env;
+  const db = primaryEnv(c.env).DB;
+  const domain = c.req.param("domain").toLowerCase();
+  await (workspaceId
+    ? db.prepare("DELETE FROM workspace_domains WHERE workspace_id = ? AND domain = ?").bind(workspaceId, domain)
+    : db.prepare("DELETE FROM allowed_domains WHERE domain = ?").bind(domain)).run();
   return c.json({ ok: true });
 });
 
@@ -329,7 +377,7 @@ adminRoutes.post("/security/blocks", async (c) => {
     kind === "device" ? s.device_id === value : kind === "ip" ? !!s.ip && ipMatches(s.ip, value) : s.country?.toUpperCase() === value,
   );
   if (kill.length) await c.env.DB.batch(kill.map((s) => c.env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(s.id)));
-  invalidateBlocks();
+  invalidateBlocks(c.env);
   await logAccess(c.env, { event: "block_added", info: me, userId: c.get("user").id, email: c.get("user").email, detail: `${kind}:${value} ${body.reason ?? ""}`.trim() });
   return c.json({ ok: true, revokedSessions: kill.length });
 });
@@ -338,7 +386,7 @@ adminRoutes.delete("/security/blocks/:id", async (c) => {
   const b = await c.env.DB.prepare("SELECT * FROM blocks WHERE id = ?").bind(c.req.param("id")).first<BlockRow>();
   if (!b) return c.json({ error: "not_found" }, 404);
   await c.env.DB.prepare("DELETE FROM blocks WHERE id = ?").bind(b.id).run();
-  invalidateBlocks();
+  invalidateBlocks(c.env);
   await logAccess(c.env, { event: "block_removed", info: clientInfo(c.req.raw), userId: c.get("user").id, email: c.get("user").email, detail: `${b.kind}:${b.value}` });
   return c.json({ ok: true });
 });

@@ -1,3 +1,4 @@
+import { appPath } from "./workspace";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
@@ -95,7 +96,7 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
     let timer: ReturnType<typeof setTimeout>;
     const connect = () => {
       const proto = location.protocol === "https:" ? "wss" : "ws";
-      const ws = new WebSocket(`${proto}://${location.host}/parties/workspace-hub/main`);
+      const ws = new WebSocket(`${proto}://${location.host}${appPath("/parties/workspace-hub/main")}`);
       wsRef.current = ws;
       ws.onopen = () => {
         retry = 0;

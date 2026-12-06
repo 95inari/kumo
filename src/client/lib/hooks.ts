@@ -1,3 +1,4 @@
+import { appUrl } from "./workspace";
 import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
@@ -83,7 +84,7 @@ export function usePageActions() {
       }
     },
     copyLink: async (id: string) => {
-      await navigator.clipboard.writeText(`${location.origin}/p/${id}`);
+      await navigator.clipboard.writeText(appUrl(`/p/${id}`));
       toast(t("リンクをコピーしました"));
     },
     refresh,

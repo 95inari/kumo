@@ -4,6 +4,8 @@
  * - スマホの上の帯やアプリのウィンドウの色（theme-color）を、画面のテーマ（ライト・ダーク）に合わせる
  * - 追加のしかたの案内（components/InstallGuide.tsx）のために、この端末で追加できるか・追加したかを覚えておく
  */
+import { appPath } from "./workspace";
+
 const THEME_COLOR = { light: "#ffffff", dark: "#191919" }; // styles.css の --bg
 
 /** Chrome・Edge が「この画面はインストールできる」ときにくれるイベント（ボタン 1 つで追加の画面を出せる） */
@@ -26,7 +28,7 @@ export function setupPwa() {
     emitInstall();
   });
   if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
-  const register = () => void navigator.serviceWorker.register("/sw.js").catch((e) => console.warn("service worker", e));
+  const register = () => void navigator.serviceWorker.register("/sw.js", { scope: appPath("/") }).catch((e) => console.warn("service worker", e));
   // 最初の読み込みが終わってから（画面のファイルの読み込みと取り合わないように）
   if (document.readyState === "complete") register();
   else window.addEventListener("load", register, { once: true });

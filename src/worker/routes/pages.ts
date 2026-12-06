@@ -1,3 +1,4 @@
+import { roomName } from "../lib/workspaces";
 import { Hono } from "hono";
 import { getServerByName } from "partyserver";
 import type { AppEnv, Env } from "../env";
@@ -413,7 +414,7 @@ pageRoutes.delete("/pages/:id/permanent", async (c) => {
     try {
       if (row.type === "doc") await (await docStub(c.env, row.id)).fetch("https://do/purge", { method: "POST" });
       if (row.type === "board") await (await boardStub(c.env, row.id)).fetch("https://do/purge", { method: "POST" });
-      if (row.type === "chat") await (await getServerByName(c.env.ChatRoom, row.id)).fetch("https://do/purge", { method: "POST" });
+      if (row.type === "chat") await (await getServerByName(c.env.ChatRoom, roomName(c.env, row.id))).fetch("https://do/purge", { method: "POST" });
     } catch (e) {
       console.warn("purge failed", row.id, e);
     }

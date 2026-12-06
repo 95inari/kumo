@@ -1,3 +1,4 @@
+import { appUrl } from "../lib/workspace";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -108,7 +109,7 @@ export function RowPeek() {
           title={t("リンクをコピー")}
           aria-label={t("リンクをコピー")}
           onClick={() => {
-            void navigator.clipboard.writeText(`${window.location.origin}/p/${id}`);
+            void navigator.clipboard.writeText(appUrl(`/p/${id}`));
             toast(t("リンクをコピーしました"));
           }}
         >

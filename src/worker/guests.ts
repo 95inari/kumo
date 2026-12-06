@@ -16,9 +16,10 @@ import type { User } from "../shared/types";
 import type { AppEnv, Env } from "./env";
 import { memberRole, upsertUser, type UserRow } from "./auth";
 import { isDemo } from "./lib/demo-flags";
-import { notifyUsers } from "./hub";
+import { disconnectUsers, notifyUsers } from "./hub";
 import { getSetting } from "./lib/settings";
 import { normEmail, now, sha256 } from "./lib/util";
+import { roomName } from "./lib/workspaces";
 import { clientInfo, logAccess, notifyAdmins } from "./security";
 import { setSetting } from "./lib/settings";
 import type { Translate } from "./i18n";
@@ -268,9 +269,9 @@ export async function kick(env: Env, userIds: string[], pageIds: string[]) {
   if (!userIds.length) return;
   const body = JSON.stringify({ userIds });
   for (const pageId of pageIds) {
-    await (await getServerByName(env.ChatRoom, pageId)).fetch("https://do/kick", { method: "POST", body }).catch((e) => console.warn("kick room", e));
+    await (await getServerByName(env.ChatRoom, roomName(env, pageId))).fetch("https://do/kick", { method: "POST", body }).catch((e) => console.warn("kick room", e));
   }
-  await (await getServerByName(env.WorkspaceHub, "main")).fetch("https://hub/kick", { method: "POST", body }).catch((e) => console.warn("kick hub", e));
+  await disconnectUsers(env, userIds);
 }
 
 /**

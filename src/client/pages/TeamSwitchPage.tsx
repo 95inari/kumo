@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Spinner } from "../components/ui";
 import { Api } from "../lib/api";
 import { t } from "../lib/i18n";
+import { appPath } from "../lib/workspace";
 
 export function TeamSwitchPage() {
   const [failed, setFailed] = useState(false);
@@ -15,7 +16,7 @@ export function TeamSwitchPage() {
       return;
     }
     void Api.teamSession(account, params.get("from")).then(({ login }) => {
-      if (active) location.replace(login ? `/login?${new URLSearchParams({ team: login })}` : "/");
+      if (active) location.replace(appPath(login ? `/login?${new URLSearchParams({ team: login })}` : "/"));
     }, () => {
       if (active) setFailed(true);
     });

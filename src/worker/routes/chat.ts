@@ -1,3 +1,4 @@
+import { roomName, workspaceUrl } from "../lib/workspaces";
 /**
  * チャット（Slack 風）の API（/api/chat）。メッセージのやりとりは WebSocket（/parties/chat-room/:id → ChatRoom）。
  *
@@ -577,7 +578,7 @@ chatRoutes.post("/channels/:id/invites", async (c) => {
     ),
   ]);
   await logAccess(c.env, { event: "guest_invited", info: clientInfo(c.req.raw), userId: user.id, email, detail: `#${ctx.row.title}` });
-  const origin = new URL(c.env.APP_URL || c.req.url).origin;
+  const origin = workspaceUrl(c.env, c.req.url);
   // リンク（トークン）はここで一度だけ返す。Kumo にはハッシュしか残らない
   return c.json({ id, url: `${origin}/auth/invite/${token}`, expiresAt: at + INVITE_TTL }, 201);
 });
@@ -719,7 +720,7 @@ chatRoutes.post("/threads/star", async (c) => {
     return c.json({ ok: true });
   }
   // スレッドの親（返信を選んだときも親にする）
-  const room = await getServerByName(c.env.ChatRoom, pageId);
+  const room = await getServerByName(c.env.ChatRoom, roomName(c.env, pageId));
   const res = await room.fetch(`https://do/message?seq=${root}`);
   if (!res.ok) return c.json({ error: "not_found" }, 404);
   let m = await res.json<{ seq: number; parent: number | null; userId: string; at: number; text: string; lastReplyAt: number | null }>();
@@ -812,7 +813,7 @@ chatRoutes.post("/saved", async (c) => {
   const { pageId, seq } = parsed.data;
   const ch = await channelFor(c.env, user, pageId, "view");
   if ("error" in ch) return c.json({ error: ch.error }, ch.status);
-  const res = await (await getServerByName(c.env.ChatRoom, pageId)).fetch(`https://do/message?seq=${seq}`);
+  const res = await (await getServerByName(c.env.ChatRoom, roomName(c.env, pageId))).fetch(`https://do/message?seq=${seq}`);
   if (!res.ok) return c.json({ error: "not_found" }, 404);
   const m = await res.json<{ seq: number; parent: number | null; userId: string; at: number; text: string }>();
   await c.env.DB.prepare(

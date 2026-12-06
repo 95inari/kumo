@@ -1,3 +1,4 @@
+import { roomWorkspace } from "../lib/workspaces";
 import { Server, type Connection, type ConnectionContext } from "partyserver";
 import type { Env } from "../env";
 import { H_USER } from "../env";
@@ -15,6 +16,11 @@ interface HubConnState {
 
 /** ワークスペース全体のイベント配信（ページ更新・在席表示・通知） */
 export class WorkspaceHub extends Server<Env> {
+  private team?: ReturnType<typeof roomWorkspace>;
+  private get workspace() {
+    return this.team ??= roomWorkspace(this.env, this.name);
+  }
+
   async onConnect(conn: Connection, ctx: ConnectionContext) {
     const user = JSON.parse(ctx.request.headers.get(H_USER) ?? "null") as User | null;
     if (!user) {
@@ -24,7 +30,7 @@ export class WorkspaceHub extends Server<Env> {
     const guest = user.role === "guest";
     conn.setState({ userId: user.id, pageId: null, ...(guest ? { guest } : {}) } satisfies HubConnState);
     // ゲストと同じチャンネルの人は、あとから調べて覚える（調べ終わるまでは自分だけ）
-    if (guest) conn.setState({ ...(conn.state as HubConnState), peers: await guestPeers(this.env, user.id) });
+    if (guest) conn.setState({ ...(conn.state as HubConnState), peers: await guestPeers(this.workspace.env, user.id) });
     this.sendPresence();
   }
 

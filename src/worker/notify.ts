@@ -1,3 +1,4 @@
+import { roomName, workspacePath } from "./lib/workspaces";
 /**
  * 通知: Web Push（Kumo を閉じていても届く）と、開いている画面への知らせ（WorkspaceHub の notice）。
  * 有料の配信サービスは使わない。プッシュはブラウザの会社の無料の配信元に Worker から直接送る（lib/webpush.ts）。
@@ -160,12 +161,13 @@ export async function deliverChatNotices(
 
 function noticeFor(env: Env, u: UserRow & { locale: string | null }, s: NotifySettings, n: { channelName: string; dm: boolean; senderName: string; text: string; url: string; pageId: string }, reason: NoticeReason): Notice {
   const t = translator(userLocale(env, u.locale));
-  const tag = `chat:${n.pageId}`;
-  if (!s.preview) return { title: "Kumo", body: t("新しいメッセージがあります"), url: n.url, tag };
+  const tag = `chat:${env.workspaceId ? `${env.workspaceId}:` : ""}${n.pageId}`;
+  const url = workspacePath(env, n.url);
+  if (!s.preview) return { title: "Kumo", body: t("新しいメッセージがあります"), url, tag };
   const text = [...n.text].length > 180 ? [...n.text].slice(0, 179).join("") + "…" : n.text;
-  if (n.dm) return { title: n.senderName, body: text, url: n.url, tag };
+  if (n.dm) return { title: n.senderName, body: text, url, tag };
   const title = reason === "reply" ? t("#{0} のスレッド", n.channelName) : `#${n.channelName}`;
-  return { title, body: `${n.senderName}: ${text}`, url: n.url, tag };
+  return { title, body: `${n.senderName}: ${text}`, url, tag };
 }
 
 interface Subscription {
@@ -211,7 +213,7 @@ async function failed(env: Env, sub: { endpoint: string; failures: number }) {
 /** この会話を今開いている人（WorkspaceHub の在席。DM も含む。ほかの人には配らない情報） */
 async function viewingUsers(env: Env, pageId: string, userIds: string[]): Promise<Set<string>> {
   try {
-    const stub = await getServerByName(env.WorkspaceHub, "main");
+    const stub = await getServerByName(env.WorkspaceHub, roomName(env, "main"));
     const res = await stub.fetch("https://hub/viewing", { method: "POST", body: JSON.stringify({ pageId, userIds }) });
     return new Set(((await res.json()) as { userIds: string[] }).userIds);
   } catch {
@@ -292,7 +294,7 @@ notifyRoutes.delete("/subscriptions", async (c) => {
 notifyRoutes.post("/test", async (c) => {
   const user = c.get("user");
   const t = c.get("t");
-  const notice: Notice = { title: "Kumo", body: t("テストの通知です。届いていれば設定は完了です。"), url: "/chat", tag: "kumo:test" };
+  const notice: Notice = { title: "Kumo", body: t("テストの通知です。届いていれば設定は完了です。"), url: workspacePath(c.env, "/chat"), tag: `kumo:test${c.env.workspaceId ? `:${c.env.workspaceId}` : ""}` };
   await notifyUsers(c.env, [user.id], { type: "notice", ...notice });
   const { results } = await c.env.DB.prepare("SELECT * FROM push_subscriptions WHERE user_id = ?").bind(user.id).all<Subscription>();
   let devices = 0;

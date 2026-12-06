@@ -1,6 +1,9 @@
-import { Hono } from "hono";
-import type { AppEnv } from "../env";
+import { Hono, type Context } from "hono";
+import type { AppEnv, Env } from "../env";
+import { createSession, memberRole, readSession, upsertUser } from "../auth";
+import { isWorkspaceId } from "../../shared/workspace";
 import { clearTeamSource, teamAccountHash, teamOrigin, teamSource } from "../lib/teams";
+import { createWorkspace, findWorkspace, listWorkspaces, primaryEnv, workspaceEnv, workspacePath } from "../lib/workspaces";
 
 export const teamRoutes = new Hono<AppEnv>();
 
@@ -13,13 +16,21 @@ teamRoutes.use("*", async (c, next) => {
 });
 
 teamRoutes.get("/", async (c) => {
-  const userId = c.get("user").id;
-  const { results: teams } = await c.env.DB.prepare("SELECT origin, name FROM team_links WHERE user_id = ? ORDER BY name COLLATE NOCASE, origin")
+  const { id: userId, email } = c.get("user");
+  const root = primaryEnv(c.env);
+  const origin = new URL(c.req.url).origin;
+  const [links, workspaces, primaryRole] = await Promise.all([
+    c.env.DB.prepare("SELECT origin, name FROM team_links WHERE user_id = ? ORDER BY name COLLATE NOCASE, origin")
     .bind(userId)
-    .all<{ origin: string; name: string }>();
+    .all<{ origin: string; name: string }>(),
+    listWorkspaces(c.env, email),
+    c.env.workspaceId ? memberRole(root, email) : null,
+  ]);
+  const local: { id: string | null; name: string }[] = workspaces.filter((team) => team.id !== c.env.workspaceId);
+  if (primaryRole) local.unshift({ id: null, name: root.TEAM_NAME?.trim().slice(0, 80) || new URL(origin).host });
+  const teams = links.results;
   const source = teamSource(c, userId);
-  const currentOrigin = new URL(c.req.url).origin;
-  return c.json({ teams, source: source !== currentOrigin && source !== teamOrigin(c.env.APP_URL) && !teams.some((team) => team.origin === source) ? source : null });
+  return c.json({ teams, workspaces: local, source: source && new URL(source).origin !== origin && !teams.some((team) => team.origin === source) ? source : null });
 });
 
 teamRoutes.put("/", async (c) => {
@@ -27,7 +38,7 @@ teamRoutes.put("/", async (c) => {
   const origin = teamOrigin(body?.origin);
   const t = c.get("t");
   if (!origin) return c.json({ error: t("チームの Kumo の URL を入力してください。") }, 400);
-  if (origin === new URL(c.req.url).origin || origin === teamOrigin(c.env.APP_URL)) return c.json({ error: t("現在のチームは登録済みです。") }, 400);
+  if (new URL(origin).origin === new URL(c.req.url).origin || origin === teamOrigin(c.env.APP_URL)) return c.json({ error: t("現在のチームは登録済みです。") }, 400);
   const name = (typeof body?.name === "string" ? body.name.trim().slice(0, 80) : "") || new URL(origin).host;
   const userId = c.get("user").id;
   await c.env.DB.prepare(
@@ -52,7 +63,41 @@ teamRoutes.post("/switch", async (c) => {
   const me = c.get("user");
   const saved = origin && await c.env.DB.prepare("SELECT 1 FROM team_links WHERE user_id = ? AND origin = ?").bind(me.id, origin).first();
   if (!origin || !saved) return c.json({ error: "team_not_found" }, 404);
-  const destination = new URL("/auth/team-switch", origin);
-  destination.hash = new URLSearchParams({ account: await teamAccountHash(me.email), from: new URL(c.req.url).origin }).toString();
+  const destination = new URL(`${origin}/auth/team-switch`);
+  const from = new URL(c.req.url).origin + workspacePath(c.env, "");
+  destination.hash = new URLSearchParams({ account: await teamAccountHash(me.email), from }).toString();
   return c.json({ url: destination.href });
+});
+
+async function enterWorkspace(c: Context<AppEnv>, env: Env, role: "admin" | "member") {
+  const me = c.get("user");
+  const session = await readSession(env, c.req.header("cookie"));
+  if (session?.user.email !== me.email || session.user.role !== role) {
+    const user = await upsertUser(env, { email: me.email, name: me.name, picture: me.avatarUrl ?? undefined }, role);
+    await createSession(c, user, env);
+  }
+  return workspacePath(env, "/");
+}
+
+teamRoutes.post("/", async (c) => {
+  const t = c.get("t");
+  const body = await c.req.json<{ name?: unknown; requestId?: unknown }>().catch(() => null);
+  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  if (!name || name.length > 80) return c.json({ error: t("チーム名を80文字以内で入力してください。") }, 400);
+  const requestId = body?.requestId;
+  if (typeof requestId !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(requestId)) return c.json({ error: "invalid_request" }, 400);
+  const team = await createWorkspace(c.env, c.get("user").email, name, requestId);
+  await c.env.WorkspaceData.getByName(team.id).startMaintenance();
+  return c.json({ id: team.id, name: team.name, url: await enterWorkspace(c, workspaceEnv(c.env, team.id), "admin") }, 201);
+});
+
+teamRoutes.post("/enter", async (c) => {
+  const body = await c.req.json<{ id?: unknown }>().catch(() => null);
+  const id = body?.id;
+  if (id !== null && (typeof id !== "string" || !isWorkspaceId(id))) return c.json({ error: "invalid_team" }, 400);
+  if (id && !await findWorkspace(c.env, id)) return c.json({ error: "team_not_found" }, 404);
+  const env = id ? workspaceEnv(c.env, id) : primaryEnv(c.env);
+  const role = await memberRole(env, c.get("user").email);
+  if (!role) return c.json({ error: "forbidden" }, 403);
+  return c.json({ url: await enterWorkspace(c, env, role) });
 });

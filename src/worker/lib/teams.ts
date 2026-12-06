@@ -1,7 +1,9 @@
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
 import type { AppEnv } from "../env";
+import { workspaceIdFromPath, workspacePrefix } from "../../shared/workspace";
 import { isLocalHost, normEmail, parseJson, randomToken, sha256 } from "./util";
+import { workspacePath } from "./workspaces";
 
 const SOURCE_COOKIE = "kumo_team_source";
 const ACCOUNT_HASH = /^([\w-]{22})\.([\w-]{43})$/;
@@ -11,7 +13,7 @@ export function teamOrigin(value: unknown): string | null {
   try {
     const url = new URL(value.trim());
     if (url.username || url.password) return null;
-    if (url.protocol === "https:" || (url.protocol === "http:" && isLocalHost(url))) return url.origin;
+    if (url.protocol === "https:" || (url.protocol === "http:" && isLocalHost(url))) return url.origin + workspacePrefix(workspaceIdFromPath(url.pathname));
   } catch {
     /* 無効な URL */
   }
@@ -45,7 +47,7 @@ export function rememberTeamSource(c: Context<AppEnv>, userId: string, team: Tea
     httpOnly: true,
     secure: url.protocol === "https:",
     sameSite: "Lax",
-    path: "/api/teams",
+    path: workspacePath(c.env, "/api/teams"),
     maxAge: 86400,
   });
 }
@@ -56,5 +58,5 @@ export function teamSource(c: Context<AppEnv>, userId: string) {
 }
 
 export function clearTeamSource(c: Context<AppEnv>, userId: string, origin: string) {
-  if (teamSource(c, userId) === origin) deleteCookie(c, SOURCE_COOKIE, { path: "/api/teams" });
+  if (teamSource(c, userId) === origin) deleteCookie(c, SOURCE_COOKIE, { path: workspacePath(c.env, "/api/teams") });
 }

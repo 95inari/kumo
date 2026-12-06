@@ -9,8 +9,9 @@ import { api } from "./api";
 import { t } from "./i18n";
 import { playNoticeSound } from "./sound";
 import { toast } from "../components/ui";
+import { appBase, appPath, routePath } from "./workspace";
 
-const ON_KEY = "kumo.notify";
+const ON_KEY = `kumo.notify${appBase}`;
 /** ログインしている人（refreshNotifications で決まる） */
 let owner: string | null = null;
 
@@ -41,7 +42,8 @@ export const notifyOn = () => !!owner && localStorage.getItem(ON_KEY) === owner 
 /** service worker（本番のビルドだけ。開発中は無いので、開いている間の通知だけになる） */
 async function registration(): Promise<ServiceWorkerRegistration | null> {
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
-  return (await navigator.serviceWorker.getRegistration()) ?? null;
+  const reg = await navigator.serviceWorker.getRegistration(appPath("/"));
+  return reg && new URL(reg.scope).pathname === appPath("/") ? reg : null;
 }
 
 function keyBytes(b64url: string): Uint8Array<ArrayBuffer> {
@@ -117,8 +119,8 @@ export function handleNotice(n: Notice, navigate: (url: string) => void): void {
   const viewing = !document.hidden && location.pathname === target.pathname;
   if (!viewing && (!document.hidden || !notifyOn())) void playNoticeSound();
   if (!document.hidden) {
-    if (location.pathname !== target.pathname && !location.pathname.startsWith("/chat")) {
-      toast(`${n.title} — ${n.body}`, "info", { actions: [{ label: t("開く"), onClick: () => navigate(target.pathname + target.search) }] });
+    if (location.pathname !== target.pathname && !routePath(location.pathname).startsWith("/chat")) {
+      toast(`${n.title} — ${n.body}`, "info", { actions: [{ label: t("開く"), onClick: () => navigate(routePath(target.pathname) + target.search) }] });
     }
     return;
   }
@@ -132,7 +134,7 @@ export function handleNotice(n: Notice, navigate: (url: string) => void): void {
     const note = new Notification(n.title, { body: n.body, tag: n.tag, icon: "/favicon.svg" });
     note.onclick = () => {
       window.focus();
-      navigate(target.pathname + target.search);
+      navigate(routePath(target.pathname) + target.search);
       note.close();
     };
   })();
@@ -143,7 +145,7 @@ export function listenNotificationClicks(navigate: (url: string) => void): () =>
   if (!("serviceWorker" in navigator)) return () => {};
   const onMessage = (e: MessageEvent) => {
     const d = e.data as { type?: string; url?: string } | null;
-    if (d?.type === "kumo:navigate" && typeof d.url === "string" && d.url.startsWith("/")) navigate(d.url);
+    if (d?.type === "kumo:navigate" && typeof d.url === "string" && d.url.startsWith("/")) navigate(routePath(d.url));
   };
   navigator.serviceWorker.addEventListener("message", onMessage);
   return () => navigator.serviceWorker.removeEventListener("message", onMessage);

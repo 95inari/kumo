@@ -7,6 +7,8 @@ import { LanguageSelect } from "../components/LanguagePicker";
 import { MonitorSmartphone } from "lucide-react";
 import { openInstallGuide } from "../components/InstallGuide";
 import { isStandalone } from "../lib/pwa";
+import { localRedirect } from "../../shared/workspace";
+import { appBase, appPath } from "../lib/workspace";
 
 const ERRORS: Record<string, string> = {
   not_allowed: t("このアカウントはまだ招待されていません。管理者にメールアドレスの登録を依頼してください。"),
@@ -26,7 +28,7 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const cfg = useQuery({ queryKey: ["auth-config"], queryFn: Api.authConfig });
   const team = params.get("team") || undefined;
-  const returnTo = team ? "/" : params.get("return_to") ?? "/";
+  const returnTo = team ? "/" : localRedirect(params.get("return_to"));
   const googleParams = new URLSearchParams({ return_to: returnTo });
   if (team) googleParams.set("team", team);
   const error = params.get("error");
@@ -44,7 +46,7 @@ export function LoginPage() {
     setDevError(null);
     try {
       const r = await Api.devLogin(email, name || undefined, team);
-      location.href = r.pageId ? `/chat/${encodeURIComponent(r.pageId)}` : returnTo;
+      location.href = appPath(r.pageId ? `/chat/${encodeURIComponent(r.pageId)}` : returnTo);
     } catch (err) {
       const code = (err as Error).message;
       setDevError(ERRORS[code] ?? code);
@@ -56,7 +58,7 @@ export function LoginPage() {
       <div className="w-full max-w-sm popover p-8">
         <div className="flex items-center gap-2 mb-6">
           <img src="/favicon.svg" alt="" className="h-8 w-8" />
-          <div className="text-xl font-semibold">{team ? cfg.data?.teamName ?? "Kumo" : "Kumo"}</div>
+          <div className="text-xl font-semibold">{team || appBase ? cfg.data?.teamName ?? "Kumo" : "Kumo"}</div>
         </div>
         <h1 className="text-lg font-semibold mb-1">{inv ? t("#{0} への招待", inv.channel) : t("ログイン")}</h1>
         {inv ? (
@@ -82,7 +84,7 @@ export function LoginPage() {
                 setGuestBusy(true);
                 try {
                   await Api.demoLogin();
-                  location.href = returnTo;
+                  location.href = appPath(returnTo);
                 } catch (err) {
                   setGuestBusy(false);
                   setDevError((err as Error).message);
@@ -96,7 +98,7 @@ export function LoginPage() {
           </div>
         )}
         {cfg.data?.demo && !cfg.data.google ? null : cfg.data?.google !== false ? (
-          <a href={`/auth/google?${googleParams}`} className="btn w-full justify-center py-2 text-[15px]">
+          <a href={appPath(`/auth/google?${googleParams}`)} className="btn w-full justify-center py-2 text-[15px]">
             <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden>
               <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
               <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />

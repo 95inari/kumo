@@ -12,12 +12,13 @@ import { isTimeZone } from "../lib/time";
 import { setSetting } from "../lib/settings";
 import { newId, randomToken, sha256 } from "../lib/util";
 import { pageFor } from "../lib/writes";
+import { workspaceUrl } from "../lib/workspaces";
 import { llmConfigured } from "./llm";
 import { knowledgeSettings, runKnowledgeSource } from "./run";
 import { KNOWLEDGE_MODELS, type KnowledgeSettings, type KnowledgeSource } from "./types";
 
 const INGEST_PREFIX = "kumo_ing_";
-const originOf = (c: Context<AppEnv>) => new URL(c.env.APP_URL || c.req.url).origin;
+const originOf = (c: Context<AppEnv>) => workspaceUrl(c.env, c.req.url);
 
 // ---------- 管理者 ----------
 export const knowledgeAdminRoutes = new Hono<AppEnv>();

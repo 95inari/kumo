@@ -1,3 +1,4 @@
+import { appBase, appPath } from "../lib/workspace";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as Y from "yjs";
 import YProvider from "y-partyserver/provider";
@@ -78,6 +79,7 @@ export function DocEditor(props: Props) {
     const doc = new Y.Doc();
     const provider = new YProvider(location.host, page.id, doc, {
       party: "doc-room",
+      prefix: appBase ? appPath(`/parties/doc-room/${encodeURIComponent(page.id)}`) : undefined,
       protocol: location.protocol === "https:" ? "wss" : "ws",
       params: publicToken ? { share: publicToken } : undefined,
       maxBackoffTimeout: 5000,
@@ -149,7 +151,7 @@ function versionStorage(pageId: string): VersionStorage<Uint8Array> {
     error: status === 403 ? { type: "forbidden" } : status === 404 ? { type: "not-found" } : { type: "server", status },
   });
   const net = { ok: false as const, error: { type: "network" as const } };
-  const base = `/api/pages/${pageId}/versions`;
+  const base = appPath(`/api/pages/${pageId}/versions`);
   return {
     showCurrentVersion: true,
     async list(signal, cursor) {

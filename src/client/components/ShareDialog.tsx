@@ -1,3 +1,4 @@
+import { appUrl } from "../lib/workspace";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Globe, Lock, Trash2, Users } from "lucide-react";
@@ -42,7 +43,7 @@ export function ShareDialog({ open, onClose, pageId }: { open: boolean; onClose:
   }, [info.data]);
 
   const canManage = info.data?.myAccess === "full";
-  const shareUrl = info.data?.shareToken ? `${location.origin}/share/${info.data.shareToken}` : null;
+  const shareUrl = info.data?.shareToken ? appUrl(`/share/${info.data.shareToken}`) : null;
 
   const save = async () => {
     setSaving(true);

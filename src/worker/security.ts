@@ -5,6 +5,7 @@ import type { AccessEvent, BlockKind } from "../shared/types";
 import { newId, now, randomToken } from "./lib/util";
 import { notify } from "./hub";
 import { translator, userLocale, type Translate } from "./i18n";
+import { workspacePath } from "./lib/workspaces";
 
 /**
  * アクセスの足跡とブロック。
@@ -73,16 +74,19 @@ export interface BlockRow {
   expires_at: number | null;
 }
 
-let blockCache: { at: number; rows: BlockRow[] } | null = null;
+const blockCache = new Map<string, { at: number; rows: BlockRow[] }>();
 
-export function invalidateBlocks() {
-  blockCache = null;
+export function invalidateBlocks(env: Env) {
+  blockCache.delete(env.workspaceId ?? "");
 }
 
 async function activeBlocks(env: Env): Promise<BlockRow[]> {
-  if (blockCache && Date.now() - blockCache.at < BLOCK_CACHE_MS) return blockCache.rows;
+  const workspace = env.workspaceId ?? "";
+  const cached = blockCache.get(workspace);
+  if (cached && Date.now() - cached.at < BLOCK_CACHE_MS) return cached.rows;
   const { results } = await env.DB.prepare("SELECT * FROM blocks WHERE expires_at IS NULL OR expires_at > ?").bind(now()).all<BlockRow>();
-  blockCache = { at: Date.now(), rows: results };
+  if (blockCache.size >= 256) blockCache.clear();
+  blockCache.set(workspace, { at: Date.now(), rows: results });
   return results;
 }
 
@@ -239,13 +243,13 @@ export const blockGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (!hit) return next();
 
   // ブロックされたアクセスも足跡に残す（同じ IP/端末は10分に1回まで）
-  const key = `${info.ip}|${deviceId ?? ""}`;
+  const key = `${c.env.workspaceId ?? ""}|${info.ip}|${deviceId ?? ""}`;
   if ((blockedLogAt.get(key) ?? 0) < Date.now() - BLOCKED_LOG_INTERVAL) {
     blockedLogAt.set(key, Date.now());
     if (blockedLogAt.size > 5000) blockedLogAt.clear();
     c.executionCtx.waitUntil(logAccess(c.env, { event: "blocked", info, deviceId, detail: `${hit.kind}:${hit.value} ${path}` }).catch(() => {}));
   }
-  if (!isUpgrade && (path === "/auth/google" || path === "/auth/google/callback")) return c.redirect("/blocked");
+  if (!isUpgrade && (path === "/auth/google" || path === "/auth/google/callback")) return c.redirect(workspacePath(c.env, "/blocked"));
   const t = c.get("t");
   return c.json({ error: "blocked", message: t("このアクセスは管理者によってブロックされています") }, 403);
 };

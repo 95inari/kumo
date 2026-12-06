@@ -1,3 +1,4 @@
+import { appUrl } from "../lib/workspace";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -128,7 +129,7 @@ function Conversation({ ch, conv }: { ch: ChatChannelDetail; conv: ChatConversat
     remove: chat.remove,
     openThread,
     capture: guest ? undefined : capture,
-    link: (m) => `${location.origin}/chat/${ch.id}?m=${messageAnchor(m)}`,
+    link: (m) => appUrl(`/chat/${ch.id}?m=${messageAnchor(m)}`),
     pin: guest ? undefined : chat.pin,
     save: (m) =>
       void saved

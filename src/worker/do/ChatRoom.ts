@@ -1,3 +1,5 @@
+import { roomWorkspace } from "../lib/workspaces";
+import { fileKey } from "../lib/boardFiles";
 import { Server, type Connection, type ConnectionContext } from "partyserver";
 import type { Env } from "../env";
 import {
@@ -46,6 +48,11 @@ interface Row {
 }
 
 export class ChatRoom extends Server<Env> {
+  private team?: ReturnType<typeof roomWorkspace>;
+  private get workspace() {
+    return this.team ??= roomWorkspace(this.env, this.name);
+  }
+
   static options = { hibernate: true };
 
   private ready = false;
@@ -154,7 +161,7 @@ export class ChatRoom extends Server<Env> {
     if (!state.user) return conn.close(4001, "unauthorized");
     conn.setState(state);
     void this.scheduleRevalidate();
-    const read = await this.env.DB.prepare("SELECT last_seq FROM chat_reads WHERE user_id = ? AND page_id = ?").bind(state.user.id, this.name).first<number>("last_seq");
+    const read = await this.workspace.env.DB.prepare("SELECT last_seq FROM chat_reads WHERE user_id = ? AND page_id = ?").bind(state.user.id, this.workspace.pageId).first<number>("last_seq");
     const { messages, hasMore } = this.latest(null);
     this.send(conn, { t: "init", messages, hasMore, access: state.access, lastRead: read ?? 0, archived: false });
   }
@@ -177,7 +184,7 @@ export class ChatRoom extends Server<Env> {
         if (!canWrite(s)) return fail("read_only", msg.id);
         const id = String(msg.id ?? "").slice(0, 64);
         const body = typeof msg.body === "string" ? msg.body.trim() : "";
-        const files = cleanFiles(msg.files);
+        const files = cleanFiles(this.workspace.env, msg.files);
         if (!id || (!body && !files.length)) return fail("empty", id);
         if (body.length > CHAT_MAX_BODY) return fail("too_long", id);
         // 同じ送信が二度届いたら、前の分を返す
@@ -299,13 +306,13 @@ export class ChatRoom extends Server<Env> {
   // ---- D1 への反映（未読・検索・通知） ----
   private async names(ids: string[]): Promise<Map<string, string>> {
     if (!ids.length) return new Map();
-    const { results } = await this.env.DB.prepare("SELECT id, name FROM users WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(ids)).all<{ id: string; name: string }>();
+    const { results } = await this.workspace.env.DB.prepare("SELECT id, name FROM users WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(ids)).all<{ id: string; name: string }>();
     return new Map(results.map((r) => [r.id, r.name]));
   }
 
   private async afterSend(sender: User, row: Row, parent: Row | undefined) {
-    const env = this.env;
-    const pageId = this.name;
+    const env = this.workspace.env;
+    const pageId = this.workspace.pageId;
     const info = await env.DB.prepare("SELECT p.dm, p.title, coalesce(h.everyone, 0) AS everyone FROM pages p LEFT JOIN chat_heads h ON h.page_id = p.id WHERE p.id = ?")
       .bind(pageId)
       .first<{ dm: number; title: string; everyone: number }>();
@@ -417,38 +424,38 @@ export class ChatRoom extends Server<Env> {
   private async reindex(row: Row) {
     if (row.fts_rid == null) return;
     if (row.deleted_at) {
-      await this.env.DB.prepare("DELETE FROM chat_fts WHERE rowid = ?").bind(row.fts_rid).run();
+      await this.workspace.env.DB.prepare("DELETE FROM chat_fts WHERE rowid = ?").bind(row.fts_rid).run();
       return;
     }
     const names = await this.names(mentionIds(row.body));
-    await this.env.DB.prepare("UPDATE chat_fts SET body = ? WHERE rowid = ?").bind(plainBody(row.body, (id) => names.get(id)), row.fts_rid).run();
+    await this.workspace.env.DB.prepare("UPDATE chat_fts SET body = ? WHERE rowid = ?").bind(plainBody(row.body, (id) => names.get(id)), row.fts_rid).run();
   }
 
   /** 読んだところを進め、そこまでのチャンネル直下のメンションの通知を既読にする（スレッドの中のものは、スレッドを読んだとき） */
   private async markRead(userId: string, seq: number) {
-    const env = this.env;
+    const env = this.workspace.env;
     const [, marked] = await env.DB.batch([
-      readStatement(env, userId, this.name, seq, this.topCount(seq)),
+      readStatement(env, userId, this.workspace.pageId, seq, this.topCount(seq)),
       env.DB.prepare(
         `UPDATE notifications SET read_at = ? WHERE user_id = ? AND page_id = ? AND read_at IS NULL AND kind IN ('mention', 'reply')
          AND (anchor IS NULL OR (instr(anchor, '/') = 0 AND CAST(anchor AS INTEGER) <= ?))`,
-      ).bind(Date.now(), userId, this.name, seq),
+      ).bind(Date.now(), userId, this.workspace.pageId, seq),
     ]);
     if (marked.meta.changes) await notifyUsers(env, [userId], { type: "notifications", userId });
-    await notifyUsers(env, [userId], { type: "chat-sync", pageId: this.name });
+    await notifyUsers(env, [userId], { type: "chat-sync", pageId: this.workspace.pageId });
   }
 
   /** スレッドを読んだ: スレッドの一覧の未読と、その中のメンション・返信の通知を既読にする */
   private async markThreadRead(userId: string, root: number) {
-    const env = this.env;
+    const env = this.workspace.env;
     const at = Date.now();
     const [thread, marked] = await env.DB.batch([
-      env.DB.prepare("UPDATE chat_threads SET read_at = ? WHERE user_id = ? AND page_id = ? AND root_seq = ? AND read_at < last_reply_at").bind(at, userId, this.name, root),
+      env.DB.prepare("UPDATE chat_threads SET read_at = ? WHERE user_id = ? AND page_id = ? AND root_seq = ? AND read_at < last_reply_at").bind(at, userId, this.workspace.pageId, root),
       env.DB.prepare("UPDATE notifications SET read_at = ? WHERE user_id = ? AND page_id = ? AND read_at IS NULL AND kind IN ('mention', 'reply') AND anchor LIKE ?")
-        .bind(at, userId, this.name, `${root}/%`),
+        .bind(at, userId, this.workspace.pageId, `${root}/%`),
     ]);
     if (marked.meta.changes) await notifyUsers(env, [userId], { type: "notifications", userId });
-    if (thread.meta.changes || marked.meta.changes) await notifyUsers(env, [userId], { type: "chat-sync", pageId: this.name });
+    if (thread.meta.changes || marked.meta.changes) await notifyUsers(env, [userId], { type: "chat-sync", pageId: this.workspace.pageId });
   }
 
   // ---- 権限の確かめ直し（DocRoom と同じ。lib/room.ts） ----
@@ -460,7 +467,7 @@ export class ChatRoom extends Server<Env> {
   private async recheck(conn: Connection, shareOk: Map<string, Promise<boolean>>, reply: boolean) {
     const s = conn.state as ConnState | null;
     if (!s) return;
-    const r = await recheckConnection(this.env, this.name, s, shareOk);
+    const r = await recheckConnection(this.workspace.env, this.workspace.pageId, s, shareOk);
     if ("close" in r) return conn.close(...r.close);
     const changed = r.access !== s.access;
     // 役割が変わっていたら覚え直す（ゲストになった人に、メンバーの操作を残さない）
@@ -534,15 +541,15 @@ export class ChatRoom extends Server<Env> {
           const users = [m.userId, ...(JSON.parse(p.reply_users) as string[]).filter((u) => u !== m.userId)].slice(0, 3);
           this.store.exec("UPDATE messages SET reply_count = reply_count + 1, last_reply_at = ?, reply_users = ? WHERE seq = ?", m.at, JSON.stringify(users), parent);
         }
-        const fts = await this.env.DB.prepare("INSERT INTO chat_fts (page_id, seq, body) VALUES (?, ?, ?)").bind(this.name, row.seq, m.body).run();
+        const fts = await this.workspace.env.DB.prepare("INSERT INTO chat_fts (page_id, seq, body) VALUES (?, ?, ?)").bind(this.workspace.pageId, row.seq, m.body).run();
         this.store.exec("UPDATE messages SET fts_rid = ? WHERE seq = ?", fts.meta.last_row_id, row.seq);
       }
       const top = this.rows("SELECT seq, created_at FROM messages WHERE parent_seq IS NULL ORDER BY seq DESC LIMIT 1")[0];
       if (top) {
-        await this.env.DB.prepare(
+        await this.workspace.env.DB.prepare(
           "INSERT INTO chat_heads (page_id, last_seq, last_at, top_count) VALUES (?, ?, ?, ?) ON CONFLICT(page_id) DO UPDATE SET last_seq = excluded.last_seq, last_at = excluded.last_at, top_count = excluded.top_count",
         )
-          .bind(this.name, top.seq, top.created_at, this.topCount())
+          .bind(this.workspace.pageId, top.seq, top.created_at, this.topCount())
           .run();
       }
       return Response.json({ seqs });
@@ -606,10 +613,10 @@ function fileNames(row: Row): string {
 }
 
 /** 添付ファイル: Kumo にアップロードしたものだけ */
-function cleanFiles(v: unknown): ChatFile[] {
+function cleanFiles(env: Env, v: unknown): ChatFile[] {
   if (!Array.isArray(v)) return [];
   return v
-    .filter((f): f is ChatFile => !!f && typeof f === "object" && typeof (f as ChatFile).url === "string" && (f as ChatFile).url.startsWith("/files/"))
+    .filter((f): f is ChatFile => !!f && typeof f === "object" && typeof (f as ChatFile).url === "string" && !!fileKey(env, (f as ChatFile).url))
     .slice(0, CHAT_MAX_FILES)
     .map((f) => ({
       url: f.url.slice(0, 500),

@@ -14,6 +14,9 @@ const ASSETS_CACHE = `kumo-assets-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 // Worker が返すパス（wrangler.jsonc の run_worker_first と同じ）。ログインの戻り先などを二重に送らないよう、画面の移動でも触らない
 const WORKER_PATHS = /^\/(api|auth|parties|files|mcp|oauth|\.well-known)(\/|$)/;
+const WORKSPACE_PATH = /^\/w\/[a-z0-9]{17}(?=\/|$)/;
+const scopeWorkspace = new URL(self.registration.scope).pathname.match(WORKSPACE_PATH)?.[0] ?? "";
+const inWorkspace = (url) => url.origin === self.location.origin && (url.pathname.match(WORKSPACE_PATH)?.[0] ?? "") === scopeWorkspace;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -44,7 +47,7 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || WORKER_PATHS.test(url.pathname)) return;
+  if (url.origin !== self.location.origin || WORKER_PATHS.test(url.pathname.replace(WORKSPACE_PATH, ""))) return;
   if (req.mode === "navigate") {
     event.respondWith(fetch(req).catch(offlinePage));
   } else if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/excalidraw/fonts/")) {
@@ -81,12 +84,12 @@ self.addEventListener("push", (event) => {
     (async () => {
       // Kumo の画面が前に出ているときは、画面のほうが選んだ通知音を鳴らすので、端末の通知は音を出さない（src/client/lib/sound.ts）
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      const visible = windows.some((w) => w.visibilityState === "visible");
+      const visible = windows.some((w) => w.visibilityState === "visible" && inWorkspace(new URL(w.url)));
       await self.registration.showNotification(n.title || "Kumo", {
         body: n.body || "",
         // 同じ会話の通知は置き換える（開いている画面が出した通知とも重ならない）
         tag: n.tag || "kumo",
-        data: { url: typeof n.url === "string" && n.url.startsWith("/") ? n.url : "/chat" },
+        data: { url: typeof n.url === "string" && n.url.startsWith("/") ? n.url : scopeWorkspace + "/chat" },
         icon: "/icons/icon-192.png",
         badge: "/icons/icon-192.png",
         silent: visible,
@@ -98,12 +101,12 @@ self.addEventListener("push", (event) => {
 // 通知を押したら、開いている Kumo をその会話へ（無ければ新しく開く）。同じサイトの中の URL だけ
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || "/chat", self.location.origin);
-  if (url.origin !== self.location.origin) return;
+  const url = new URL(event.notification.data?.url || scopeWorkspace + "/chat", self.location.origin);
+  if (!inWorkspace(url)) return;
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      const win = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      const win = windows.find((w) => inWorkspace(new URL(w.url)));
       if (win) {
         await win.focus();
         win.postMessage({ type: "kumo:navigate", url: url.pathname + url.search });

@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router";
 import { App } from "./App";
 import { Toaster } from "./components/ui";
 import { InstallGuide } from "./components/InstallGuide";
+import { appBase } from "./lib/workspace";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -13,7 +14,7 @@ const queryClient = new QueryClient({
 
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
-    <BrowserRouter>
+    <BrowserRouter basename={appBase || "/"}>
       <App />
       <Toaster />
       <InstallGuide />

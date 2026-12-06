@@ -1,3 +1,4 @@
+import { appBase, appPath } from "../lib/workspace";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -51,7 +52,7 @@ import { disableNotifications } from "../lib/notify";
 import { openInstallGuide } from "./InstallGuide";
 import { TeamsDialog } from "./TeamsDialog";
 
-const EXPANDED_KEY = "kumo-expanded";
+const EXPANDED_KEY = `kumo-expanded${appBase}`;
 
 function loadExpanded(): Set<string> {
   try {
@@ -164,7 +165,7 @@ export function Sidebar({
                 // このブラウザの通知も止める（ほかの人がログインしたときに届かないように）
                 await disableNotifications().catch(() => {});
                 await Api.logout();
-                location.href = "/login";
+                location.href = appPath("/login");
               },
             },
           ]}

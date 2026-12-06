@@ -1,3 +1,4 @@
+import { roomWorkspace } from "../lib/workspaces";
 import { YServer } from "y-partyserver";
 import type { Connection, ConnectionContext } from "partyserver";
 import * as Y from "yjs";
@@ -25,8 +26,12 @@ export class DocRoom extends YServer {
   /** 「確かめ直して」を最後に受けた時刻（連打を間引く） */
   private rechecked = new WeakMap<Connection, number>();
 
+  private team?: ReturnType<typeof roomWorkspace>;
+  private get workspace() {
+    return this.team ??= roomWorkspace((this as unknown as { env: Env }).env, this.name);
+  }
   private get e(): Env {
-    return (this as unknown as { env: Env }).env;
+    return this.workspace.env;
   }
   private get store(): SqlStorage {
     return this.ctx.storage.sql;
@@ -103,7 +108,7 @@ export class DocRoom extends YServer {
 
   /** D1 の検索インデックス・リンク・メンション通知を更新 */
   private async writeIndex() {
-    const pageId = this.name;
+    const pageId = this.workspace.pageId;
     const env = this.e;
     const idx = indexDoc(this.document);
     const page = await env.DB.prepare("SELECT title, created_by FROM pages WHERE id = ?").bind(pageId).first<{ title: string; created_by: string | null }>();
@@ -229,7 +234,7 @@ export class DocRoom extends YServer {
   private async recheck(conn: Connection, shareOk: Map<string, Promise<boolean>>, reply: boolean) {
     const s = conn.state as ConnState | null;
     if (!s) return;
-    const r = await recheckConnection(this.e, this.name, s, shareOk);
+    const r = await recheckConnection(this.e, this.workspace.pageId, s, shareOk);
     if ("close" in r) return conn.close(...r.close);
     const changed = r.access !== s.access;
     if (changed) conn.setState({ ...s, access: r.access });

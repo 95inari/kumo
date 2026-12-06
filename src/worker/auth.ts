@@ -1,17 +1,21 @@
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
+import { parse as parseCookie } from "hono/utils/cookie";
 import type { AppEnv, Env, SessionInfo } from "./env";
 import type { Role, User } from "../shared/types";
+import { localRedirect } from "../shared/workspace";
 import { colorFor, isLocalHost, newId, normEmail, now, parseJson, randomToken, sha256, base64url } from "./lib/util";
 import { clientInfo, ensureDeviceId, logAccess, notifyAdmins, touchSession, type ClientInfo } from "./security";
 import { DEMO_REPO_URL, isDemo, isGuestEmail } from "./lib/demo-flags";
 import { GUEST_SESSION_TTL, INVITE_COOKIE, acceptInvite, guestChannel, hasGuestAccess, isInviteToken, maskEmail, openInvite } from "./guests";
 import { matchesTeamAccount, parseTeamSwitch, rememberTeamSource, type TeamSwitch } from "./lib/teams";
+import { findWorkspace, workspaceMemberRole, workspacePath } from "./lib/workspaces";
 
 const SESSION_COOKIE = "kumo_session";
 const OAUTH_COOKIE = "kumo_oauth";
 const TEAM_COOKIE = "kumo_team_switch";
 const SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
+const sessionCookie = (env: Env) => env.workspaceId ? `${SESSION_COOKIE}_${env.workspaceId}` : SESSION_COOKIE;
 
 export interface UserRow {
   id: string;
@@ -37,11 +41,13 @@ export const toUser = (r: UserRow): User => ({
   timezone: r.timezone ?? null,
 });
 
-const bootstrapAdmins = (env: Env) =>
-  (env.BOOTSTRAP_ADMIN_EMAILS ?? "")
-    .split(",")
-    .map(normEmail)
-    .filter(Boolean);
+const primaryAdmins = (env: Env) => (env.BOOTSTRAP_ADMIN_EMAILS ?? "").split(",").map(normEmail).filter(Boolean);
+
+export async function bootstrapAdmins(env: Env): Promise<string[]> {
+  if (!env.workspaceId) return primaryAdmins(env);
+  const workspace = await findWorkspace(env, env.workspaceId);
+  return workspace ? [workspace.owner_email] : [];
+}
 
 const allowedDomainsFromEnv = (env: Env) =>
   (env.ALLOWED_DOMAINS ?? "")
@@ -65,7 +71,8 @@ export async function resolveAllowedRole(env: Env, emailRaw: string): Promise<Ro
 /** 管理者・メンバーとしての役割（外部ゲストは含めない） */
 export async function memberRole(env: Env, emailRaw: string): Promise<"admin" | "member" | null> {
   const email = normEmail(emailRaw);
-  if (bootstrapAdmins(env).includes(email)) return "admin";
+  if (env.workspaceId) return workspaceMemberRole(env, email);
+  if (primaryAdmins(env).includes(email)) return "admin";
   // デモのゲストはメンバーとして入れる（デモモードのときだけ）
   if (isDemo(env) && isGuestEmail(email)) return "member";
   const disabled = await env.DB.prepare("SELECT 1 FROM users WHERE email = ? AND disabled = 1").bind(email).first();
@@ -82,27 +89,16 @@ export async function memberRole(env: Env, emailRaw: string): Promise<"admin" | 
 
 export async function upsertUser(env: Env, info: { email: string; name?: string; picture?: string }, role: Role): Promise<User> {
   const email = normEmail(info.email);
-  const existing = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first<UserRow>();
   const t = now();
-  if (existing) {
-    await env.DB.prepare(
-      "UPDATE users SET name = COALESCE(NULLIF(?, ''), name), avatar_url = COALESCE(?, avatar_url), role = ?, disabled = 0, last_login_at = ? WHERE id = ?",
-    )
-      .bind(info.name ?? "", info.picture ?? null, role, t, existing.id)
-      .run();
-    return toUser({ ...existing, name: info.name || existing.name, avatar_url: info.picture ?? existing.avatar_url, role, disabled: 0 });
-  }
-  const id = newId();
-  const color = colorFor(email);
-  await env.DB.prepare(
-    "INSERT INTO users (id, email, name, avatar_url, role, color, disabled, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)",
-  )
-    .bind(id, email, info.name ?? email.split("@")[0], info.picture ?? null, role, color, t, t)
-    .run();
-  return toUser({ id, email, name: info.name ?? "", avatar_url: info.picture ?? null, role, color, disabled: 0 });
+  const row = await env.DB.prepare(`
+    INSERT INTO users (id, email, name, avatar_url, role, color, disabled, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+    ON CONFLICT(email) DO UPDATE SET name = COALESCE(NULLIF(?, ''), users.name), avatar_url = COALESCE(excluded.avatar_url, users.avatar_url),
+      role = excluded.role, disabled = 0, last_login_at = excluded.last_login_at RETURNING *
+  `).bind(newId(), email, info.name ?? email.split("@")[0], info.picture ?? null, role, colorFor(email), t, t, info.name ?? "").first<UserRow>();
+  return toUser(row!);
 }
 
-export async function createSession(c: Context<AppEnv>, user: User) {
+export async function createSession(c: Context<AppEnv>, user: User, env = c.env) {
   const token = randomToken();
   const id = await sha256(token);
   const t = now();
@@ -110,15 +106,15 @@ export async function createSession(c: Context<AppEnv>, user: User) {
   const ttl = user.role === "guest" ? GUEST_SESSION_TTL : SESSION_TTL;
   const info = clientInfo(c.req.raw);
   const deviceId = ensureDeviceId(c);
-  await c.env.DB.prepare(
+  await env.DB.prepare(
     "INSERT INTO sessions (id, user_id, expires_at, created_at, user_agent, ip, country, city, device_id, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   )
     .bind(id, user.id, t + ttl, t, info.userAgent, info.ip, info.country, info.city, deviceId, t)
     .run();
-  await logAccess(c.env, { event: "login", info, userId: user.id, email: user.email, sessionId: id, deviceId });
-  c.executionCtx.waitUntil(checkNewLocation(c.env, user, info).catch((e) => console.warn("checkNewLocation", e)));
+  await logAccess(env, { event: "login", info, userId: user.id, email: user.email, sessionId: id, deviceId });
+  c.executionCtx.waitUntil(checkNewLocation(env, user, info).catch((e) => console.warn("checkNewLocation", e)));
   const url = new URL(c.req.url);
-  setCookie(c, SESSION_COOKIE, token, {
+  setCookie(c, sessionCookie(env), token, {
     httpOnly: true,
     secure: url.protocol === "https:",
     sameSite: "Lax",
@@ -144,7 +140,7 @@ async function checkNewLocation(env: Env, user: User, info: ClientInfo) {
       city
         ? t("{0}（{1}）が初めての国（{2}・{3}）からログインしました。IP: {4}", user.name, user.email, country, city, ip)
         : t("{0}（{1}）が初めての国（{2}）からログインしました。IP: {3}", user.name, user.email, country, ip),
-    bootstrapAdmins(env),
+    await bootstrapAdmins(env),
   );
 }
 
@@ -165,7 +161,7 @@ async function recordDenied(c: Context<AppEnv>, email: string, reason: string) {
           country
             ? t("未登録のアカウント（{0}）がログインしようとしました。IP: {1}（{2}）", email, ip, country)
             : t("未登録のアカウント（{0}）がログインしようとしました。IP: {1}", email, ip),
-        bootstrapAdmins(c.env),
+        await bootstrapAdmins(c.env),
       ).catch(() => {}),
     );
   }
@@ -174,9 +170,8 @@ async function recordDenied(c: Context<AppEnv>, email: string, reason: string) {
 /** Cookie からセッションを検証する。許可リストから外れたユーザーは無効 */
 export async function readSession(env: Env, cookieHeader: string | null | undefined): Promise<SessionInfo | null> {
   if (!cookieHeader) return null;
-  const m = cookieHeader.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`));
-  if (!m) return null;
-  return readSessionToken(env, decodeURIComponent(m[1]));
+  const token = parseCookie(cookieHeader, sessionCookie(env))[sessionCookie(env)];
+  return token ? readSessionToken(env, token) : null;
 }
 
 export async function readSessionToken(env: Env, token: string): Promise<SessionInfo | null> {
@@ -242,19 +237,15 @@ function appOrigin(c: Context<AppEnv>): string {
   return c.env.APP_URL?.replace(/\/$/, "") || new URL(c.req.url).origin;
 }
 
-function safeReturnTo(v: string | undefined | null): string {
-  if (!v || !v.startsWith("/") || v.startsWith("//")) return "/";
-  return v;
-}
-
 export const authRoutes = new Hono<AppEnv>();
 
-authRoutes.get("/config", (c) => {
+authRoutes.get("/config", async (c) => {
   const url = new URL(c.req.url);
+  const workspace = c.env.workspaceId ? await findWorkspace(c.env, c.env.workspaceId) : null;
   return c.json({
     google: Boolean(c.env.GOOGLE_CLIENT_ID && c.env.GOOGLE_CLIENT_SECRET),
     devLogin: devLoginEnabled(c.env, url),
-    teamName: c.env.TEAM_NAME?.trim().slice(0, 80) || url.host,
+    teamName: workspace?.name || c.env.TEAM_NAME?.trim().slice(0, 80) || url.host,
     // デモモードなら、ゲストとして試すボタンと案内を出す
     demo: isDemo(c.env) ? { repoUrl: DEMO_REPO_URL } : null,
   });
@@ -266,12 +257,12 @@ function pendingTeamSwitch(c: Context<AppEnv>, key: string) {
 }
 
 function finishTeamSwitch(c: Context<AppEnv>, user: User, team: TeamSwitch) {
-  deleteCookie(c, TEAM_COOKIE, { path: "/auth" });
+  deleteCookie(c, TEAM_COOKIE, { path: workspacePath(c.env, "/auth") });
   rememberTeamSource(c, user.id, team);
 }
 
 // Worker の入口から画面へ移動する。照合用の値は URL フラグメントのままブラウザが引き継ぐ。
-authRoutes.get("/team-switch", (c) => c.redirect("/team-switch"));
+authRoutes.get("/team-switch", (c) => c.redirect(workspacePath(c.env, "/team-switch")));
 
 // 切り替え先のセッションを照合し、必要なときに同じアカウントでのログインを案内する。
 authRoutes.post("/team-session", async (c) => {
@@ -294,13 +285,34 @@ authRoutes.post("/team-session", async (c) => {
     httpOnly: true,
     secure: url.protocol === "https:",
     sameSite: "Lax",
-    path: "/auth",
+    path: workspacePath(c.env, "/auth"),
     maxAge: 600,
   });
   return c.json({ login: key });
 });
 
 // ---- Google OAuth (Authorization Code + PKCE) ----
+interface GoogleState {
+  state: string;
+  verifier: string;
+  returnTo: string;
+  workspaceId?: string;
+  invite?: string | null;
+  team?: string;
+  switchAccount?: TeamSwitch | null;
+}
+
+function googleState(raw: string | undefined) {
+  return parseJson<GoogleState | null>(raw, null);
+}
+
+/** すべてのチームで既存の Google コールバック URL を使う。 */
+export function googleCallbackWorkspace(request: Request) {
+  const raw = parseCookie(request.headers.get("cookie") ?? "", OAUTH_COOKIE)[OAUTH_COOKIE];
+  const saved = googleState(raw);
+  return saved?.state === new URL(request.url).searchParams.get("state") ? saved?.workspaceId : undefined;
+}
+
 authRoutes.get("/google", async (c) => {
   const t = c.get("t");
   if (!c.env.GOOGLE_CLIENT_ID) return c.text(t("Google ログインが設定されていません（GOOGLE_CLIENT_ID）"), 500);
@@ -308,9 +320,12 @@ authRoutes.get("/google", async (c) => {
   const verifier = randomToken(32);
   const challenge = base64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   const team = c.req.query("team");
-  if (team && !pendingTeamSwitch(c, team)) return c.redirect("/login?error=team_expired");
-  const returnTo = team ? "/" : safeReturnTo(c.req.query("return_to"));
-  setCookie(c, OAUTH_COOKIE, JSON.stringify({ state, verifier, returnTo, team }), {
+  const switchAccount = team ? pendingTeamSwitch(c, team) : null;
+  if (team && !switchAccount) return c.redirect(workspacePath(c.env, "/login?error=team_expired"));
+  const returnTo = team ? "/" : localRedirect(c.req.query("return_to"));
+  const invite = team ? null : getCookie(c, INVITE_COOKIE) ?? null;
+  const saved: GoogleState = { state, verifier, returnTo, team, workspaceId: c.env.workspaceId, invite, switchAccount };
+  setCookie(c, OAUTH_COOKIE, JSON.stringify(saved), {
     httpOnly: true,
     secure: new URL(c.req.url).protocol === "https:",
     sameSite: "Lax",
@@ -333,18 +348,18 @@ authRoutes.get("/google", async (c) => {
 authRoutes.get("/google/callback", async (c) => {
   const raw = getCookie(c, OAUTH_COOKIE);
   deleteCookie(c, OAUTH_COOKIE, { path: "/auth" });
-  const saved = parseJson<{ state: string; verifier: string; returnTo: string; team?: string } | null>(raw, null);
+  const saved = googleState(raw);
   const failed = (error: string, email?: string) => {
     const params = new URLSearchParams({ error });
     if (email) params.set("email", email);
     if (saved?.team && error !== "team_expired") params.set("team", saved.team);
-    return c.redirect(`/login?${params}`);
+    return c.redirect(workspacePath(c.env, `/login?${params}`));
   };
   const code = c.req.query("code");
-  if (!saved || !code || c.req.query("state") !== saved.state) {
+  if (!saved || !code || c.req.query("state") !== saved.state || saved.workspaceId !== c.env.workspaceId) {
     return failed("state");
   }
-  const team = saved.team ? pendingTeamSwitch(c, saved.team) : null;
+  const team = saved.team ? saved.switchAccount ?? pendingTeamSwitch(c, saved.team) : null;
   if (saved.team && !team) return failed("team_expired");
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -374,18 +389,18 @@ authRoutes.get("/google/callback", async (c) => {
   }
   if (team && !(await matchesTeamAccount(team, info.email))) return failed("team_account");
   // 外部ゲストの招待リンクから来たとき
-  const invite = team ? null : getCookie(c, INVITE_COOKIE);
+  const invite = team ? null : saved.invite === undefined ? getCookie(c, INVITE_COOKIE) : saved.invite;
   if (invite) {
     const r = await acceptInvite(c, invite, { email: info.email, name: info.name, picture: info.picture });
     // 違うアカウントで入ったときは、招待を残したまま選び直してもらう
     if (!r.ok) {
-      if (r.error !== "invite_email") deleteCookie(c, INVITE_COOKIE, { path: "/auth" });
+      if (r.error !== "invite_email") deleteCookie(c, INVITE_COOKIE, { path: workspacePath(c.env, "/auth") });
       await logAccess(c.env, { event: "login_failed", info: clientInfo(c.req.raw), email: normEmail(info.email), deviceId: ensureDeviceId(c), detail: r.error });
-      return c.redirect(`/login?invite=1&error=${r.error}`);
+      return c.redirect(workspacePath(c.env, `/login?invite=1&error=${r.error}`));
     }
-    deleteCookie(c, INVITE_COOKIE, { path: "/auth" });
+    deleteCookie(c, INVITE_COOKIE, { path: workspacePath(c.env, "/auth") });
     await createSession(c, r.user);
-    return c.redirect(`/chat/${encodeURIComponent(r.pageId)}`);
+    return c.redirect(workspacePath(c.env, `/chat/${encodeURIComponent(r.pageId)}`));
   }
   const role = team ? await memberRole(c.env, info.email) : await resolveAllowedRole(c.env, info.email);
   if (!role) {
@@ -395,7 +410,7 @@ authRoutes.get("/google/callback", async (c) => {
   const user = await upsertUser(c.env, { email: info.email, name: info.name, picture: info.picture }, role);
   await createSession(c, user);
   if (team) finishTeamSwitch(c, user, team);
-  return c.redirect(safeReturnTo(saved.returnTo));
+  return c.redirect(workspacePath(c.env, localRedirect(saved.returnTo)));
 });
 
 // ---- 外部ゲストの招待リンク ----
@@ -412,10 +427,10 @@ authRoutes.get("/invite/:token", async (c) => {
   if ((tries ?? 0) >= 30) return c.text(t("しばらくしてからもう一度お試しください"), 429);
   if (!isInviteToken(token) || !(await openInvite(c.env, token))) {
     await logAccess(c.env, { event: "login_failed", info, deviceId: ensureDeviceId(c), detail: "invite_invalid" });
-    return c.redirect("/login?error=invite_invalid");
+    return c.redirect(workspacePath(c.env, "/login?error=invite_invalid"));
   }
-  setCookie(c, INVITE_COOKIE, token, { httpOnly: true, secure: new URL(c.req.url).protocol === "https:", sameSite: "Lax", path: "/auth", maxAge: 1800 });
-  return c.redirect("/login?invite=1");
+  setCookie(c, INVITE_COOKIE, token, { httpOnly: true, secure: new URL(c.req.url).protocol === "https:", sameSite: "Lax", path: workspacePath(c.env, "/auth"), maxAge: 1800 });
+  return c.redirect(workspacePath(c.env, "/login?invite=1"));
 });
 
 /** ログイン画面に出す招待の中身（チャンネル名・招待した人・どのメールアドレスで入るか） */
@@ -440,7 +455,7 @@ authRoutes.post("/dev-login", async (c) => {
   if (invite) {
     const r = await acceptInvite(c, invite, { email: body.email, name: body.name });
     if (!r.ok) return c.json({ error: r.error }, 403);
-    deleteCookie(c, INVITE_COOKIE, { path: "/auth" });
+    deleteCookie(c, INVITE_COOKIE, { path: workspacePath(c.env, "/auth") });
     await createSession(c, r.user);
     return c.json({ ok: true, user: r.user, pageId: r.pageId });
   }
@@ -456,7 +471,7 @@ authRoutes.post("/dev-login", async (c) => {
 });
 
 authRoutes.post("/logout", async (c) => {
-  const token = getCookie(c, SESSION_COOKIE);
+  const token = getCookie(c, sessionCookie(c.env));
   if (token) {
     const sid = await sha256(token);
     const session = await readSessionToken(c.env, token);
@@ -466,7 +481,7 @@ authRoutes.post("/logout", async (c) => {
       await logAccess(c.env, { event: "logout", info: clientInfo(c.req.raw), userId: session.user.id, email: session.user.email, sessionId: sid, deviceId: ensureDeviceId(c) });
     }
   }
-  deleteCookie(c, SESSION_COOKIE, { path: "/" });
-  deleteCookie(c, TEAM_COOKIE, { path: "/auth" });
+  deleteCookie(c, sessionCookie(c.env), { path: "/" });
+  deleteCookie(c, TEAM_COOKIE, { path: workspacePath(c.env, "/auth") });
   return c.json({ ok: true });
 });

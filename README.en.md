@@ -26,7 +26,7 @@ The UI is available in 日本語, English, 简体中文, 繁體中文, 한국어
 
 | Area | Features |
 |---|---|
-| Sign-in | Google sign-in / invite-only access for email addresses registered by an admin / allow whole domains / removing a user signs them out immediately / switch between teams with the same email |
+| Sign-in | Google sign-in / invite-only access for email addresses registered by an admin / allow whole domains / removing a user signs them out immediately / create and switch between teams with the same email |
 | Pages | Nested page tree (drag to reorder and nest) / icons and covers / favorites / recently viewed / duplicate (with subpages) / move / trash (restore, delete permanently) / templates / full-width layout / dark mode / mobile layout / install as an app on your phone's home screen or computer (PWA, [details](#use-as-an-app-pwa)) |
 | Documents | Slash menu; headings, lists, to-dos, toggles, code, tables, quotes, images, video, files; callouts; table of contents; subpages; page links; embedded boards and databases; @mentions (users and pages); Markdown import and export |
 | Collaboration | Real-time co-editing (Yjs), live cursors, who's viewing, comments (threads, replies, resolve), page history (automatic snapshots, named versions, compare, restore) |

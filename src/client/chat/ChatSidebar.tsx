@@ -1,3 +1,4 @@
+import { appPath } from "../lib/workspace";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import clsx from "clsx";
@@ -213,7 +214,7 @@ function GuestMenu({ onLanguage, onNotify }: { onLanguage: () => void; onNotify:
           onClick: async () => {
             await disableNotifications().catch(() => {});
             await Api.logout();
-            location.href = "/login";
+            location.href = appPath("/login");
           },
         },
       ]}

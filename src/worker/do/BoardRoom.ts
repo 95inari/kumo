@@ -1,3 +1,4 @@
+import { roomWorkspace } from "../lib/workspaces";
 import { YServer } from "y-partyserver";
 import type { Connection, ConnectionContext } from "partyserver";
 import * as Y from "yjs";
@@ -10,7 +11,7 @@ import { ftsUpsert } from "../lib/fts";
 import { convertTldrawRecords } from "../lib/tldraw-convert";
 import { withTrustedPresence, type PresenceUser } from "../lib/awareness";
 import { accessMessage, canWrite, connStateFrom, isRecheckRequest, recheckConnection, type ConnState } from "../lib/room";
-import { deleteUnusedBoardFiles, writeBoardFiles } from "../lib/boardFiles";
+import { deleteUnusedBoardFiles, fileKey, writeBoardFiles } from "../lib/boardFiles";
 import { defaultLocale, requestLocale, translator, type Translate } from "../i18n";
 import { m } from "../../shared/i18n";
 
@@ -88,8 +89,12 @@ export class BoardRoom extends YServer {
   /** 公開リンクで見ている人のカーソルに出す名前など（つないだときに、その人の言語で作る） */
   private guests = new WeakMap<Connection, PresenceUser>();
 
+  private team?: ReturnType<typeof roomWorkspace>;
+  private get workspace() {
+    return this.team ??= roomWorkspace((this as unknown as { env: Env }).env, this.name);
+  }
   private get e(): Env {
-    return (this as unknown as { env: Env }).env;
+    return this.workspace.env;
   }
   private get store(): SqlStorage {
     return this.ctx.storage.sql;
@@ -277,10 +282,10 @@ export class BoardRoom extends YServer {
   private async syncFileIndex(urls?: Set<string> | null) {
     const set = urls ?? (await this.fileUrls());
     if (!set) return;
-    const list = [...set].filter((u) => u.startsWith("/files/")).sort();
+    const list = [...set].filter((url) => fileKey(this.e, url)).sort();
     const h = hash(list.join("\n"));
     if (this.purged || h === this.getMeta("files_indexed")) return;
-    await writeBoardFiles(this.e, this.name, list);
+    await writeBoardFiles(this.e, this.workspace.pageId, list);
     this.setMeta("files_indexed", h);
   }
 
@@ -292,7 +297,7 @@ export class BoardRoom extends YServer {
     await this.syncFileIndex(urls);
     const pending = (JSON.parse(this.getMeta("files_gc") ?? "[]") as string[]).filter((u) => !urls.has(u));
     if (!pending.length) return;
-    await deleteUnusedBoardFiles(this.e, this.name, pending);
+    await deleteUnusedBoardFiles(this.e, this.workspace.pageId, pending);
     this.setMeta("files_gc", "[]");
   }
 
@@ -381,7 +386,7 @@ export class BoardRoom extends YServer {
   /** ボード上の文字を検索インデックスに入れ、編集した人・日時を記録する */
   private async writeIndex() {
     const env = this.e;
-    const pageId = this.name;
+    const pageId = this.workspace.pageId;
     const text = boardText(this.document.getMap<BoardElement>(BOARD_ELEMENTS).values()).slice(0, 200_000);
     const h = hash(text);
     const textChanged = h !== this.getMeta("indexed");
@@ -451,7 +456,7 @@ export class BoardRoom extends YServer {
   private async recheck(conn: Connection, shareOk: Map<string, Promise<boolean>>, reply: boolean) {
     const s = conn.state as ConnState | null;
     if (!s) return;
-    const r = await recheckConnection(this.e, this.name, s, shareOk);
+    const r = await recheckConnection(this.e, this.workspace.pageId, s, shareOk);
     if ("close" in r) return conn.close(...r.close);
     const changed = r.access !== s.access;
     if (changed) conn.setState({ ...s, access: r.access });
@@ -540,8 +545,8 @@ export class BoardRoom extends YServer {
       this.tablesReady = false;
       // ほかのボードが使っていない画像は R2 からも消す
       try {
-        await this.e.DB.prepare("DELETE FROM board_files WHERE page_id = ?").bind(this.name).run();
-        if (urls) await deleteUnusedBoardFiles(this.e, this.name, [...urls, ...pending]);
+        await this.e.DB.prepare("DELETE FROM board_files WHERE page_id = ?").bind(this.workspace.pageId).run();
+        if (urls) await deleteUnusedBoardFiles(this.e, this.workspace.pageId, [...urls, ...pending]);
       } catch (e) {
         console.error("Failed to clean up images", e);
       }

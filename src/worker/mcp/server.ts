@@ -1,3 +1,4 @@
+import { roomName, workspacePath, workspaceUrl } from "../lib/workspaces";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getServerByName } from "partyserver";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -81,7 +82,7 @@ function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean
       body = await response.json<typeof body>();
     } else if (row.type === "chat") {
       // チャンネル: 新しい 200 件ずつ（nextOffset でさらに前へ）
-      const response = await (await getServerByName(env.ChatRoom, id)).fetch(`https://do/mcp/text?offset=${offset}`);
+      const response = await (await getServerByName(env.ChatRoom, roomName(env, id))).fetch(`https://do/mcp/text?offset=${offset}`);
       if (!response.ok) throw new Error("Could not read this channel.");
       body = await response.json<typeof body>();
     } else {
@@ -226,11 +227,11 @@ export async function handleMcp(req: Request, env: Env, grant: McpGrant) {
   // 外部ゲストは AI 連携を使えない（前に作ったトークンでも）
   if (!row || !role || role === "guest") return Response.json({ error: "access_denied" }, { status: 403 });
   if (grant.generation !== undefined && grant.generation !== row.mcp_grant_generation) {
-    const metadata = new URL("/.well-known/oauth-protected-resource/mcp", env.APP_URL || req.url);
+    const metadata = new URL("/.well-known/oauth-protected-resource" + workspacePath(env, "/mcp"), env.APP_URL || req.url);
     return new Response(null, { status: 401, headers: { "WWW-Authenticate": `Bearer error="invalid_token", resource_metadata="${metadata}"` } });
   }
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
-  const origin = new URL(env.APP_URL || req.url).origin;
+  const origin = workspaceUrl(env, req.url);
   const server = workspaceServer(env, toUser({ ...row, role }), origin, grant.canWrite);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);

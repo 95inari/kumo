@@ -1,3 +1,4 @@
+import { appPath } from "../lib/workspace";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -41,7 +42,7 @@ const BoardEditor = lazy(() => import("../board/BoardEditor"));
 /** サーバーが Content-Disposition を付けるファイルをダウンロード */
 function download(url: string) {
   const a = document.createElement("a");
-  a.href = url;
+  a.href = appPath(url);
   a.rel = "noopener";
   document.body.appendChild(a);
   a.click();

@@ -1,3 +1,4 @@
+import { roomName } from "../lib/workspaces";
 /**
  * まとめる元から、前回の続きの会話を「束（スレッド・会議メモ 1 つ）」にして集める。
  *   chat:  Kumo のチャンネル（ChatRoom の /knowledge）
@@ -52,7 +53,7 @@ export async function collect(env: Env, source: KnowledgeSource, emoji: string, 
 async function collectChat(env: Env, source: KnowledgeSource, emoji: string, until: number): Promise<Collected> {
   const page = await env.DB.prepare("SELECT title FROM pages WHERE id = ? AND type = 'chat' AND archived_at IS NULL").bind(source.ref).first<{ title: string }>();
   if (!page) throw new Error("channel_not_found");
-  const stub = await getServerByName(env.ChatRoom, source.ref);
+  const stub = await getServerByName(env.ChatRoom, roomName(env, source.ref));
   const qs = new URLSearchParams({ after: source.cursor ?? "0", until: String(until), mode: source.mode, emoji });
   const res = await stub.fetch(`https://do/knowledge?${qs}`);
   if (!res.ok) throw new Error("channel_read_failed");

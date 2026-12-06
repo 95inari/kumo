@@ -1,3 +1,4 @@
+import { appPath } from "../../lib/workspace";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Link } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -684,7 +685,7 @@ export function ChoiceExternal({ block, contentRef }: { block: { props: ChoicePr
       {block.props.pageId && (
         <>
           {" → "}
-          <a href={`/p/${block.props.pageId}`}>{t("分岐先")}</a>
+          <a href={appPath(`/p/${block.props.pageId}`)}>{t("分岐先")}</a>
         </>
       )}
       {block.props.condition && t("（条件: {0}）", block.props.condition)}

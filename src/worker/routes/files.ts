@@ -3,7 +3,8 @@ import type { AppEnv } from "../env";
 import { newId } from "../lib/util";
 import { getPageAccess, canAtLeast } from "../access";
 import { readSession } from "../auth";
-import { recordBoardUpload } from "../lib/boardFiles";
+import { fileKey, recordBoardUpload } from "../lib/boardFiles";
+import { workspacePath } from "../lib/workspaces";
 
 const MAX_SIZE = 50 * 1024 * 1024;
 
@@ -37,8 +38,8 @@ fileUploadRoutes.post("/", async (c) => {
   }
   const safeName = (file.name || "file").replace(/[^\w.\-()぀-ヿ一-龯 ]+/g, "_").slice(0, 120);
   const key = `${newId()}${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}/${safeName}`;
-  const url = `/files/${key}`;
-  await c.env.FILES.put(key, file.stream(), {
+  const url = workspacePath(c.env, `/files/${key}`);
+  await c.env.FILES.put(fileKey(c.env, url)!, file.stream(), {
     httpMetadata: { contentType: file.type || "application/octet-stream" },
     customMetadata: { uploadedBy: user.id, ...(boardId ? { board: boardId } : {}), ...(channelId ? { channel: channelId } : {}) },
   });
@@ -52,7 +53,8 @@ fileUploadRoutes.post("/", async (c) => {
  */
 export const fileServeRoutes = new Hono<AppEnv>();
 fileServeRoutes.get("/*", async (c) => {
-  const key = decodeURIComponent(new URL(c.req.url).pathname.replace(/^\/files\//, ""));
+  const key = fileKey(c.env, workspacePath(c.env, new URL(c.req.url).pathname));
+  if (!key) return c.text("not found", 404);
   const obj = await c.env.FILES.get(key, { range: c.req.raw.headers, onlyIf: c.req.raw.headers });
   if (!obj) return c.text("not found", 404);
   const channel = obj.customMetadata?.channel;
