@@ -10,6 +10,12 @@
 
 **デモ**: https://kumo-demo.95inari.workers.dev （「ゲストとして試す」でログインなしで触れます。だれでも見られて、1時間ごとに最初の状態に戻ります）
 
+## Kumo かんたんツール（Windows）
+
+**[かんたんツールをダウンロード（ZIP）](docs/downloads/kumo-easy-tools.zip?raw=true)**
+
+ZIP を展開し、初めて導入する場合は「1_kumo導入マニュアル.pdf」を開いてください。導入・更新ツール、運用マニュアル、AI に導入を相談するための資料が入っています。
+
 ![ドキュメント（ほかの人のカーソルと、埋め込んだタイムライン）](docs/images/screenshot-doc.png)
 
 | ボード（Excalidraw とノードパレット） | データベース（カンバン） |
