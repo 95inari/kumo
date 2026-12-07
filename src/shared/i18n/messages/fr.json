@@ -393,6 +393,8 @@
   "ほか {0}": "+{0}",
   "ほか {0} 件": "{0, plural, one {et # autre} other {et # autres}}",
   "ほかのブラウザでも、メニューの「ホーム画面に追加」から追加できます。": "Dans les autres navigateurs, vous pouvez aussi l’ajouter avec « Ajouter à l’écran d’accueil » dans le menu.",
+  "ほかの人のカーソルを表示": "Afficher les curseurs des autres personnes",
+  "ほかの人のカーソルを非表示": "Masquer les curseurs des autres personnes",
   "または": "Ou",
   "まだありません": "Rien pour l’instant",
   "まだありません。": "Rien pour l’instant.",

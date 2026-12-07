@@ -1032,13 +1032,13 @@
     "src/client/board/ui/ConnectionBanner.tsx:31"
   ],
   "このボードはゴミ箱に移動されたため、閲覧のみに切り替えました": [
-    "src/client/board/BoardEditor.tsx:98"
+    "src/client/board/BoardEditor.tsx:104"
   ],
   "このボードは削除されました。": [
     "src/client/board/ui/ConnectionBanner.tsx:38"
   ],
   "このボードを編集できるようになりました": [
-    "src/client/board/BoardEditor.tsx:104"
+    "src/client/board/BoardEditor.tsx:110"
   ],
   "このボードを開く権限がなくなったため、これ以降の変更は保存されません。": [
     "src/client/board/ui/ConnectionBanner.tsx:31"
@@ -1237,6 +1237,12 @@
   ],
   "ほかのブラウザでも、メニューの「ホーム画面に追加」から追加できます。": [
     "src/client/components/InstallGuide.tsx:113"
+  ],
+  "ほかの人のカーソルを表示": [
+    "src/client/board/BoardEditor.tsx:182"
+  ],
+  "ほかの人のカーソルを非表示": [
+    "src/client/board/BoardEditor.tsx:188"
   ],
   "または": [
     "src/client/database/Panels.tsx:216",
@@ -2763,10 +2769,10 @@
     "src/worker/routes/databases.ts:524"
   ],
   "ボードに接続できませんでした。ページを再読み込みしてください。": [
-    "src/client/board/BoardEditor.tsx:209"
+    "src/client/board/BoardEditor.tsx:243"
   ],
   "ボードに接続中…": [
-    "src/client/board/BoardEditor.tsx:209"
+    "src/client/board/BoardEditor.tsx:243"
   ],
   "ボードの版の履歴": [
     "src/client/board/ui/BoardHistory.tsx:155"
@@ -3075,7 +3081,7 @@
     "src/client/pages/AdminSecurity.tsx:395"
   ],
   "ログインが切れているため画像をアップロードできません。別のタブでログインし直すと、自動でやり直します。": [
-    "src/client/board/sync.ts:242"
+    "src/client/board/sync.ts:244"
   ],
   "ログインせずに試せます。データはだれでも見られて、1時間ごとに消えます。": [
     "src/client/pages/LoginPage.tsx:96"
@@ -4849,7 +4855,7 @@
     "src/client/editor/schema.tsx:187"
   ],
   "版の履歴…": [
-    "src/client/board/BoardEditor.tsx:195"
+    "src/client/board/BoardEditor.tsx:228"
   ],
   "物": [
     "src/client/components/ui.tsx:267"
@@ -4895,16 +4901,16 @@
     "src/client/pages/PageHeader.tsx:37"
   ],
   "画像をアップロードしました": [
-    "src/client/board/sync.ts:220"
+    "src/client/board/sync.ts:222"
   ],
   "画像をアップロードできませんでした。この画像はほかの人には表示されず、再読み込みすると消えます。": [
-    "src/client/board/sync.ts:234"
+    "src/client/board/sync.ts:236"
   ],
   "画像をアップロードできませんでした。自動でやり直します（このタブは閉じないでください）。": [
-    "src/client/board/sync.ts:243"
+    "src/client/board/sync.ts:245"
   ],
   "画像をアップロードできませんでした（{0}）。この画像はほかの人には表示されず、再読み込みすると消えます。": [
-    "src/client/board/sync.ts:233"
+    "src/client/board/sync.ts:235"
   ],
   "画像・ファイル": [
     "src/client/import/ImportDialog.tsx:217"
@@ -5200,7 +5206,7 @@
     "src/client/database/FlowView.tsx:746"
   ],
   "編集の権限がなくなったため、閲覧のみに切り替えました": [
-    "src/client/board/BoardEditor.tsx:98",
+    "src/client/board/BoardEditor.tsx:104",
     "src/client/editor/DocEditor.tsx:104"
   ],
   "縮小（-）": [

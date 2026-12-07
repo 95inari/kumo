@@ -49,13 +49,15 @@ interface Me {
 
 interface PeerState {
   user?: { id: string; name: string; color: string; avatarUrl?: string | null };
-  pointer?: { x: number; y: number; button?: "up" | "down" };
+  pointer?: { x: number; y: number; button?: "up" | "down" } | null;
   selected?: Record<string, true>;
 }
 
 export interface BoardSync {
   onLocalChange(elements: readonly ExcalidrawElement[], appState: AppState, files: BinaryFiles): void;
   setPointer(pointer: { x: number; y: number }, button: "up" | "down"): void;
+  clearPointer(): void;
+  setPeerCursorsVisible(visible: boolean): void;
   /** アップロード中の画像がすべて終わるまで待つ（画面を離れるときに、終わるまで接続を残すため） */
   uploadsSettled(): Promise<void>;
   destroy(): void;
@@ -103,7 +105,7 @@ export function boardInitialData(doc: Y.Doc) {
   return { elements, files, scrollToContent: elements.length > 0 };
 }
 
-export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YProvider, me: Me, opts: { readOnly: boolean; pageId: string }): BoardSync {
+export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YProvider, me: Me, opts: { readOnly: boolean; pageId: string; showPeerCursors: boolean }): BoardSync {
   const yElements = doc.getMap<ExcalidrawElement>(BOARD_ELEMENTS);
   const yFiles = doc.getMap<BoardFile>(BOARD_FILES);
   /** Yjs 側にある各要素の版（ここと違う要素が「手元で変わった要素」） */
@@ -283,23 +285,34 @@ export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YP
   awareness.setLocalStateField("user", { id: me.id, name: me.name, color: me.color, avatarUrl: me.avatarUrl ?? null });
   let lastSelected = "";
   let pointerTimer = 0;
-  let pendingPointer: PeerState["pointer"] | null = null;
+  let pendingPointer: PeerState["pointer"];
+  let showPeerCursors = opts.showPeerCursors;
+  const clearPointer = () => {
+    clearTimeout(pointerTimer);
+    pointerTimer = 0;
+    pendingPointer = null;
+    if (awareness.getLocalState()?.pointer) awareness.setLocalStateField("pointer", null);
+  };
+  const onVisibilityChange = () => {
+    if (document.hidden) clearPointer();
+  };
   const onAwareness = () => {
     const collaborators = new Map<SocketId, Collaborator>();
     awareness.getStates().forEach((raw, clientId) => {
       const st = raw as PeerState;
       if (clientId === doc.clientID || !st.user) return;
       const socketId = String(clientId) as SocketId;
+      const pointer = showPeerCursors ? st.pointer : null;
       collaborators.set(socketId, {
         id: st.user.id,
         socketId,
         username: st.user.name,
         avatarUrl: st.user.avatarUrl ?? undefined,
         color: { background: st.user.color, stroke: st.user.color },
-        pointer: st.pointer ? { x: st.pointer.x, y: st.pointer.y, tool: "pointer" } : undefined,
-        button: st.pointer?.button ?? "up",
+        pointer: pointer ? { x: pointer.x, y: pointer.y, tool: "pointer" } : undefined,
+        button: pointer?.button ?? "up",
         selectedElementIds: st.selected ?? {},
-      } as Collaborator);
+      });
     });
     api.updateScene({ collaborators });
   };
@@ -308,6 +321,8 @@ export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YP
     if (origin !== "local") onAwareness();
   };
   awareness.on("change", onAwarenessChange);
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  provider.on("connection-close", clearPointer);
   onAwareness();
   // Excalidraw の読み込みが終わってから同期を始める（ここまでで準備したものを使う）
   waitReady();
@@ -324,12 +339,18 @@ export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YP
       }
     },
     setPointer(pointer, button) {
+      if (document.hidden || !Number.isFinite(pointer.x) || !Number.isFinite(pointer.y)) return;
       pendingPointer = { x: pointer.x, y: pointer.y, button };
       if (pointerTimer) return;
       pointerTimer = window.setTimeout(() => {
         pointerTimer = 0;
         if (pendingPointer) awareness.setLocalStateField("pointer", pendingPointer);
       }, 60);
+    },
+    clearPointer,
+    setPeerCursorsVisible(visible) {
+      showPeerCursors = visible;
+      onAwareness();
     },
     uploadsSettled() {
       return Promise.allSettled([...inflight]).then(() => undefined);
@@ -341,14 +362,15 @@ export function bindBoard(api: ExcalidrawImperativeAPI, doc: Y.Doc, provider: YP
         clearTimeout(timer);
         flush();
       }
-      if (pointerTimer) clearTimeout(pointerTimer);
       // やり直し待ちの画像は、もうやり直せないので確認の対象から外す（アップロード中のものは終わったときに外れる）
       if (retryTimer) clearTimeout(retryTimer);
       for (const id of failed.keys()) if (!uploading.has(id)) holdUnload(holdKey(id), false);
       yElements.unobserve(onElements);
       yFiles.unobserve(onFiles);
       awareness.off("change", onAwarenessChange);
-      awareness.setLocalStateField("pointer", null);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      provider.off("connection-close", clearPointer);
+      clearPointer();
     },
   };
 }

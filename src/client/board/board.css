@@ -37,6 +37,18 @@
   --ui-font: var(--font-sans, system-ui, sans-serif);
 }
 
+.kumo-mobile-cursor-toggle {
+  position: absolute;
+  top: var(--editor-container-padding);
+  right: var(--editor-container-padding);
+  z-index: var(--zIndex-layerUI);
+}
+/* 編集時は右端の操作ツールの隣に置く */
+.kumo-mobile-cursor-toggle[data-view-mode="false"] {
+  top: 5rem;
+  right: calc(var(--lg-button-size) + 0.5rem);
+}
+
 .kumo-overlay {
   position: absolute;
   inset: 0;

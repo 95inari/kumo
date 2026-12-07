@@ -1,10 +1,10 @@
 import { appBase, appPath } from "../lib/workspace";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as Y from "yjs";
 import YProvider from "y-partyserver/provider";
 import { useQueryClient } from "@tanstack/react-query";
-import { History } from "lucide-react";
-import { Excalidraw, MainMenu } from "@excalidraw/excalidraw";
+import { History, MousePointer2, MousePointer2Off } from "lucide-react";
+import { Button, Excalidraw, MainMenu, useDevice } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import "@excalidraw/excalidraw/index.css";
 import "./board.css";
@@ -22,6 +22,11 @@ import { excalidrawLangCode, t } from "../lib/i18n";
 (window as unknown as { EXCALIDRAW_ASSET_PATH?: string }).EXCALIDRAW_ASSET_PATH = `${location.origin}/excalidraw/`;
 
 const NUNITO = 6;
+
+function MobileCursorToggle({ viewMode, children }: { viewMode: boolean; children: ReactNode }) {
+  const { editor } = useDevice();
+  return editor.isMobile ? <div className="kumo-mobile-cursor-toggle" data-view-mode={viewMode}>{children}</div> : null;
+}
 
 /**
  * ボード（Excalidraw）。ドキュメントと同じく Yjs（BoardRoom）で複数人が同時に編集できる。
@@ -55,6 +60,7 @@ export default function BoardEditor({
   /** 増やすとサーバーの内容で開き直す */
   const [generation, setGeneration] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [showPeerCursors, setShowPeerCursors] = useState(true);
   const [conn, setConn] = useState<{ doc: Y.Doc; provider: YProvider; synced: boolean; failed: boolean } | null>(null);
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const [net, setNet] = useState<NetState | null>(null);
@@ -143,7 +149,7 @@ export default function BoardEditor({
   // 接続できて Excalidraw が準備できたら同期を始める（閲覧のみ ↔ 編集できる が変わったら結び直す。そのままだと編集しても保存されない）
   useEffect(() => {
     if (!api || !conn?.synced) return;
-    const s = bindBoard(api, conn.doc, conn.provider, me, { readOnly: ro, pageId });
+    const s = bindBoard(api, conn.doc, conn.provider, me, { readOnly: ro, pageId, showPeerCursors });
     syncRef.current = s;
     if (import.meta.env.DEV) (window as unknown as { __kumoBoard?: unknown }).__kumoBoard = { api, doc: conn.doc, provider: conn.provider };
     return () => {
@@ -171,20 +177,47 @@ export default function BoardEditor({
     [conn?.synced, conn?.doc],
   );
   const ready = !!conn?.synced && !!api;
+  const viewMode = ro || locked;
+  const clearPointer = () => syncRef.current?.clearPointer();
+  const showCursorsLabel = t("ほかの人のカーソルを表示");
+  const cursorToggle = (
+    <Button
+      className={showPeerCursors ? "active shrink-0 self-center" : "shrink-0 self-center"}
+      aria-label={showCursorsLabel}
+      aria-pressed={showPeerCursors}
+      title={showPeerCursors ? t("ほかの人のカーソルを非表示") : showCursorsLabel}
+      onSelect={() => {
+        const visible = !showPeerCursors;
+        setShowPeerCursors(visible);
+        syncRef.current?.setPeerCursorsVisible(visible);
+      }}
+    >
+      {showPeerCursors ? <MousePointer2 aria-hidden /> : <MousePointer2Off aria-hidden />}
+    </Button>
+  );
   return (
-    <div ref={containerRef} className="kumo-board h-full w-full relative" style={{ isolation: "isolate" }}>
+    <div
+      ref={containerRef}
+      className="kumo-board h-full w-full relative"
+      style={{ isolation: "isolate" }}
+      onPointerOut={(event) => {
+        if (event.target instanceof HTMLCanvasElement) clearPointer();
+      }}
+      onPointerCancel={clearPointer}
+    >
       {conn?.synced && (
         <Excalidraw
           excalidrawAPI={setApi}
           theme={theme.isDark ? "dark" : "light"}
           langCode={excalidrawLangCode}
-          viewModeEnabled={ro || locked}
+          viewModeEnabled={viewMode}
           isCollaborating
           autoFocus={!embedded}
           handleKeyboardGlobally={!embedded}
           initialData={initialData}
           onChange={(elements, appState, files) => syncRef.current?.onLocalChange(elements, appState, files)}
           onPointerUpdate={(p) => syncRef.current?.setPointer(p.pointer, p.button)}
+          renderTopRightUI={(isMobile) => isMobile ? null : cursorToggle}
           UIOptions={{
             canvasActions: { loadScene: false, saveToActiveFile: false, toggleTheme: false, clearCanvas: false, export: false, saveAsImage: true, changeViewBackgroundColor: true },
           }}
@@ -199,6 +232,7 @@ export default function BoardEditor({
             <MainMenu.DefaultItems.ChangeCanvasBackground />
             <MainMenu.DefaultItems.Help />
           </MainMenu>
+          <MobileCursorToggle viewMode={viewMode}>{cursorToggle}</MobileCursorToggle>
         </Excalidraw>
       )}
       {ready && !ro && !locked && <BoardOverlay api={api!} embedded={!!embedded} containerRef={containerRef} />}
