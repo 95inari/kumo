@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { newId } from "../lib/util";
-import { getPageAccess, canAtLeast } from "../access";
+import { getPageAccess, canAtLeast, isInsidePrivateChat } from "../access";
 import { readSession } from "../auth";
 import { fileKey, recordBoardUpload } from "../lib/boardFiles";
 import { workspacePath } from "../lib/workspaces";
@@ -57,15 +57,16 @@ fileServeRoutes.get("/*", async (c) => {
   if (!key) return c.text("not found", 404);
   const obj = await c.env.FILES.get(key, { range: c.req.raw.headers, onlyIf: c.req.raw.headers });
   if (!obj) return c.text("not found", 404);
-  const channel = obj.customMetadata?.channel;
-  if (channel) {
+  const board = obj.customMetadata?.board;
+  const restrictedPage = obj.customMetadata?.channel || (board && await isInsidePrivateChat(c.env, board) ? board : undefined);
+  if (restrictedPage) {
     const session = await readSession(c.env, c.req.header("cookie"));
-    if (!session || !canAtLeast((await getPageAccess(c.env, session.user, channel)).access, "view")) return c.text("not found", 404);
+    if (!session || !canAtLeast((await getPageAccess(c.env, session.user, restrictedPage)).access, "view")) return c.text("not found", 404);
   }
   const headers = new Headers();
   obj.writeHttpMetadata(headers);
   headers.set("etag", obj.httpEtag);
-  headers.set("cache-control", "private, max-age=31536000, immutable");
+  headers.set("cache-control", restrictedPage ? "private, no-store" : "private, max-age=31536000, immutable");
   headers.set("x-content-type-options", "nosniff");
   // SVG/HTML などに仕込まれたスクリプトを実行させない
   headers.set("content-security-policy", "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox");

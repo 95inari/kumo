@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import clsx from "clsx";
 import { Bookmark, BookmarkCheck, Copy, DatabaseZap, FileIcon, Link2, MessageSquareReply, MoreHorizontal, Pencil, Pin, PinOff, SmilePlus, Trash2 } from "lucide-react";
@@ -8,7 +8,7 @@ import type { User } from "../../shared/types";
 import { formatDateTime, t } from "../lib/i18n";
 import { Avatar, EmojiPicker, Menu, Popover, Sheet, Tag, toast, type MenuItem } from "../components/ui";
 import { openPeek } from "../database/peek";
-import { MessageBody, decodeMentions } from "./body";
+import { ChatNames, MessageBody, decodeMentions, type GroupMention } from "./body";
 import { Composer } from "./Composer";
 
 const timeOf = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -27,7 +27,6 @@ export interface MessageActions {
   isSaved: (seq: number) => boolean;
   startEdit: (seq: number) => void;
   stopEdit: () => void;
-  channelName: (id: string) => string | undefined;
   channels: { id: string; name: string }[];
 }
 
@@ -58,6 +57,7 @@ export function MessageItem({
   inThread?: boolean;
 }) {
   const navigate = useNavigate();
+  const names = useContext(ChatNames);
   const [reactAnchor, setReactAnchor] = useState<HTMLElement | null>(null);
   const [moreEmoji, setMoreEmoji] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
@@ -102,7 +102,7 @@ export function MessageItem({
   ];
   const closeSheet = () => setSheet(false);
   const copyText = () =>
-    void navigator.clipboard.writeText(decodeMentions(m.body, userById, new Map(), actions.channelName)).then(() => toast(t("テキストをコピーしました")));
+    void navigator.clipboard.writeText(decodeMentions(m.body, userById, names)).then(() => toast(t("テキストをコピーしました")));
   const sheetItems: MenuItem[] = [
     ...(!inThread && actions.openThread && canWrite ? [{ label: t("スレッドで返信"), icon: <MessageSquareReply size={15} />, onClick: () => actions.openThread?.(m.seq) }] : []),
     ...(m.body ? [{ label: t("テキストをコピー"), icon: <Copy size={15} />, onClick: copyText }] : []),
@@ -444,18 +444,24 @@ function ToolButton({ title, onClick, active, children }: { title: string; onCli
 }
 
 function EditBox({ m, userById, actions }: { m: ChatMessage; userById: (id: string) => User | undefined; actions: MessageActions }) {
+  const names = useContext(ChatNames);
   const [picked] = useState(() => new Map<string, string>());
   const [channels] = useState(() => new Map<string, string>());
-  const [initial] = useState(() => decodeMentions(m.body, userById, picked, actions.channelName, channels));
+  const [{ text, groups }] = useState(() => {
+    const groups: GroupMention[] = [];
+    const text = decodeMentions(m.body, userById, { ...names, users: picked, channels, groups });
+    return { text, groups };
+  });
   return (
     <>
       <Composer
         compact
         autoFocus
         placeholder=""
-        initial={initial}
+        initial={text}
         picked={picked}
         pickedChannels={channels}
+        groupMentions={groups}
         channels={actions.channels}
         onCancel={actions.stopEdit}
         onSend={(body) => {

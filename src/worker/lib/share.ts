@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { isInsidePrivateChat } from "../access";
 
 /**
  * Web公開リンク（share token）で pageId を閲覧してよいか。
@@ -7,7 +8,7 @@ import type { Env } from "../env";
  */
 export async function canViewWithShareToken(env: Env, token: string, pageId: string): Promise<boolean> {
   const shared = await env.DB.prepare("SELECT id FROM pages WHERE share_token = ? AND archived_at IS NULL").bind(token).first<{ id: string }>();
-  if (!shared) return false;
+  if (!shared || await isInsidePrivateChat(env, pageId)) return false;
   if (shared.id === pageId) return true;
   const { results } = await env.DB.prepare(
     `WITH RECURSIVE chain(id, parent_id, restricted, archived_at, depth) AS (

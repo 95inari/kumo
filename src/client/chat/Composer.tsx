@@ -1,17 +1,36 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
-import { AtSign, Bold, Code, Hash, Italic, Link2, List, ListOrdered, Paperclip, SendHorizontal, Smile, SquareCode, Strikethrough, TextQuote, Type, X } from "lucide-react";
+import { AtSign, Bold, Code, Hash, Italic, Link2, List, ListOrdered, Paperclip, SendHorizontal, Smile, SquareCode, Strikethrough, TextQuote, Type, Users, X } from "lucide-react";
 import { CHAT_MAX_BODY, CHAT_MAX_FILES, type ChatFile } from "../../shared/chat";
 import { uploadFile } from "../lib/api";
 import { useApp } from "../lib/app";
 import { t } from "../lib/i18n";
 import { Avatar, EmojiPicker, Popover, Spinner, toast } from "../components/ui";
-import { encodeMentions } from "./body";
+import { readLocal, writeLocal } from "../database/hooks";
+import { useChatGroups } from "./api";
+import { encodeMentions, shiftGroupMentions, type GroupMention } from "./body";
 
-const DRAFT_PREFIX = "kumo.chat.draft.";
+const LEGACY_DRAFT_PREFIX = "kumo.chat.draft.";
+const DRAFT_PREFIX = "kumo.chat.message-draft.";
 const TYPING_EVERY = 3000;
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 const mod = isMac ? "⌘" : "Ctrl+";
+
+type Draft = { text: string; mentions: GroupMention[] };
+
+function editedMentions(draft: Draft, next: string, caret = next.length): GroupMention[] {
+  if (!draft.mentions.length || draft.text === next) return draft.mentions;
+  const previous = draft.text;
+  let start = 0;
+  while (start < caret && start < previous.length && previous[start] === next[start]) start++;
+  let oldEnd = previous.length;
+  let newEnd = next.length;
+  while (oldEnd > start && newEnd > start && previous[oldEnd - 1] === next[newEnd - 1]) {
+    oldEnd--;
+    newEnd--;
+  }
+  return shiftGroupMentions(draft.mentions, start, oldEnd, newEnd - start);
+}
 
 /**
  * メッセージの入力欄。Shift+Enter（または ⌘/Ctrl+Enter）で送信し、Enter は改行（変換中の Enter は変換の確定）。
@@ -27,6 +46,7 @@ export function Composer({
   initial = "",
   picked: initialPicked,
   pickedChannels: initialChannels,
+  groupMentions: initialGroups = [],
   onCancel,
   autoFocus,
   compact,
@@ -42,6 +62,7 @@ export function Composer({
   initial?: string;
   picked?: Map<string, string>;
   pickedChannels?: Map<string, string>;
+  groupMentions?: GroupMention[];
   onCancel?: () => void;
   autoFocus?: boolean;
   compact?: boolean;
@@ -54,8 +75,22 @@ export function Composer({
   channelId?: string;
 }) {
   const { users } = useApp();
+  const groups = useChatGroups();
   const editing = !!initialPicked;
-  const [text, setText] = useState(() => (draftKey ? (localStorage.getItem(DRAFT_PREFIX + draftKey) ?? initial) : initial));
+  const [draft, setDraft] = useState<Draft>(() => {
+    if (!draftKey) return { text: initial, mentions: initialGroups };
+    const saved = readLocal(DRAFT_PREFIX + draftKey);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved) as Draft;
+        if (typeof parsed.text === "string" && Array.isArray(parsed.mentions)) return parsed;
+      } catch {
+        /* 読めない下書きは旧形式を確認する。 */
+      }
+    }
+    return { text: readLocal(LEGACY_DRAFT_PREFIX + draftKey) ?? initial, mentions: initialGroups };
+  });
+  const { text, mentions } = draft;
   const [files, setFiles] = useState<ChatFile[]>([]);
   const [uploading, setUploading] = useState(0);
   const [suggest, setSuggest] = useState<{ kind: "@" | "#"; start: number; query: string } | null>(null);
@@ -83,15 +118,11 @@ export function Composer({
   useEffect(() => {
     if (!draftKey) return;
     const timer = setTimeout(() => {
-      try {
-        if (text.trim()) localStorage.setItem(DRAFT_PREFIX + draftKey, text);
-        else localStorage.removeItem(DRAFT_PREFIX + draftKey);
-      } catch {
-        /* いっぱいなら覚えない */
-      }
+      writeLocal(DRAFT_PREFIX + draftKey, text.trim() ? JSON.stringify(draft) : null);
+      writeLocal(LEGACY_DRAFT_PREFIX + draftKey, null);
     }, 300);
     return () => clearTimeout(timer);
-  }, [text, draftKey]);
+  }, [draft, draftKey, text]);
 
   // 編集を始めたら、文章の最後にカーソルを置く
   useEffect(() => {
@@ -102,21 +133,30 @@ export function Composer({
   }, [autoFocus]);
 
   const q = suggest?.query.toLowerCase() ?? "";
-  const userCandidates =
-    suggest?.kind === "@" ? users.filter((u) => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().startsWith(q)).slice(0, 6) : [];
-  const channelCandidates = suggest?.kind === "#" ? channels.filter((c) => !q || c.name.toLowerCase().includes(q)).slice(0, 6) : [];
-  const candidateCount = suggest?.kind === "@" ? userCandidates.length : channelCandidates.length;
+  const candidates = suggest?.kind === "@"
+    ? [
+        ...users.filter((u) => u.name.toLowerCase().includes(q) || u.email.toLowerCase().startsWith(q)).slice(0, 6).map((user) => ({ kind: "user" as const, ...user })),
+        ...(groups ?? []).filter((g) => g.name.toLowerCase().includes(q)).slice(0, 6).map((group) => ({ kind: "group" as const, ...group })),
+      ]
+    : suggest?.kind === "#"
+      ? channels.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 6).map((channel) => ({ kind: "channel" as const, ...channel }))
+      : [];
+  const candidateCount = candidates.length;
 
   const updateSuggest = (value: string, caret: number) => {
     const before = value.slice(0, caret);
-    const m = /(^|\s)([@#])([^\s@#]{0,30})$/.exec(before);
-    setSuggest(m ? { kind: m[2] as "@" | "#", start: caret - m[3].length - 1, query: m[3] } : null);
+    const m = /(^|\s)(?:@([^@#\r\n]{0,60})|#([^\s@#]{0,30}))$/.exec(before);
+    const query = m?.[2] ?? m?.[3] ?? "";
+    const start = caret - query.length - 1;
+    setSuggest(m && !mentions.some((mention) => mention.start === start && query.startsWith(mention.name))
+      ? { kind: m[2] !== undefined ? "@" : "#", start, query }
+      : null);
     setActive(0);
   };
 
   /** 文章を置き換え、カーソル（選択）を決める */
-  const replace = (next: string, selStart: number, selEnd = selStart) => {
-    setText(next);
+  const replace = (next: string, selStart: number, selEnd = selStart, nextMentions = editedMentions(draft, next)) => {
+    setDraft({ text: next, mentions: nextMentions });
     requestAnimationFrame(() => {
       ref.current?.focus();
       ref.current?.setSelectionRange(selStart, selEnd);
@@ -126,21 +166,17 @@ export function Composer({
   const pickSuggestion = (i: number) => {
     if (!suggest || !ref.current) return;
     const caret = ref.current.selectionStart;
-    let name: string;
-    if (suggest.kind === "@") {
-      const u = userCandidates[i];
-      if (!u) return;
-      name = u.name;
-      picked.current.set(u.name, u.id);
-    } else {
-      const c = channelCandidates[i];
-      if (!c) return;
-      name = c.name;
-      pickedChannels.current.set(c.name, c.id);
-    }
+    const candidate = candidates[i];
+    if (!candidate) return;
+    const { name, id, kind } = candidate;
+    if (kind === "user") picked.current.set(name, id);
+    if (kind === "channel") pickedChannels.current.set(name, id);
     const insert = `${suggest.kind}${name} `;
+    const updated = shiftGroupMentions(mentions, suggest.start, caret, insert.length);
+    if (kind === "group") updated.push({ start: suggest.start, id, name });
     setSuggest(null);
-    replace(text.slice(0, suggest.start) + insert + text.slice(caret), suggest.start + insert.length);
+    const end = suggest.start + insert.length;
+    replace(text.slice(0, suggest.start) + insert + text.slice(caret), end, end, updated);
   };
 
   /** 選んでいる文字を記号で囲む（選んでいなければ記号の間にカーソル） */
@@ -149,7 +185,9 @@ export function Composer({
     if (!el) return;
     const { selectionStart: s, selectionEnd: e } = el;
     const sel = text.slice(s, e);
-    replace(text.slice(0, s) + before + sel + after + text.slice(e), s + before.length, s + before.length + sel.length);
+    const shifted = shiftGroupMentions(mentions, s, s, before.length);
+    const nextGroups = shiftGroupMentions(shifted, e + before.length, e + before.length, after.length);
+    replace(text.slice(0, s) + before + sel + after + text.slice(e), s + before.length, s + before.length + sel.length, nextGroups);
   };
 
   /** 選んでいる行の頭に記号を付ける（箇条書き・引用など） */
@@ -159,9 +197,16 @@ export function Composer({
     const s = text.lastIndexOf("\n", el.selectionStart - 1) + 1;
     const nl = text.indexOf("\n", el.selectionEnd);
     const e = nl === -1 ? text.length : nl;
-    const lines = text.slice(s, e).split("\n").map((l, i) => prefix(i) + l);
+    let lineStart = s;
+    let nextGroups = mentions;
+    const lines = text.slice(s, e).split("\n").map((line, i) => {
+      const mark = prefix(i);
+      nextGroups = shiftGroupMentions(nextGroups, lineStart, lineStart, mark.length);
+      lineStart += mark.length + line.length + 1;
+      return mark + line;
+    });
     const block = lines.join("\n");
-    replace(text.slice(0, s) + block + text.slice(e), s + block.length);
+    replace(text.slice(0, s) + block + text.slice(e), s + block.length, s + block.length, nextGroups);
   };
 
   const insertAtCaret = (str: string) => {
@@ -169,7 +214,7 @@ export function Composer({
     const s = el?.selectionStart ?? text.length;
     const e = el?.selectionEnd ?? text.length;
     const next = text.slice(0, s) + str + text.slice(e);
-    replace(next, s + str.length);
+    replace(next, s + str.length, s + str.length, shiftGroupMentions(mentions, s, e, str.length));
     if (/[@#]$/.test(str)) updateSuggest(next, s + str.length);
   };
 
@@ -214,16 +259,19 @@ export function Composer({
   };
 
   const submit = () => {
-    const body = encodeMentions(text.trim(), picked.current, pickedChannels.current);
+    const body = encodeMentions(text, picked.current, pickedChannels.current, mentions).trim();
     if (disabled || (!body && !files.length) || uploading) return;
     if (body.length > CHAT_MAX_BODY) return toast(t("メッセージが長すぎます（{0} 字まで）", CHAT_MAX_BODY), "error");
     onSend(body, files);
     fileSlots.current = 0;
-    setText("");
+    setDraft({ text: "", mentions: [] });
     setFiles([]);
     setSuggest(null);
     lastTyping.current = 0;
-    if (draftKey) localStorage.removeItem(DRAFT_PREFIX + draftKey);
+    if (draftKey) {
+      writeLocal(DRAFT_PREFIX + draftKey, null);
+      writeLocal(LEGACY_DRAFT_PREFIX + draftKey, null);
+    }
   };
 
   const tools: { icon: ReactNode; label: string; run: () => void }[] = [
@@ -271,36 +319,21 @@ export function Composer({
         </div>
       )}
       {suggest && candidateCount > 0 && (
-        <div className="absolute bottom-full left-2 mb-1 popover p-1 w-72 z-20">
-          <div className="px-2 py-1 text-[11px] text-faint">{suggest.kind === "@" ? t("メンバー") : t("チャンネル::複数")}</div>
-          {suggest.kind === "@"
-            ? userCandidates.map((u, i) => (
-                <button
-                  key={u.id}
-                  className={clsx("menu-item", i === active && "active-bg")}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    pickSuggestion(i);
-                  }}
-                >
-                  <Avatar user={u} size={20} />
-                  <span className="truncate">{u.name}</span>
-                  <span className="text-xs text-faint truncate">{u.email}</span>
-                </button>
-              ))
-            : channelCandidates.map((c, i) => (
-                <button
-                  key={c.id}
-                  className={clsx("menu-item", i === active && "active-bg")}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    pickSuggestion(i);
-                  }}
-                >
-                  <Hash size={15} className="text-faint" />
-                  <span className="truncate">{c.name}</span>
-                </button>
-              ))}
+        <div className="absolute bottom-full left-2 mb-1 popover p-1 w-72 max-w-[calc(100%-1rem)] max-h-64 overflow-y-auto z-20">
+          <div className="px-2 py-1 text-[11px] text-faint">{suggest.kind === "@" ? t("メンション") : t("チャンネル::複数")}</div>
+          {candidates.map((candidate, i) => (
+            <button
+              key={`${candidate.kind}:${candidate.id}`}
+              className={clsx("menu-item", i === active && "active-bg")}
+              ref={i === active ? (el) => { el?.scrollIntoView({ block: "nearest" }); } : undefined}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pickSuggestion(i)}
+            >
+              {candidate.kind === "user" ? <Avatar user={candidate} size={20} /> : candidate.kind === "group" ? <Users size={16} className="text-soft shrink-0" /> : <Hash size={15} className="text-faint shrink-0" />}
+              <span className="truncate">{candidate.name}</span>
+              {candidate.kind !== "channel" && <span className="text-xs text-faint truncate">{candidate.kind === "user" ? candidate.email : t("ユーザーグループ")}</span>}
+            </button>
+          ))}
         </div>
       )}
       {showTools && (
@@ -350,7 +383,8 @@ export function Composer({
         aria-label={placeholder || t("メッセージ")}
         className={clsx("block w-full resize-none bg-transparent outline-none px-3 text-[14px] leading-relaxed", compact ? "py-1.5" : "py-2")}
         onChange={(e) => {
-          setText(e.target.value);
+          const next = e.target.value;
+          setDraft({ text: next, mentions: editedMentions(draft, next, e.target.selectionStart) });
           updateSuggest(e.target.value, e.target.selectionStart);
           if (onTyping && e.target.value.trim() && Date.now() - lastTyping.current > TYPING_EVERY) {
             lastTyping.current = Date.now();

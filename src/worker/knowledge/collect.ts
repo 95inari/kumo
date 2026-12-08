@@ -6,7 +6,7 @@ import { roomName } from "../lib/workspaces";
  * 書いている途中の会話を拾わないよう、1 時間より前のものだけを読む。
  */
 import { getServerByName } from "partyserver";
-import { plainBody } from "../../shared/chat";
+import { groupMentionIds, mentionIds, plainBody } from "../../shared/chat";
 import type { Env } from "../env";
 import type { KnowledgeSource } from "./types";
 
@@ -59,7 +59,14 @@ async function collectChat(env: Env, source: KnowledgeSource, emoji: string, unt
   if (!res.ok) throw new Error("channel_read_failed");
   const data = await res.json<{ units: { root: number; at: number; messages: { seq: number; userId: string; body: string; at: number }[] }[]; last: number }>();
   const units = data.units.slice(0, MAX_UNITS);
-  const who = await names(env, [...new Set(units.flatMap((u) => u.messages.flatMap((m) => [m.userId, ...[...m.body.matchAll(/<@([A-Za-z0-9_-]+)>/g)].map((x) => x[1])])))]);
+  const messages = units.flatMap((u) => u.messages);
+  const groupIds = [...new Set(messages.flatMap((m) => groupMentionIds(m.body)))];
+  const [who, groups] = await Promise.all([
+    names(env, [...new Set(messages.flatMap((m) => [m.userId, ...mentionIds(m.body)]))]),
+    groupIds.length ? env.DB.prepare("SELECT id, name FROM user_groups WHERE id IN (SELECT value FROM json_each(?))")
+      .bind(JSON.stringify(groupIds)).all<{ id: string; name: string }>() : null,
+  ]);
+  const groupNames = new Map(groups?.results.map((g) => [g.id, g.name]));
   // 読み切れなかった分は次の回に（束の数で打ち切ったら、最後に読んだ束の番号まで進める）
   const cursor = data.units.length > MAX_UNITS ? String(units.at(-1)!.root) : String(data.last);
   return {
@@ -69,7 +76,7 @@ async function collectChat(env: Env, source: KnowledgeSource, emoji: string, unt
       url: `/chat/${source.ref}?m=${u.root}`,
       label: `#${page.title}`,
       at: u.at,
-      messages: u.messages.map((m) => ({ author: who.get(m.userId) ?? m.userId, text: plainBody(m.body, (id) => who.get(id)), at: m.at })),
+      messages: u.messages.map((m) => ({ author: who.get(m.userId) ?? m.userId, text: plainBody(m.body, (id) => who.get(id), (id) => groupNames.get(id)), at: m.at })),
     })),
   };
 }

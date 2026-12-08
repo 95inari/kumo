@@ -48,6 +48,7 @@ export async function runKnowledgeSource(env: Env, source: KnowledgeSource, sett
     if (!llmConfigured(env)) throw new Error("anthropic_api_key_missing");
     const owner = await ownerOf(env, source.owner_id);
     if (!owner) throw new Error("owner_unavailable");
+    if (source.kind === "chat" && "error" in (await pageFor(env, owner, source.ref, "view"))) throw new Error("channel_not_found");
     const t = translator(userLocale(env, owner.locale));
     const db = await pageFor(env, owner, source.database_id, "edit");
     if ("error" in db) throw new Error("knowledge_database_unavailable");

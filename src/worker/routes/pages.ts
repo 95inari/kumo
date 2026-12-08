@@ -6,7 +6,7 @@ import { H_USER } from "../env";
 import type { Access, PageType, User, SearchResult, Notification } from "../../shared/types";
 import { atLeast } from "../../shared/types";
 import { guestPeers } from "../guests";
-import { getAccessMap, getPageAccess } from "../access";
+import { getAccessMap, getPageAccess, isInsidePrivateChat } from "../access";
 import { notify } from "../hub";
 import { headerJson, newId, normEmail, now, parseJson, randomToken } from "../lib/util";
 import { ftsDelete, ftsSetTitle } from "../lib/fts";
@@ -526,6 +526,10 @@ pageRoutes.put("/pages/:id/permissions", async (c) => {
     stmts.push(c.env.DB.prepare("INSERT OR REPLACE INTO page_permissions (page_id, email, access) VALUES (?, ?, ?)").bind(id, normEmail(p.email), p.access));
   }
   await c.env.DB.batch(stmts);
+  if (r.row.type === "chat") {
+    const room = await getServerByName(c.env.ChatRoom, roomName(c.env, id));
+    await room.recheckConnections();
+  }
   // 新しく共有された人へ通知
   for (const p of body.permissions ?? []) {
     const email = normEmail(p.email);
@@ -548,6 +552,7 @@ pageRoutes.post("/pages/:id/share", async (c) => {
   const r = await requirePage(c.env, user, id, "full");
   if ("error" in r) return c.json({ error: r.error }, 403);
   const { enabled } = await c.req.json<{ enabled: boolean }>();
+  if (enabled && await isInsidePrivateChat(c.env, id)) return c.json({ error: "forbidden" }, 403);
   const token = enabled ? (r.row.share_token ?? randomToken(18)) : null;
   await c.env.DB.prepare("UPDATE pages SET share_token = ? WHERE id = ?").bind(token, id).run();
   return c.json({ shareToken: token });
@@ -636,7 +641,8 @@ pageRoutes.get("/notifications", async (c) => {
   )
     .bind(user.id)
     .all<Record<string, unknown>>();
-  const out: Notification[] = results.map((n) => ({
+  const access = await getAccessMap(c.env, user);
+  const out: Notification[] = results.filter((n) => !n.page_id || (n.page_title != null && access.get(n.page_id as string) !== "none")).map((n) => ({
     id: n.id as string,
     kind: n.kind as Notification["kind"],
     pageId: (n.page_id as string) ?? null,

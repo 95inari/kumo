@@ -32,7 +32,6 @@ function useWide() {
  */
 export default function ChatPage({ section }: { section?: Section }) {
   const { id } = useParams();
-  const { setViewingPage } = useApp();
   const overview = useChatOverview();
   const wide = useWide();
 
@@ -40,11 +39,6 @@ export default function ChatPage({ section }: { section?: Section }) {
   useEffect(() => {
     if (id) localStorage.setItem(LAST_KEY, id);
   }, [id]);
-  // 開いている会話をハブに知らせる（DM はほかの人には配られず、通知を送るかどうかにだけ使う）
-  useEffect(() => {
-    setViewingPage(id ?? null);
-    return () => setViewingPage(null);
-  }, [id, setViewingPage]);
   useEffect(() => {
     if (!id && !section) document.title = `${t("チャット")} - Kumo`;
   }, [id, section]);

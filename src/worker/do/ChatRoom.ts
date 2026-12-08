@@ -6,6 +6,7 @@ import {
   CHAT_MAX_BODY,
   CHAT_MAX_FILES,
   CHAT_PAGE,
+  groupMentionIds,
   mentionIds,
   plainBody,
   type ChatClientMessage,
@@ -14,7 +15,7 @@ import {
   type ChatServerMessage,
 } from "../../shared/chat";
 import type { User } from "../../shared/types";
-import { getPageAccess } from "../access";
+import { isInsidePrivateChat, pageViewers } from "../access";
 import { toUser, type UserRow } from "../auth";
 import { notify, notifyUsers } from "../hub";
 import { deliverChatNotices, type NoticeReason } from "../notify";
@@ -141,7 +142,14 @@ export class ChatRoom extends Server<Env> {
 
   private broadcastMessage(row: Row | undefined) {
     if (!row) return;
-    this.broadcast(JSON.stringify({ t: "msg", message: this.toMessages([row])[0] } satisfies ChatServerMessage));
+    this.broadcastChat({ t: "msg", message: this.toMessages([row])[0] });
+  }
+
+  private broadcastChat(message: ChatServerMessage, except?: string) {
+    for (const conn of this.getConnections()) {
+      const state = conn.state as ConnState | null;
+      if (conn.id !== except && state?.user && state.access !== "none") this.send(conn, message);
+    }
   }
 
   /** 新しい順に count 件（古い順に並べて返す） */
@@ -187,6 +195,7 @@ export class ChatRoom extends Server<Env> {
         const files = cleanFiles(this.workspace.env, msg.files);
         if (!id || (!body && !files.length)) return fail("empty", id);
         if (body.length > CHAT_MAX_BODY) return fail("too_long", id);
+        if (user.role === "guest" && groupMentionIds(body).length) return fail("forbidden", id);
         // 同じ送信が二度届いたら、前の分を返す
         const dup = this.rows("SELECT * FROM messages WHERE user_id = ? AND id = ?", user.id, id)[0];
         if (dup) return this.send(conn, { t: "msg", message: this.toMessages([dup])[0] });
@@ -220,6 +229,7 @@ export class ChatRoom extends Server<Env> {
         if (!row || row.deleted_at || row.user_id !== user.id || !canWrite(s)) return fail("forbidden");
         if (!body && JSON.parse(row.files).length === 0) return fail("empty");
         if (body.length > CHAT_MAX_BODY) return fail("too_long");
+        if (user.role === "guest" && groupMentionIds(body).length) return fail("forbidden");
         this.store.exec("UPDATE messages SET body = ?, edited_at = ? WHERE seq = ?", body, Date.now(), row.seq);
         const updated = this.one(row.seq)!;
         this.broadcastMessage(updated);
@@ -280,7 +290,7 @@ export class ChatRoom extends Server<Env> {
       case "typing": {
         if (!canWrite(s)) return;
         const parent = msg.parent != null ? Math.floor(Number(msg.parent) || 0) || null : null;
-        this.broadcast(JSON.stringify({ t: "typing", userId: user.id, parent } satisfies ChatServerMessage), [conn.id]);
+        this.broadcastChat({ t: "typing", userId: user.id, parent }, conn.id);
         return;
       }
       case "pin": {
@@ -310,6 +320,19 @@ export class ChatRoom extends Server<Env> {
     return new Map(results.map((r) => [r.id, r.name]));
   }
 
+  private async textNames(bodies: string[], authors: string[] = []) {
+    const groups = [...new Set(bodies.flatMap(groupMentionIds))];
+    const [users, listed] = await Promise.all([
+      this.names([...new Set([...authors, ...bodies.flatMap(mentionIds)])]),
+      groups.length
+        ? this.workspace.env.DB.prepare("SELECT id, name FROM user_groups WHERE id IN (SELECT value FROM json_each(?))")
+            .bind(JSON.stringify(groups)).all<{ id: string; name: string }>()
+        : null,
+    ]);
+    const groupNames = new Map(listed?.results.map((g) => [g.id, g.name]));
+    return { users, text: (body: string) => plainBody(body, (id) => users.get(id), (id) => groupNames.get(id)) };
+  }
+
   private async afterSend(sender: User, row: Row, parent: Row | undefined) {
     const env = this.workspace.env;
     const pageId = this.workspace.pageId;
@@ -317,11 +340,20 @@ export class ChatRoom extends Server<Env> {
       .bind(pageId)
       .first<{ dm: number; title: string; everyone: number }>();
     const mentioned = mentionIds(row.body).filter((u) => u !== sender.id).slice(0, 20);
-    const names = await this.names([...new Set([...mentionIds(row.body), ...(parent ? mentionIds(parent.body) : [])])]);
-    const text = plainBody(row.body, (id) => names.get(id)) || fileNames(row);
+    const groupIds = sender.role === "guest" ? [] : groupMentionIds(row.body);
+    const [names, groupMembers] = await Promise.all([
+      this.textNames(parent ? [row.body, parent.body] : [row.body]),
+      groupIds.length
+        ? env.DB.prepare(`SELECT DISTINCT m.user_id FROM user_group_members m JOIN users u ON u.id = m.user_id
+            WHERE m.group_id IN (SELECT value FROM json_each(?)) AND u.disabled = 0 AND u.role <> 'guest' AND u.id <> ?`)
+            .bind(JSON.stringify(groupIds), sender.id).all<{ user_id: string }>()
+        : null,
+    ]);
+    const text = names.text(row.body) || fileNames(row);
     const stmts: D1PreparedStatement[] = [
-      // 書いた人はチャンネルに参加する
-      env.DB.prepare("INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at) VALUES (?, ?, ?)").bind(pageId, sender.id, row.created_at),
+      // 公開チャンネルに書いた人は参加する。非公開では、送信の直後に外された人を戻さない。
+      env.DB.prepare(`INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at)
+        SELECT id, ?, ? FROM pages WHERE id = ? AND restricted = 0 AND dm = 0`).bind(sender.id, row.created_at, pageId),
     ];
     if (!parent) {
       const count = this.topCount();
@@ -338,24 +370,32 @@ export class ChatRoom extends Server<Env> {
     const replyTo = parent ? [parent.user_id, ...this.rows("SELECT DISTINCT user_id FROM messages WHERE parent_seq = ?", parent.seq).map((r) => r.user_id)] : [];
     const targets = new Map<string, "mention" | "reply">();
     for (const u of mentioned) targets.set(u, "mention");
+    for (const { user_id } of groupMembers?.results ?? []) targets.set(user_id, "mention");
     for (const u of replyTo) if (u !== sender.id && !targets.has(u)) targets.set(u, "reply");
-    const notified: string[] = [];
-    if (targets.size) {
-      const { results } = await env.DB.prepare("SELECT * FROM users WHERE disabled = 0 AND id IN (SELECT value FROM json_each(?))").bind(JSON.stringify([...targets.keys()])).all<UserRow>();
-      for (const u of results) {
-        const { access } = await getPageAccess(env, toUser(u), pageId);
-        if (access === "none") continue;
-        notified.push(u.id);
-        stmts.push(
-          env.DB.prepare("INSERT INTO notifications (id, user_id, actor_id, page_id, kind, body, created_at, anchor) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-            .bind(newId(), u.id, sender.id, pageId, targets.get(u.id), text.slice(0, 200), row.created_at, anchor),
-        );
-      }
+    const starred = parent
+      ? (await env.DB.prepare("SELECT user_id FROM chat_threads WHERE page_id = ? AND root_seq = ? AND starred = 1")
+          .bind(pageId, parent.seq).all<{ user_id: string }>()).results.map((f) => f.user_id)
+      : [];
+    const candidates = [...new Set([...targets.keys(), ...starred])];
+    const users = candidates.length
+      ? (await env.DB.prepare("SELECT * FROM users WHERE disabled = 0 AND id IN (SELECT value FROM json_each(?))")
+          .bind(JSON.stringify(candidates)).all<UserRow>()).results.map(toUser)
+      : [];
+    const viewers = await pageViewers(env, pageId, users);
+    const notified = [...targets.keys()].filter((u) => viewers.has(u));
+    const followers = starred.filter((u) => viewers.has(u));
+    if (notified.length) {
+      const recipients = notified.map((u) => ({ id: newId(), userId: u, kind: targets.get(u) }));
+      stmts.push(env.DB.prepare(
+        `INSERT INTO notifications (id, user_id, actor_id, page_id, kind, body, created_at, anchor)
+         SELECT json_extract(value, '$.id'), json_extract(value, '$.userId'), ?, ?, json_extract(value, '$.kind'), ?, ?, ?
+         FROM json_each(?)`,
+      ).bind(sender.id, pageId, text.slice(0, 200), row.created_at, anchor, JSON.stringify(recipients)));
     }
     // スレッドの一覧: 親を書いた人・返信した人・この返信でメンションされた人
-    const participants = parent ? [...new Set([sender.id, ...replyTo, ...notified.filter((u) => targets.get(u) === "mention")])] : [];
+    const participants = parent ? [sender.id, ...notified] : [];
     if (parent) {
-      const rootText = (plainBody(parent.body, (id) => names.get(id)) || fileNames(parent)).slice(0, 300);
+      const rootText = (names.text(parent.body) || fileNames(parent)).slice(0, 300);
       // お気に入りにしただけの人の一覧にも、新しい返信を反映する
       stmts.push(
         env.DB.prepare("UPDATE chat_threads SET root_text = ?, last_text = ?, last_user_id = ?, last_reply_at = ? WHERE page_id = ? AND root_seq = ? AND joined = 0").bind(
@@ -367,15 +407,14 @@ export class ChatRoom extends Server<Env> {
           parent.seq,
         ),
       );
-      for (const u of participants) {
-        stmts.push(
-          env.DB.prepare(
-            `INSERT INTO chat_threads (user_id, page_id, root_seq, root_user_id, root_text, last_text, last_user_id, last_reply_at, read_at, joined) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+      stmts.push(
+        env.DB.prepare(
+          `INSERT INTO chat_threads (user_id, page_id, root_seq, root_user_id, root_text, last_text, last_user_id, last_reply_at, read_at, joined)
+             SELECT value, ?, ?, ?, ?, ?, ?, ?, CASE WHEN value = ? THEN ? ELSE 0 END, 1 FROM json_each(?) WHERE 1
              ON CONFLICT(user_id, page_id, root_seq) DO UPDATE SET root_user_id = excluded.root_user_id, root_text = excluded.root_text, last_text = excluded.last_text,
                last_user_id = excluded.last_user_id, last_reply_at = excluded.last_reply_at, read_at = max(read_at, excluded.read_at), joined = 1`,
-          ).bind(u, pageId, parent.seq, parent.user_id, rootText, text.slice(0, 300), sender.id, row.created_at, u === sender.id ? row.created_at : 0),
-        );
-      }
+        ).bind(pageId, parent.seq, parent.user_id, rootText, text.slice(0, 300), sender.id, row.created_at, sender.id, row.created_at, JSON.stringify(participants)),
+      );
     }
     // 検索の索引（rowid を覚えておき、編集・削除のときはそれで直す）
     const inserted = await env.DB.prepare("INSERT INTO chat_fts (page_id, seq, body) VALUES (?, ?, ?)").bind(pageId, row.seq, text).run();
@@ -383,21 +422,16 @@ export class ChatRoom extends Server<Env> {
     await env.DB.batch(stmts);
     // 画面への知らせ: 全員のチャンネルは全員に、それ以外は参加者だけに（DM や非公開チャンネルのことを、ほかの人に知らせない）
     const event = { type: "chat" as const, pageId, seq: row.seq, userId: sender.id, parent: parent?.seq ?? null };
-    const followers = parent
-      ? (
-          await env.DB.prepare("SELECT user_id FROM chat_threads WHERE page_id = ? AND root_seq = ? AND starred = 1").bind(pageId, parent.seq).all<{ user_id: string }>()
-        ).results.map((f) => f.user_id)
-      : [];
     if (parent) {
       // スレッドの返信は、参加している人と、お気に入りにした人へ
       await notifyUsers(env, [...new Set([...participants, ...followers])], event);
-    } else if (info?.everyone && !info.dm) {
+    } else if (info?.everyone && !info.dm && !(await isInsidePrivateChat(env, pageId))) {
       await notify(env, event);
     } else {
       const { results } = await env.DB.prepare("SELECT user_id FROM chat_members WHERE page_id = ?").bind(pageId).all<{ user_id: string }>();
       await notifyUsers(env, [...new Set([sender.id, ...results.map((r) => r.user_id), ...notified])], event);
     }
-    for (const u of notified) await notifyUsers(env, [u], { type: "notifications", userId: u });
+    await notifyUsers(env, notified, { type: "notifications" });
     // 通知（プッシュと、開いている画面）: メンション・DM・自分のスレッド（参加・お気に入り）への返信・「すべてのメッセージ」にしたチャンネル
     const reasons = new Map<string, NoticeReason>();
     for (const u of notified) reasons.set(u, targets.get(u) === "mention" ? "mention" : "reply");
@@ -427,8 +461,8 @@ export class ChatRoom extends Server<Env> {
       await this.workspace.env.DB.prepare("DELETE FROM chat_fts WHERE rowid = ?").bind(row.fts_rid).run();
       return;
     }
-    const names = await this.names(mentionIds(row.body));
-    await this.workspace.env.DB.prepare("UPDATE chat_fts SET body = ? WHERE rowid = ?").bind(plainBody(row.body, (id) => names.get(id)), row.fts_rid).run();
+    const names = await this.textNames([row.body]);
+    await this.workspace.env.DB.prepare("UPDATE chat_fts SET body = ? WHERE rowid = ?").bind(names.text(row.body), row.fts_rid).run();
   }
 
   /** 読んだところを進め、そこまでのチャンネル直下のメンションの通知を既読にする（スレッドの中のものは、スレッドを読んだとき） */
@@ -468,7 +502,11 @@ export class ChatRoom extends Server<Env> {
     const s = conn.state as ConnState | null;
     if (!s) return;
     const r = await recheckConnection(this.workspace.env, this.workspace.pageId, s, shareOk);
-    if ("close" in r) return conn.close(...r.close);
+    if ("close" in r) {
+      conn.setState(null);
+      this.send(conn, { t: "access", access: "none", archived: false });
+      return conn.close(...r.close);
+    }
     const changed = r.access !== s.access;
     // 役割が変わっていたら覚え直す（ゲストになった人に、メンバーの操作を残さない）
     const user = s.user && r.role && r.role !== s.user.role ? { ...s.user, role: r.role } : s.user;
@@ -477,13 +515,20 @@ export class ChatRoom extends Server<Env> {
   }
 
   async onAlarm() {
+    if (await this.recheckConnections()) await this.ctx.storage.setAlarm(Date.now() + REVALIDATE_MS);
+  }
+
+  /** Worker が参加者や非公開設定を変えた直後に呼ぶ。 */
+  async recheckConnections(userId?: string) {
     let any = false;
     const shareOk = new Map<string, Promise<boolean>>();
     for (const conn of this.getConnections()) {
+      const state = conn.state as ConnState | null;
+      if (userId && state?.user?.id !== userId) continue;
       any = true;
       await this.recheck(conn, shareOk, false);
     }
-    if (any) await this.ctx.storage.setAlarm(Date.now() + REVALIDATE_MS);
+    return any;
   }
 
   // ---- Worker からの内部 HTTP API ----
@@ -558,13 +603,13 @@ export class ChatRoom extends Server<Env> {
       // 保存（あとで読む）用: メッセージ 1 件を読みやすい文字で
       const row = this.one(Number(url.searchParams.get("seq")));
       if (!row || row.deleted_at) return Response.json({ error: "not found" }, { status: 404 });
-      const names = await this.names(mentionIds(row.body));
+      const names = await this.textNames([row.body]);
       return Response.json({
         seq: row.seq,
         parent: row.parent_seq,
         userId: row.user_id,
         at: row.created_at,
-        text: plainBody(row.body, (id) => names.get(id)) || fileNames(row),
+        text: names.text(row.body) || fileNames(row),
         replyCount: row.reply_count,
         lastReplyAt: row.last_reply_at,
       });
@@ -589,9 +634,9 @@ export class ChatRoom extends Server<Env> {
       // AI 連携の fetch 用: 新しいメッセージから（返信も含めて）読みやすい文字にする
       const offset = Math.max(0, Number(url.searchParams.get("offset") ?? 0));
       const rows = this.rows("SELECT * FROM messages WHERE deleted_at IS NULL ORDER BY seq DESC LIMIT 200 OFFSET ?", offset).reverse();
-      const names = await this.names([...new Set(rows.flatMap((r) => [r.user_id, ...mentionIds(r.body)]))]);
+      const names = await this.textNames(rows.map((r) => r.body), rows.map((r) => r.user_id));
       const text = rows
-        .map((r) => `[${new Date(r.created_at).toISOString().slice(0, 16).replace("T", " ")}] ${r.parent_seq ? "  ↳ " : ""}${names.get(r.user_id) ?? r.user_id}: ${plainBody(r.body, (id) => names.get(id))}`)
+        .map((r) => `[${new Date(r.created_at).toISOString().slice(0, 16).replace("T", " ")}] ${r.parent_seq ? "  ↳ " : ""}${names.users.get(r.user_id) ?? r.user_id}: ${names.text(r.body)}`)
         .join("\n");
       return Response.json({ text, nextOffset: rows.length === 200 ? offset + 200 : null });
     }

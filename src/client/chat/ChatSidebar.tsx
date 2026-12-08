@@ -14,7 +14,7 @@ import { openInstallGuide } from "../components/InstallGuide";
 import { disableNotifications } from "../lib/notify";
 import { t } from "../lib/i18n";
 import { Avatar, MenuButton, Spinner } from "../components/ui";
-import { ChatApi, byPosition, conversationName, useChatOverview } from "./api";
+import { ChatApi, byPosition, conversationName, useChatBrowse, useChatOverview } from "./api";
 import { toast } from "../components/ui";
 import { BrowseChannelsDialog, CreateChannelDialog, NewDmDialog } from "./dialogs";
 import { PresenceAvatar } from "./presence";
@@ -33,6 +33,7 @@ function loadFolded(): Set<string> {
 export function ChatSidebar({ current }: { current: string | null }) {
   const { me, userById, sidebarOpen, setSidebarOpen } = useApp();
   const overview = useChatOverview();
+  const browse = useChatBrowse();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<null | "create" | "browse" | "dm">(null);
   const [folded, setFolded] = useState<Set<string>>(loadFolded);
@@ -47,6 +48,10 @@ export function ChatSidebar({ current }: { current: string | null }) {
   const shown = q ? named.filter((c) => c.name.toLowerCase().includes(q)) : named;
   const starred = shown.filter((c) => c.starred).sort(byPosition);
   const channels = shown.filter((c) => !c.dm && !c.starred).sort(byPosition);
+  const joined = new Set(convs.map((c) => c.id));
+  const unjoined = (browse.data ?? []).filter((c) => !c.joined && !joined.has(c.id) && (!q || c.name.toLowerCase().includes(q)));
+  const unjoinedFolded = !q && folded.has("unjoined");
+  const shownUnjoined = unjoinedFolded ? unjoined.filter((c) => c.id === current) : unjoined;
   // ドラッグで並べ替え（絞り込み中は並べ替えない）
   const qc = useQueryClient();
   const sortable = !q;
@@ -157,6 +162,16 @@ export function ChatSidebar({ current }: { current: string | null }) {
                 />
               }
             />
+            {unjoined.length > 0 && (
+              <div className="mt-4">
+                <GroupHeading title={t("未参加のチャンネル")} collapsed={unjoinedFolded} onToggle={() => fold("unjoined")} />
+                <div className="space-y-px">
+                  {shownUnjoined.map((c) => (
+                    <SectionLink key={c.id} to={`/chat/${c.id}`} icon={c.private ? <Lock size={14} /> : <Hash size={15} />} label={c.name} active={current === c.id} count={0} />
+                  ))}
+                </div>
+              </div>
+            )}
             {!guest && <Group
               id="dms"
               title={t("ダイレクトメッセージ")}
@@ -185,7 +200,7 @@ export function ChatSidebar({ current }: { current: string | null }) {
       {dialog === "browse" && <BrowseChannelsDialog onClose={() => setDialog(null)} onCreate={() => setDialog("create")} />}
       {dialog === "dm" && <NewDmDialog onClose={() => setDialog(null)} />}
       {/* 一覧の項目のキーボード操作: ⌥↑↓ で前後の会話へ */}
-      <KeyNav ids={[...starred, ...channels, ...dms].map((c) => c.id)} current={current} onGo={(id) => navigate(`/chat/${id}`)} />
+      <KeyNav ids={[...starred, ...channels, ...shownUnjoined, ...dms].map((c) => c.id)} current={current} onGo={(id) => navigate(`/chat/${id}`)} />
     </div>
   );
 }
@@ -238,6 +253,25 @@ function SectionLink({ to, icon, label, active, count, badge }: { to: string; ic
   );
 }
 
+function GroupHeading({ title, icon, action, collapsed, onToggle }: {
+  title: string;
+  icon?: React.ReactNode;
+  action?: React.ReactNode;
+  collapsed: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="group flex items-center gap-1 px-1 h-7 text-[13px] text-soft">
+      <button className="flex items-center gap-1 flex-1 min-w-0 rounded px-1 py-0.5 hover-bg text-left font-medium" onClick={onToggle} aria-expanded={!collapsed}>
+        {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+        {icon}
+        <span className="truncate">{title}</span>
+      </button>
+      {action}
+    </div>
+  );
+}
+
 function Group({
   id,
   title,
@@ -278,14 +312,7 @@ function Group({
   };
   return (
     <div className="mt-4">
-      <div className="group flex items-center gap-1 px-1 h-7 text-[13px] text-soft">
-        <button className="flex items-center gap-1 flex-1 min-w-0 rounded px-1 py-0.5 hover-bg text-left font-medium" onClick={() => onFold(id)} aria-expanded={!isFolded}>
-          {isFolded ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-          {icon}
-          <span className="truncate">{title}</span>
-        </button>
-        {action}
-      </div>
+      <GroupHeading title={title} icon={icon} action={action} collapsed={isFolded} onToggle={() => onFold(id)} />
       <div className="space-y-px">
         {visible.map((c) =>
           sortable ? (

@@ -210,7 +210,9 @@ await upload(G, priv.id);
 await call("/api/chat/dms", { method: "POST", cookie: O, json: { userIds: [guestId] }, expect: 400 });
 const add = (await call(`/api/chat/channels/${pub.id}/members`, { method: "POST", cookie: O, json: { userIds: [guestId] } })).data;
 assert.deepEqual(add.skipped, [guestId]);
-assert.equal((await call(`/api/admin/guests`, { cookie: A })).data.guests.find((x) => x.id === guestId)?.channels[0]?.id, priv.id);
+assert(!(await call("/api/admin/guests", { cookie: A })).data.guests.some((x) => x.id === guestId));
+await call(`/api/chat/channels/${priv.id}/members`, { method: "POST", cookie: O, json: { userIds: [admin.data.user.id] } });
+assert.equal((await call("/api/admin/guests", { cookie: A })).data.guests.find((x) => x.id === guestId)?.channels[0]?.id, priv.id);
 
 // ---- 9. 人数の上限 ----
 await call("/api/admin/guests/settings", { method: "PUT", cookie: A, json: { ...settings, maxGuests: 1 } });

@@ -2,7 +2,7 @@
  * チャンネル（Slack 風のチャット）の、画面と ChatRoom（Durable Object）のやりとり。
  * WebSocket の文字列メッセージで、JSON の t が種類。
  *
- * 本文はプレーンテキスト。メンションは <@ユーザーID> の形で埋め込む（表示するときに名前にする）。
+ * 本文はプレーンテキスト。メンションは <@ユーザーID>、グループは <@&グループID> を使う。
  */
 import type { Access } from "./types";
 
@@ -121,11 +121,12 @@ export interface ChatBrowseItem {
   name: string;
   private: boolean;
   everyone: boolean;
+  canView: boolean;
   topic: string;
-  memberCount: number;
+  memberCount: number | null;
   joined: boolean;
-  createdAt: number;
-  createdBy: string | null;
+  createdAt?: number;
+  createdBy?: string | null;
 }
 
 /** 参加しているスレッド（/api/chat/threads） */
@@ -226,13 +227,20 @@ export function channelName(raw: string): string {
 export const messageAnchor = (m: { seq: number; parent: number | null }) => (m.parent ? `${m.parent}/${m.seq}` : String(m.seq));
 
 const MENTION = /<@([A-Za-z0-9_-]{1,64})>/g;
+export const GROUP_MENTION = /<@&([A-Za-z0-9_-]{1,64})>/g;
 
 /** 本文に含まれるメンションのユーザー ID */
 export function mentionIds(body: string): string[] {
   return [...new Set([...body.matchAll(MENTION)].map((m) => m[1]))];
 }
 
+/** コードの中の記法は書き方の例として扱い、通知しない。 */
+export function groupMentionIds(body: string): string[] {
+  const text = body.replace(/```[\s\S]*?```|`[^`\n]+`/g, "");
+  return [...new Set([...text.matchAll(GROUP_MENTION)].map((m) => m[1]))];
+}
+
 /** 本文のメンションを @名前 にした文字列（検索・通知・取り込み用） */
-export function plainBody(body: string, nameOf: (id: string) => string | undefined): string {
-  return body.replace(MENTION, (_, id: string) => `@${nameOf(id) ?? id}`);
+export function plainBody(body: string, nameOf: (id: string) => string | undefined, groupNameOf?: (id: string) => string | undefined): string {
+  return body.replace(/<@(&?)([A-Za-z0-9_-]{1,64})>/g, (_, group: string, id: string) => `@${(group ? groupNameOf?.(id) : nameOf(id)) ?? id}`);
 }

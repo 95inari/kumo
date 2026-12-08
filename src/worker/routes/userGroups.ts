@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { USER_GROUP_NAME_LIMIT, type UserGroup } from "../../shared/types";
 import type { AppEnv } from "../env";
 import { newId } from "../lib/util";
+import { notify } from "../hub";
 
 export const userGroupRoutes = new Hono<AppEnv>();
 
@@ -32,6 +33,7 @@ userGroupRoutes.post("/", async (c) => {
     "INSERT INTO user_groups (id, name) VALUES (?, ?) ON CONFLICT(name) DO NOTHING RETURNING id",
   ).bind(group.id, group.name).first<string>("id");
   if (!inserted) return c.json({ error: t("同じ名前のグループがすでにあります") }, 409);
+  await notify(c.env, { type: "users" });
   return c.json(group, 201);
 });
 
@@ -47,11 +49,13 @@ userGroupRoutes.patch("/:id", async (c) => {
   ]);
   if (!existing.results.length) return c.json({ error: "not_found" }, 404);
   if (!updated.results.length) return c.json({ error: t("同じ名前のグループがすでにあります") }, 409);
+  await notify(c.env, { type: "users" });
   return c.json({ ok: true });
 });
 
 userGroupRoutes.delete("/:id", async (c) => {
   await c.env.DB.prepare("DELETE FROM user_groups WHERE id = ?").bind(c.req.param("id")).run();
+  await notify(c.env, { type: "users" });
   return c.json({ ok: true });
 });
 

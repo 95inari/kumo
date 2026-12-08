@@ -1,5 +1,5 @@
 import { appUrl } from "../lib/workspace";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
@@ -17,8 +17,8 @@ import { readLocal, writeLocal } from "../database/hooks";
 import { useChat, type ChatHandle } from "./useChat";
 import { MessageItem, type MessageActions } from "./MessageItem";
 import { Composer } from "./Composer";
-import { ChannelNames } from "./body";
-import { ChatApi, conversationName, useChannelList, useChatOverview, useSaved, useThreadStar } from "./api";
+import { ChatNames } from "./body";
+import { ChatApi, conversationName, useChannelList, useChatBrowse, useChatGroups, useChatOverview, useSaved, useThreadStar } from "./api";
 import { ChannelDetails, type DetailsTab } from "./dialogs";
 import { PresenceAvatar } from "./presence";
 
@@ -32,8 +32,11 @@ const MIN_CONVERSATION_WIDTH = 260;
 export function ConversationView({ id }: { id: string }) {
   const q = useQuery({ queryKey: ["chat-channel", id], queryFn: () => ChatApi.channel(id), retry: false });
   const overview = useChatOverview();
+  const browse = useChatBrowse();
   const conv = overview.data?.conversations.find((c) => c.id === id);
-  if (q.isLoading) {
+  const status = (q.error as ApiError | undefined)?.status;
+  const denied = status === 403 || status === 404;
+  if (q.isLoading || (denied && browse.isLoading)) {
     return (
       <div className="flex-1 flex items-center justify-center">
         <Spinner />
@@ -41,8 +44,9 @@ export function ConversationView({ id }: { id: string }) {
     );
   }
   const ch = q.data;
-  if (!ch) {
-    const status = (q.error as ApiError | undefined)?.status;
+  if (!ch || denied) {
+    const listed = denied && browse.data?.find((c) => c.id === id && c.private);
+    if (listed) return <PrivateChannelPreview name={listed.name} joined={listed.joined} />;
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-3 text-soft p-6 text-center">
         <div className="text-lg">{status === 403 ? t("このチャンネルを見る権限がありません") : t("チャンネルが見つかりません")}</div>
@@ -52,21 +56,39 @@ export function ConversationView({ id }: { id: string }) {
       </div>
     );
   }
-  return <Conversation key={id} ch={ch} conv={conv} />;
+  return <Conversation key={id} ch={ch} conv={conv} showUnjoined={!!overview.data && !conv && !ch.dm && !ch.archived} />;
 }
 
-function Conversation({ ch, conv }: { ch: ChatChannelDetail; conv: ChatConversation | undefined }) {
-  const { me, userById: userOf, online, sidebarOpen, setSidebarOpen } = useApp();
+function PrivateChannelPreview({ name, joined }: { name: string; joined: boolean }) {
+  useEffect(() => {
+    document.title = `#${name} - Kumo`;
+  }, [name]);
+  return (
+    <div className="flex-1 min-w-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
+      <h1 className="flex max-w-full items-center gap-2 text-xl font-semibold">
+        <Lock size={20} className="shrink-0 text-soft" /><span className="break-words min-w-0">{name}</span>
+      </h1>
+      <span className="rounded border border-c bg-soft px-2 py-0.5 text-xs font-medium text-soft">{joined ? t("参加中") : t("未参加")}</span>
+      <p className="text-sm text-soft">{joined ? t("このチャンネルを見る権限がありません") : t("参加するには招待が必要です。")}</p>
+      <Link to="/chat" className="btn">{t("チャットに戻る")}</Link>
+    </div>
+  );
+}
+
+function Conversation({ ch, conv, showUnjoined }: { ch: ChatChannelDetail; conv: ChatConversation | undefined; showUnjoined: boolean }) {
+  const { me, userById: userOf, online, sidebarOpen, setSidebarOpen, setViewingPage } = useApp();
   const userById = useCallback((id: string) => userOf(id), [userOf]);
   const navigate = useNavigate();
   const qc = useQueryClient();
   const chat = useChat(ch.id, me.id);
   const saved = useSaved();
   const channelList = useChannelList();
-  const channelNames = useMemo(() => {
-    const map = new Map(channelList.map((c) => [c.id, c.name]));
-    return (cid: string) => map.get(cid);
-  }, [channelList]);
+  const groups = useChatGroups();
+  const names = useMemo(() => {
+    const channels = new Map(channelList.map((c) => [c.id, c.name]));
+    const groupNames = new Map(groups?.map((g) => [g.id, g.name]));
+    return { channelName: (id: string) => channels.get(id), groupName: (id: string) => groupNames.get(id) };
+  }, [channelList, groups]);
   const [params, setParams] = useSearchParams();
   const [thread, setThread] = useState<number | null>(null);
   const [highlight, setHighlight] = useState<number | null>(null);
@@ -92,6 +114,12 @@ function Conversation({ ch, conv }: { ch: ChatChannelDetail; conv: ChatConversat
     document.title = `${isDm ? name : `#${name}`} - Kumo`;
   }, [isDm, name]);
 
+  const viewedChannel = chat.access === "none" ? null : ch.id;
+  useEffect(() => {
+    setViewingPage(viewedChannel);
+    return () => setViewingPage(null);
+  }, [viewedChannel, setViewingPage]);
+
   // 離れるときにサイドバーの未読を読み直す（読んだところはサーバーに送ってある）
   useEffect(() => () => void setTimeout(() => qc.invalidateQueries({ queryKey: ["chat-overview"] }), 300), [ch.id, qc]);
   // ページの権限が変わったら、部屋にも確かめ直してもらう
@@ -116,7 +144,7 @@ function Conversation({ ch, conv }: { ch: ChatChannelDetail; conv: ChatConversat
 
   const capture = (m: ChatMessage, text?: string) => {
     const author = userById(m.userId)?.name ?? "";
-    openCapture(text ?? plainBody(m.body, (id) => userById(id)?.name), {
+    openCapture(text ?? plainBody(m.body, (id) => userById(id)?.name, names.groupName), {
       kind: "chat",
       ref: `chat:${ch.id}:${m.seq}`,
       url: `/chat/${ch.id}?m=${messageAnchor(m)}`,
@@ -143,7 +171,6 @@ function Conversation({ ch, conv }: { ch: ChatChannelDetail; conv: ChatConversat
     isSaved: (seq) => saved.has(ch.id, seq),
     startEdit: setEditing,
     stopEdit: () => setEditing(null),
-    channelName: channelNames,
     channels: channelList,
   };
 
@@ -235,7 +262,11 @@ function Conversation({ ch, conv }: { ch: ChatChannelDetail; conv: ChatConversat
       .catch((e: Error) => toast(e.message, "error"));
   const join = () =>
     void ChatApi.join(ch.id)
-      .then(() => Promise.all([qc.invalidateQueries({ queryKey: ["chat-overview"] }), qc.invalidateQueries({ queryKey: ["chat-members", ch.id] })]))
+      .then(() => Promise.all([
+        qc.invalidateQueries({ queryKey: ["chat-overview"] }),
+        qc.invalidateQueries({ queryKey: ["chat-members", ch.id] }),
+        qc.invalidateQueries({ queryKey: ["chat-browse"] }),
+      ]))
       .catch((e: Error) => toast(e.message, "error"));
 
   // 「新着」の線は参加している会話だけ（のぞいているだけのチャンネルには出さない）
@@ -244,8 +275,12 @@ function Conversation({ ch, conv }: { ch: ChatChannelDetail; conv: ChatConversat
     .filter(([, v]) => v.parent === null)
     .map(([u]) => u);
 
+  if (chat.access === "none") {
+    return <div className="flex-1 flex items-center justify-center p-6 text-soft">{t("このチャンネルを見る権限がありません")}</div>;
+  }
+
   return (
-    <ChannelNames.Provider value={channelNames}>
+    <ChatNames.Provider value={names}>
       <div className="flex-1 min-h-0 flex">
         <div className="flex-1 min-w-0 flex flex-col">
           {/* ヘッダー */}
@@ -275,6 +310,7 @@ function Conversation({ ch, conv }: { ch: ChatChannelDetail; conv: ChatConversat
               <span className="font-bold text-[16px] truncate">{name}</span>
               <ChevronDown size={14} className="text-faint shrink-0" />
             </button>
+            {showUnjoined && <span className="shrink-0 rounded border border-c bg-soft px-1.5 py-0.5 text-[11px] text-soft">{t("未参加")}</span>}
             {conv?.topic && (
               <button className="text-[13px] text-soft truncate min-w-0 hidden lg:block hover:text-[var(--fg)] px-1" onClick={() => setDetails("about")} title={conv.topic}>
                 {conv.topic}
@@ -387,7 +423,7 @@ function Conversation({ ch, conv }: { ch: ChatChannelDetail; conv: ChatConversat
                   .map((p) => (
                     <div key={p.id} className="flex gap-3 px-5 py-0.5 opacity-60">
                       <div className="w-9 shrink-0" />
-                      <div className="text-[14.5px] whitespace-pre-wrap break-words">{p.body || p.files.map((f) => f.name).join(", ")}</div>
+                      <div className="text-[14.5px] whitespace-pre-wrap break-words">{plainBody(p.body, (id) => userById(id)?.name, names.groupName) || p.files.map((f) => f.name).join(", ")}</div>
                     </div>
                   ))}
               </>
@@ -481,7 +517,7 @@ function Conversation({ ch, conv }: { ch: ChatChannelDetail; conv: ChatConversat
           />
         )}
       </div>
-    </ChannelNames.Provider>
+    </ChatNames.Provider>
   );
 }
 
@@ -618,6 +654,7 @@ function ThreadPanel({
 }) {
   const qc = useQueryClient();
   const head = chat.byId(parent);
+  const { groupName } = useContext(ChatNames);
   const replies = chat.thread(parent);
   const ref = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -783,7 +820,7 @@ function ThreadPanel({
               .filter((p) => p.parent === parent)
               .map((p) => (
                 <div key={p.id} className="px-5 py-0.5 pl-[68px] text-[14.5px] opacity-60 whitespace-pre-wrap">
-                  {p.body}
+                  {plainBody(p.body, (id) => userById(id)?.name, groupName)}
                 </div>
               ))}
           </>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { Bell, BellOff, BellRing, Check, Copy, Globe, Hash, Lock, LogOut, Pin, PinOff, Search, Star, Trash2, UserMinus, Users } from "lucide-react";
@@ -11,7 +11,7 @@ import { formatDate, formatDateTime, t } from "../lib/i18n";
 import { Avatar, Modal, Spinner, Toggle, toast } from "../components/ui";
 import type { ChatHandle } from "./useChat";
 import { MessageBody } from "./body";
-import { ChatApi, type NotifyLevel } from "./api";
+import { ChatApi, useChatBrowse, type NotifyLevel } from "./api";
 import { PresenceAvatar } from "./presence";
 import { GuestBadge } from "./MessageItem";
 
@@ -165,7 +165,7 @@ function AboutTab({ ch, conv, isDm, members, onClose }: { ch: ChatChannelDetail;
             <div className="rounded-lg border border-c divide-y divide-[var(--border)]">
               <SettingRow
                 title={t("非公開チャンネル")}
-                desc={t("招待された人だけが見られます。チャンネルを探す画面にも出ません。")}
+                desc={t("チャンネル名は一覧に表示されます。メッセージを読めるのは参加者だけです。")}
                 checked={ch.private}
                 disabled={busy || ch.everyone || ch.guests}
                 onChange={(v) => void run(() => ChatApi.updateChannel(ch.id, { private: v }), v ? t("非公開にしました") : t("公開にしました"))}
@@ -650,7 +650,7 @@ export function CreateChannelDialog({ onClose }: { onClose: () => void }) {
           <input className="input" maxLength={250} value={topic} placeholder={t("このチャンネルで話すこと")} onChange={(e) => setTopic(e.target.value)} />
         </Field>
         <div className="rounded-lg border border-c">
-          <SettingRow title={t("非公開にする")} desc={t("招待された人だけが見られます。あとから変えることもできます。")} checked={priv} onChange={setPriv} />
+          <SettingRow title={t("非公開にする")} desc={t("チャンネル名は一覧に表示されます。メッセージを読めるのは参加者だけです。")} checked={priv} onChange={setPriv} />
         </div>
         <Field label={t("一緒に参加する人（任意）")}>
           <UserPicker selected={members} onChange={setMembers} max={100} compact />
@@ -674,7 +674,7 @@ export function BrowseChannelsDialog({ onClose, onCreate }: { onClose: () => voi
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [q, setQ] = useState("");
-  const browse = useQuery({ queryKey: ["chat-browse"], queryFn: ChatApi.browse, staleTime: 0 });
+  const browse = useChatBrowse();
   const query = q.trim().toLowerCase();
   const list = (browse.data ?? []).filter((c) => !query || c.name.toLowerCase().includes(query) || c.topic.toLowerCase().includes(query));
   const open = (id: string) => {
@@ -701,23 +701,22 @@ export function BrowseChannelsDialog({ onClose, onCreate }: { onClose: () => voi
         ) : (
           <div className="divide-y divide-[var(--border)] border-y border-c -mx-4">
             {list.map((c) => (
-              <div key={c.id} className="group flex items-center gap-3 px-4 py-2.5 hover-bg cursor-pointer" onClick={() => open(c.id)}>
-                <div className="min-w-0 flex-1">
+              <div key={c.id} className="flex items-center gap-3 px-4 hover-bg">
+                <Link to={`/chat/${c.id}`} className="block min-w-0 flex-1 py-2.5" onClick={onClose}>
                   <div className="flex items-center gap-1 font-semibold text-[14px]">
                     {c.private ? <Lock size={13} /> : <Hash size={14} />}
                     <span className="truncate">{c.name}</span>
                   </div>
                   <div className="text-[12px] text-soft truncate">
-                    {c.joined && <span className="text-emerald-600 dark:text-emerald-400 font-medium">{t("参加中")} · </span>}
-                    {t("{0} 人", c.memberCount)}
+                    <span className={clsx("font-medium", c.joined && "text-emerald-600 dark:text-emerald-400")}>{c.joined ? t("参加中") : t("未参加")}</span>
+                    {c.memberCount !== null && ` · ${t("{0} 人", c.memberCount)}`}
                     {c.topic && ` · ${c.topic}`}
                   </div>
-                </div>
-                {!c.joined && (
+                </Link>
+                {!c.joined && !c.private && c.canView && (
                   <button
-                    className="btn btn-primary text-xs opacity-0 group-hover:opacity-100 touch:opacity-100 focus:opacity-100"
-                    onClick={(e) => {
-                      e.stopPropagation();
+                    className="btn btn-primary text-xs shrink-0"
+                    onClick={() => {
                       void ChatApi.join(c.id)
                         .then(() => refresh(qc, c.id))
                         .then(() => open(c.id))

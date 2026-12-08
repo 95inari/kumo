@@ -1,23 +1,27 @@
 import { createContext, Fragment, useContext, type ReactNode } from "react";
 import { Link } from "react-router";
 import clsx from "clsx";
+import { GROUP_MENTION } from "../../shared/chat";
 import type { User } from "../../shared/types";
 import { workspaceIdFromPath } from "../../shared/workspace";
 import { currentWorkspaceId, routePath } from "../lib/workspace";
+import { t } from "../lib/i18n";
 
 /**
  * メッセージの本文を表示用にする（本文はプレーンテキスト。保存するときに書式は付けない）。
  *   行ごと: ```コード```・> 引用・- 箇条書き・1. 番号付き
- *   文中:   `コード`・**太字**・_斜体_・~取り消し線~・[文字](URL)・URL・<@ユーザーID>・<#チャンネルID>
+ *   文中:   `コード`・**太字**・_斜体_・~取り消し線~・[文字](URL)・URL・ユーザー・グループ・チャンネル
  */
 const INLINE =
-  /(`[^`\n]+`|\*\*[^*\n]+\*\*|(?<![\p{L}\p{N}_])_[^_\n]+_(?![\p{L}\p{N}_])|~~[^~\n]+~~|~[^~\n]+~|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|<@[A-Za-z0-9_-]{1,64}>|<#[A-Za-z0-9_-]{1,64}>|https?:\/\/[^\s<>"'）)」』]+)/u;
+  /(`[^`\n]+`|\*\*[^*\n]+\*\*|(?<![\p{L}\p{N}_])_[^_\n]+_(?![\p{L}\p{N}_])|~~[^~\n]+~~|~[^~\n]+~|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|<@&?[A-Za-z0-9_-]{1,64}>|<#[A-Za-z0-9_-]{1,64}>|https?:\/\/[^\s<>"'）)」』]+)/u;
 const INLINE_G = new RegExp(INLINE.source, "gu");
-const MENTION = /<@([A-Za-z0-9_-]{1,64})>/g;
-const CHANNEL = /<#([A-Za-z0-9_-]{1,64})>/g;
 
-/** チャンネルの ID → 名前（会話の画面で入れる） */
-export const ChannelNames = createContext<(id: string) => string | undefined>(() => undefined);
+type NameLookup = (id: string) => string | undefined;
+export const ChatNames = createContext<{ channelName: NameLookup; groupName: NameLookup }>({
+  channelName: () => undefined,
+  groupName: () => undefined,
+});
+const groupLabel = (id: string, groupName: NameLookup) => `@${groupName(id) ?? t("ユーザーグループ")}`;
 
 type Block =
   | { kind: "code"; text: string }
@@ -68,9 +72,9 @@ export function parseBlocks(body: string): Block[] {
 const JUMBO = /^\s*(?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*\s*){1,5}$/u;
 
 export function MessageBody({ body, userById, me }: { body: string; userById: (id: string) => User | undefined; me: string }) {
-  const channelName = useContext(ChannelNames);
+  const names = useContext(ChatNames);
   if (JUMBO.test(body)) return <span className="text-[32px] leading-tight">{body.trim()}</span>;
-  const inline = (s: string) => renderInline(s, userById, me, channelName);
+  const inline = (s: string) => renderInline(s, userById, me, names);
   return (
     <>
       {parseBlocks(body).map((b, i) => {
@@ -126,17 +130,21 @@ export function MessageBody({ body, userById, me }: { body: string; userById: (i
   );
 }
 
-function renderInline(s: string, userById: (id: string) => User | undefined, me: string, channelName: (id: string) => string | undefined): ReactNode {
+function renderInline(s: string, userById: (id: string) => User | undefined, me: string, names: { channelName: NameLookup; groupName: NameLookup }): ReactNode {
   const parts = s.split(INLINE_G);
-  return parts.map((part, i) => (!part ? null : i % 2 === 0 ? <Fragment key={i}>{part}</Fragment> : <Fragment key={i}>{token(part, userById, me, channelName)}</Fragment>));
+  return parts.map((part, i) => (!part ? null : i % 2 === 0 ? <Fragment key={i}>{part}</Fragment> : <Fragment key={i}>{token(part, userById, me, names)}</Fragment>));
 }
 
-function token(part: string, userById: (id: string) => User | undefined, me: string, channelName: (id: string) => string | undefined): ReactNode {
+function token(part: string, userById: (id: string) => User | undefined, me: string, { channelName, groupName }: { channelName: NameLookup; groupName: NameLookup }): ReactNode {
+  const formatted = (size: number) => part.slice(size, -size).replace(GROUP_MENTION, (_, id: string) => groupLabel(id, groupName));
   if (part.startsWith("`")) return <code className="rounded border border-c bg-soft px-1 py-px text-[12.5px] font-mono text-[#c7254e] dark:text-[#ff8fa3]">{part.slice(1, -1)}</code>;
-  if (part.startsWith("**")) return <strong>{part.slice(2, -2)}</strong>;
-  if (part.startsWith("_")) return <em>{part.slice(1, -1)}</em>;
-  if (part.startsWith("~~")) return <s>{part.slice(2, -2)}</s>;
-  if (part.startsWith("~")) return <s>{part.slice(1, -1)}</s>;
+  if (part.startsWith("**")) return <strong>{formatted(2)}</strong>;
+  if (part.startsWith("_")) return <em>{formatted(1)}</em>;
+  if (part.startsWith("~~")) return <s>{formatted(2)}</s>;
+  if (part.startsWith("~")) return <s>{formatted(1)}</s>;
+  if (part.startsWith("<@&")) {
+    return <span title={t("ユーザーグループ")} className="rounded px-0.5 font-medium bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">{groupLabel(part.slice(3, -1), groupName)}</span>;
+  }
   if (part.startsWith("<@")) {
     const id = part.slice(2, -1);
     const u = userById(id);
@@ -157,7 +165,7 @@ function token(part: string, userById: (id: string) => User | undefined, me: str
   }
   if (part.startsWith("[")) {
     const m = /^\[([^\]]+)\]\((.+)\)$/.exec(part);
-    if (m) return linkTo(m[2], m[1]);
+    if (m) return linkTo(m[2], m[1].replace(GROUP_MENTION, (_, id: string) => groupLabel(id, groupName)));
   }
   return linkTo(part, part);
 }
@@ -178,33 +186,73 @@ function linkTo(href: string, label: string): ReactNode {
   );
 }
 
-/** 入力中の「@名前」「#チャンネル」を <@ID>・<#ID> にする（候補から選んだものだけ。長い名前から先に置き換える） */
-export function encodeMentions(text: string, picked: Map<string, string>, channels?: Map<string, string>): string {
-  let out = text;
-  for (const [name, id] of [...picked.entries()].sort((a, b) => b[0].length - a[0].length)) out = out.split(`@${name}`).join(`<@${id}>`);
-  for (const [name, id] of [...(channels ?? new Map<string, string>()).entries()].sort((a, b) => b[0].length - a[0].length)) out = out.split(`#${name}`).join(`<#${id}>`);
-  return out;
+export interface GroupMention {
+  start: number;
+  id: string;
+  name: string;
 }
 
-/** 編集のとき: <@ID>・<#ID> を @名前・#チャンネル に戻す（戻した名前は picked / channels に入れる） */
+/** 編集した範囲に重なるグループを外し、以降のグループの開始位置をずらす。 */
+export function shiftGroupMentions(groups: GroupMention[], start: number, end: number, inserted: number): GroupMention[] {
+  return groups.flatMap((group) => {
+    if (group.start + group.name.length + 1 <= start) return [group];
+    if (group.start >= end) return [{ ...group, start: group.start + start + inserted - end }];
+    return [];
+  });
+}
+
+/** 選んだグループだけを送る。同じ名前のユーザーや手入力の文字とは、選んだ位置で区別する。 */
+export function encodeMentions(text: string, picked: Map<string, string>, channels: Map<string, string>, groups: GroupMention[]): string {
+  const users = [...picked.entries()].sort((a, b) => b[0].length - a[0].length);
+  const sortedChannels = [...channels.entries()].sort((a, b) => b[0].length - a[0].length);
+  const encode = (part: string) => {
+    for (const [name, id] of users) part = part.split(`@${name}`).join(`<@${id}>`);
+    for (const [name, id] of sortedChannels) part = part.split(`#${name}`).join(`<#${id}>`);
+    return part;
+  };
+  let out = "";
+  let end = 0;
+  for (const { start, id, name } of [...groups].sort((a, b) => a.start - b.start)) {
+    if (start < end || !text.startsWith(`@${name}`, start)) continue;
+    out += encode(text.slice(end, start)) + `<@&${id}>`;
+    end = start + name.length + 1;
+  }
+  return out + encode(text.slice(end));
+}
+
+/** 編集やコピーでは、本文のメンションを入力欄で読める名前に戻す。 */
 export function decodeMentions(
   body: string,
   userById: (id: string) => User | undefined,
-  picked: Map<string, string>,
-  channelName?: (id: string) => string | undefined,
-  channels?: Map<string, string>,
+  { users, channels, groups, channelName, groupName }: {
+    users?: Map<string, string>;
+    channels?: Map<string, string>;
+    groups?: GroupMention[];
+    channelName: NameLookup;
+    groupName: NameLookup;
+  },
 ): string {
-  return body
-    .replace(MENTION, (_, id: string) => {
-      const name = userById(id)?.name ?? id;
-      picked.set(name, id);
-      return `@${name}`;
-    })
-    .replace(CHANNEL, (_, id: string) => {
-      const name = channelName?.(id) ?? id;
+  let out = "";
+  let end = 0;
+  for (const m of body.matchAll(/<(@&|@|#)([A-Za-z0-9_-]{1,64})>/g)) {
+    const [, kind, id] = m;
+    out += body.slice(end, m.index);
+    if (kind === "@&") {
+      const name = groupName(id) ?? t("ユーザーグループ");
+      groups?.push({ start: out.length, id, name });
+      out += `@${name}`;
+    } else if (kind === "#") {
+      const name = channelName(id) ?? id;
       channels?.set(name, id);
-      return `#${name}`;
-    });
+      out += `#${name}`;
+    } else {
+      const name = userById(id)?.name ?? id;
+      users?.set(name, id);
+      out += `@${name}`;
+    }
+    end = m.index + m[0].length;
+  }
+  return out + body.slice(end);
 }
 
 /** 一覧用: サーバーが作った文字（メンションは名前にしてある）から、書式の記号を除く */

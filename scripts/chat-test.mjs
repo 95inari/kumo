@@ -187,6 +187,7 @@ assert(around.messages.some((x) => x.seq === first.seq));
 late.close();
 
 // 8. 権限: 閲覧だけの人は送れない。見られない人はつなげない。公開リンクではつなげない
+await call(`/api/chat/channels/${channel.id}/join`, { method: "POST", cookie: V });
 await call(`/api/pages/${channel.id}/permissions`, { method: "PUT", cookie: A, json: { restricted: true, defaultAccess: "none", permissions: [{ email: viewerEmail, access: "view" }, { email: memberEmail, access: "edit" }] } });
 const v = await connect(channel.id, viewer.cookie);
 assert.equal((await v.next((x) => x.t === "init", "viewer init")).access, "view");
@@ -244,6 +245,7 @@ await sleep(400);
 const dmView = (await call("/api/chat/overview", { cookie: viewer.cookie })).data.conversations.find((c) => c.id === dm.id);
 assert.deepEqual([dmView?.dm, dmView?.unreadCount, [...dmView.members].sort()], [true, 2, [memberId, viewer.data.user.id].sort()]);
 assert(!(await call("/api/chat/overview", { cookie: A })).data.conversations.some((c) => c.id === dm.id));
+assert(!(await call("/api/chat/browse", { cookie: A })).data.some((c) => c.id === dm.id), "the channel directory does not list DMs");
 assert(!(await call("/api/pages", { cookie: M })).data.pages.some((p) => p.id === dm.id), "DMs are not pages in the tree");
 assert((await call(`/api/search?q=${encodeURIComponent(dmWord)}`, { cookie: viewer.cookie })).data.some((h) => h.id === dm.id && h.dm));
 assert(!(await call(`/api/search?q=${encodeURIComponent(dmWord)}`, { cookie: A })).data.some((h) => h.id === dm.id), "admins cannot search other people's DMs");
@@ -257,18 +259,67 @@ assert.equal(priv.name, `秘密-${run}`);
 const privView = (await call("/api/chat/overview", { cookie: viewer.cookie })).data.conversations.find((c) => c.id === priv.id);
 assert.deepEqual([privView?.private, privView?.topic], [true, "非公開の話"]);
 assert.equal(await canConnect(`/parties/chat-room/${priv.id}`, outsider.cookie), false, "uninvited people cannot open a private channel");
-assert(!(await call("/api/chat/browse", { cookie: outsider.cookie })).data.some((c) => c.id === priv.id), "private channels are not listed for others");
+assert.equal(await canConnect(`/parties/chat-room/${priv.id}`, A), false, "an admin must be a member of a private channel");
+await call(`/api/pages/${priv.id}`, { cookie: A, expect: 404 });
+await call(`/api/chat/channels/${priv.id}`, { cookie: A, expect: 404 });
+await call(`/api/chat/channels/${priv.id}/members`, { cookie: outsider.cookie, expect: 404 });
+const listedPrivate = async (cookie) => (await call("/api/chat/browse", { cookie })).data.find((c) => c.id === priv.id);
+const unjoinedPrivate = { id: priv.id, name: priv.name, private: true, everyone: false, canView: false, topic: "", memberCount: null, joined: false };
+assert.deepEqual(await listedPrivate(outsider.cookie), unjoinedPrivate, "unjoined private channels reveal their names only");
+assert.deepEqual(await listedPrivate(A), unjoinedPrivate);
+assert.deepEqual(await listedPrivate(V).then((c) => [c.canView, c.joined, c.topic, c.memberCount]), [true, true, "非公開の話", 2]);
+assert(!(await call("/api/chat/overview", { cookie: outsider.cookie })).data.conversations.some((c) => c.id === priv.id), "directory entries do not count as joined");
 await call(`/api/chat/channels/${priv.id}/join`, { method: "POST", cookie: outsider.cookie, expect: 404 });
 // 招待すると見られる。抜けると見られなくなる
 const invited = (await call(`/api/chat/channels/${priv.id}/members`, { method: "POST", cookie: M, json: { userIds: [outsider.data.user.id] } })).data;
 assert.deepEqual(invited.added, [outsider.data.user.id]);
-assert.equal(await canConnect(`/parties/chat-room/${priv.id}`, outsider.cookie), true);
+assert.equal((await listedPrivate(outsider.cookie)).joined, true);
+const invitedConnection = await connect(priv.id, outsider.cookie);
+await invitedConnection.next((x) => x.t === "init", "invited member sees history");
 await call(`/api/chat/channels/${priv.id}/leave`, { method: "POST", cookie: outsider.cookie });
 assert.equal(await canConnect(`/parties/chat-room/${priv.id}`, outsider.cookie), false, "leaving a private channel removes access");
+assert.deepEqual(await listedPrivate(outsider.cookie), unjoinedPrivate);
 // 通知を止める・スター
 await call(`/api/chat/channels/${priv.id}/me`, { method: "PATCH", cookie: viewer.cookie, json: { muted: true, starred: true } });
 const muted = (await call("/api/chat/overview", { cookie: viewer.cookie })).data.conversations.find((c) => c.id === priv.id);
 assert.deepEqual([muted.muted, muted.starred], [true, true]);
+
+// グループの通知は、非公開チャンネルを見られるメンバーにだけ 1 件ずつ届く。
+const group = (await call("/api/admin/groups", { method: "POST", cookie: A, json: { name: `デザイン 班 ${run}` }, expect: 201 })).data;
+for (const id of [memberId, viewer.data.user.id, outsider.data.user.id, adminId]) {
+  await call(`/api/admin/groups/${group.id}/members/${id}`, { method: "PUT", cookie: A });
+}
+assert.deepEqual((await call("/api/chat/groups", { cookie: M })).data.find((g) => g.id === group.id), { id: group.id, name: group.name });
+const privateRoom = await connect(priv.id, M);
+await privateRoom.next((x) => x.t === "init", "private room");
+const privateWord = `非公開連絡${run}`;
+const groupToken = `<@&${group.id}>`;
+if (invitedConnection.ws.readyState === WebSocket.OPEN) invitedConnection.send({ t: "history", before: 10 });
+privateRoom.send({ t: "send", id: "group-parent", body: `${groupToken} ${privateWord}` });
+const groupParent = (await privateRoom.next((x) => x.t === "msg" && x.message.id === "group-parent", "thread parent")).message;
+privateRoom.send({ t: "send", id: "group-reply", parent: groupParent.seq, body: `${groupToken} ${groupToken} <@${viewer.data.user.id}> 確認お願いします` });
+const groupReply = (await privateRoom.next((x) => x.t === "msg" && x.message.id === "group-reply", "group reply")).message;
+const anchor = `${groupParent.seq}/${groupReply.seq}`;
+await sleep(400);
+assert(!invitedConnection.inbox.some((x) => x.t === "msg" || x.t === "history"), "an old connection cannot receive private content after leaving");
+invitedConnection.close();
+const privateActivity = (await call("/api/chat/activity", { cookie: V })).data.filter((n) => n.pageId === priv.id);
+assert(privateActivity.some((n) => n.anchor === String(groupParent.seq) && n.kind === "mention" && n.body.includes(`@${group.name}`)), "a group-only mention reaches the recipient");
+const groupNotes = privateActivity.filter((n) => n.anchor === anchor);
+assert.equal(groupNotes.length, 1, "repeated group and individual mentions are deduplicated");
+assert.equal(groupNotes[0].kind, "mention");
+assert(groupNotes[0].body.includes(`@${group.name}`));
+assert((await call("/api/chat/threads", { cookie: V })).data.some((t) => t.pageId === priv.id && t.root === groupParent.seq && t.unread));
+assert((await call(`/api/search?q=${encodeURIComponent(privateWord)}`, { cookie: V })).data.some((r) => r.id === priv.id));
+for (const auth of [A, outsider.cookie]) {
+  assert(!(await call(`/api/search?q=${encodeURIComponent(privateWord)}`, { cookie: auth })).data.some((r) => r.id === priv.id));
+  assert(!(await call("/api/notifications", { cookie: auth })).data.some((n) => n.pageId === priv.id));
+}
+assert(!(await call("/api/notifications", { cookie: M })).data.some((n) => n.pageId === priv.id && n.anchor === anchor), "the sender does not receive a notification");
+await call(`/api/chat/channels/${priv.id}/leave`, { method: "POST", cookie: V });
+assert(!(await call("/api/notifications", { cookie: V })).data.some((n) => n.pageId === priv.id), "leaving hides old private notifications");
+privateRoom.close();
+await call(`/api/admin/groups/${group.id}`, { method: "DELETE", cookie: A });
 
 // 13. 全員が参加するチャンネル: 全員の一覧に出て、抜けられない
 const all = (await call("/api/chat/channels", { method: "POST", cookie: A, json: { name: `全体-${run}` } })).data;
@@ -284,6 +335,8 @@ assert.equal((await call(`/api/pages/${all.id}`, { cookie: A })).data.page.title
 
 // 14. 並び順: 自分の一覧にある会話だけを並べる（ほかの ID は無視し、参加もさせない）。名前順に戻せる
 const solo = (await call("/api/chat/channels", { method: "POST", cookie: A, json: { name: `ひとり-${run}` } })).data;
+const listedPublic = (await call("/api/chat/browse", { cookie: M })).data.find((c) => c.id === solo.id);
+assert.deepEqual([listedPublic?.private, listedPublic?.canView, listedPublic?.joined], [false, true, false]);
 const order = [all.id, priv.id, channel.id, solo.id];
 await call("/api/chat/order", { method: "PUT", cookie: M, json: { ids: order } });
 const ordered = (await call("/api/chat/overview", { cookie: M })).data.conversations;
@@ -292,13 +345,40 @@ assert(!ordered.some((c) => c.id === solo.id), "ordering never joins a channel")
 await call("/api/chat/order", { method: "PUT", cookie: M, json: { ids: [], reset: true } });
 assert((await call("/api/chat/overview", { cookie: M })).data.conversations.every((c) => c.position === null));
 
+// 公開中から開いていた人も、非公開になったら閉じる。公開リンクと添付も閲覧できなくなる。
+const share = (await call(`/api/pages/${solo.id}/share`, { method: "POST", cookie: A, json: { enabled: true } })).data.shareToken;
+const file = new FormData();
+file.append("file", new Blob(["channel attachment"], { type: "text/plain" }), "private.txt");
+const assetResponse = await fetch(`${base}/api/files?channel=${solo.id}`, { method: "POST", headers: { cookie: A, origin: base }, body: file });
+assert(assetResponse.ok);
+const asset = (await assetResponse.json()).url;
+assert.equal((await fetch(base + asset, { headers: { cookie: M } })).status, 200);
+const watching = await connect(solo.id, M);
+await watching.next((x) => x.t === "init", "public channel visitor");
+await call(`/api/chat/channels/${solo.id}`, { method: "PATCH", cookie: A, json: { private: true } });
+assert.equal(await canConnect(`/parties/chat-room/${solo.id}`, M), false);
+const soloOwner = await connect(solo.id, A);
+await soloOwner.next((x) => x.t === "init", "private channel owner");
+if (watching.ws.readyState === WebSocket.OPEN) watching.send({ t: "history", before: 10 });
+soloOwner.send({ t: "send", id: "after-private", body: "非公開にしてからのメッセージ" });
+await soloOwner.next((x) => x.t === "msg" && x.message.id === "after-private", "message after switching to private");
+await sleep(200);
+assert(!watching.inbox.some((x) => x.t === "msg" || x.t === "history"), "a connection opened while public cannot receive private content");
+watching.close();
+soloOwner.close();
+await call(`/api/public/pages/${share}`, { expect: 404 });
+assert.equal((await fetch(base + asset, { headers: { cookie: M } })).status, 404);
+assert.equal((await fetch(base + asset, { headers: { cookie: A } })).status, 200);
+
 // 後片付け（完全に削除すると部屋も消える）
 a.close();
 m.close();
 await call(`/api/pages/${channel.id}`, { method: "DELETE", cookie: A });
 await call(`/api/pages/${channel.id}/permanent`, { method: "DELETE", cookie: A });
 await call(`/api/pages/${doc.id}`, { method: "DELETE", cookie: A });
-for (const id of [priv.id, all.id, solo.id]) {
+await call(`/api/pages/${priv.id}`, { method: "DELETE", cookie: M });
+await call(`/api/pages/${priv.id}/permanent`, { method: "DELETE", cookie: M });
+for (const id of [all.id, solo.id]) {
   await call(`/api/pages/${id}`, { method: "DELETE", cookie: A });
   await call(`/api/pages/${id}/permanent`, { method: "DELETE", cookie: A });
 }

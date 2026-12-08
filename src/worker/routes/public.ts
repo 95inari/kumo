@@ -3,13 +3,14 @@ import type { AppEnv } from "../env";
 import { toPage, type PageRow } from "../lib/pages";
 import { loadDatabaseData, loadProperties, loadRows } from "./databases";
 import { canViewWithShareToken } from "../lib/share";
+import { isInsidePrivateChat } from "../access";
 
 /** Web公開ページ（ログイン不要・閲覧のみ） */
 export const publicRoutes = new Hono<AppEnv>();
 
 publicRoutes.get("/pages/:token", async (c) => {
   const row = await c.env.DB.prepare("SELECT * FROM pages WHERE share_token = ? AND archived_at IS NULL").bind(c.req.param("token")).first<PageRow>();
-  if (!row) return c.json({ error: "not_found" }, 404);
+  if (!row || await isInsidePrivateChat(c.env, row.id)) return c.json({ error: "not_found" }, 404);
   const page = toPage(row, "view");
   page.shareToken = null;
   return c.json({ page });
@@ -24,10 +25,9 @@ publicRoutes.get("/databases/:token", async (c) => {
   const shared = await c.env.DB.prepare("SELECT * FROM pages WHERE share_token = ? AND archived_at IS NULL").bind(c.req.param("token")).first<PageRow>();
   if (!shared) return c.json({ error: "not_found" }, 404);
   const targetId = c.req.query("id") || shared.id;
+  if (!(await canViewWithShareToken(c.env, c.req.param("token"), targetId))) return c.json({ error: "not_found" }, 404);
   let row: PageRow | null = shared;
   if (targetId !== shared.id) {
-    // 公開ページ配下で、途中に権限制限・ゴミ箱のページがないものだけ
-    if (!(await canViewWithShareToken(c.env, c.req.param("token"), targetId))) return c.json({ error: "not_found" }, 404);
     row = await c.env.DB.prepare("SELECT * FROM pages WHERE id = ? AND archived_at IS NULL").bind(targetId).first<PageRow>();
     if (!row) return c.json({ error: "not_found" }, 404);
   }
@@ -43,7 +43,7 @@ publicRoutes.get("/databases/:token", async (c) => {
   );
   for (const rid of relDbIds.slice(0, 10)) {
     const db = await c.env.DB.prepare("SELECT id FROM pages WHERE id = ? AND type = 'database' AND archived_at IS NULL").bind(rid).first();
-    if (!db) continue;
+    if (!db || await isInsidePrivateChat(c.env, rid)) continue;
     const relPropIds = new Set(data.properties.filter((p) => p.type === "relation" && p.config.relationDatabaseId === rid).map((p) => p.id));
     const targetIds = new Set(
       data.properties.filter((p) => p.type === "rollup" && p.config.rollupRelationPropertyId && relPropIds.has(p.config.rollupRelationPropertyId)).map((p) => p.config.rollupTargetPropertyId),

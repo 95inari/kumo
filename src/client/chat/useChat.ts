@@ -74,6 +74,13 @@ export function useChat(pageId: string, me: string) {
     setLastRead(null);
     setTyping({});
     setPins(null);
+    const clearAccess = () => {
+      setAccess("none");
+      setStore({ all: new Map(), hasMore: false, threads: new Set() });
+      setPending([]);
+      setTyping({});
+      setPins(null);
+    };
     const connect = () => {
       const proto = location.protocol === "https:" ? "wss" : "ws";
       const ws = new WebSocket(`${proto}://${location.host}${appPath(`/parties/chat-room/${encodeURIComponent(pageId)}`)}`);
@@ -139,6 +146,11 @@ export function useChat(pageId: string, me: string) {
             }
             break;
           case "access":
+            if (m.access === "none") {
+              clearAccess();
+              ws.close(4003, "forbidden");
+              break;
+            }
             setAccess(m.archived && m.access !== "view" ? "view" : m.access);
             break;
           case "error":
@@ -149,7 +161,8 @@ export function useChat(pageId: string, me: string) {
       };
       ws.onclose = (ev) => {
         setStatus("disconnected");
-        if (stopped || ev.code === 4003 || ev.code === 4004) return;
+        if (stopped) return;
+        if (ev.code === 4003 || ev.code === 4004) return clearAccess();
         retry = Math.min(retry + 1, 6);
         timer = setTimeout(connect, 500 * 2 ** retry);
       };

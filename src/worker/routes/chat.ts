@@ -95,7 +95,12 @@ async function headOf(env: Env, pageId: string) {
 }
 
 /** 自分のチャットの一覧を読み直してもらう */
-const sync = (env: Env, userIds: string[], pageId: string) => notifyUsers(env, userIds, { type: "chat-sync", pageId });
+const sync = (env: Env, userIds: string[], pageId: string, membershipChanged?: boolean) => notifyUsers(env, userIds, { type: "chat-sync", pageId, membershipChanged });
+
+chatRoutes.get("/groups", async (c) => {
+  const { results } = await c.env.DB.prepare("SELECT id, name FROM user_groups ORDER BY name, id").all<{ id: string; name: string }>();
+  return c.json(results);
+});
 
 // ---------- サイドバー ----------
 chatRoutes.get("/overview", async (c) => {
@@ -206,20 +211,23 @@ chatRoutes.get("/browse", async (c) => {
   const access = await getAccessMap(c.env, user);
   const everyoneCount = (users.results[0] as { n: number }).n;
   type Row = { id: string; title: string; restricted: number; created_at: number; created_by: string | null; topic: string; everyone: number; member_count: number; joined: number };
-  const out: ChatBrowseItem[] = (list.results as Row[])
-    // 非公開チャンネルは参加している人にだけ見せる
-    .filter((r) => (access.get(r.id) ?? "none") !== "none" && (!r.restricted || r.joined))
-    .map((r) => ({
+  const out = (list.results as Row[]).flatMap((r): ChatBrowseItem[] => {
+    const canView = (access.get(r.id) ?? "none") !== "none";
+    if (!canView && !r.restricted) return [];
+    const everyone = !r.restricted && !!r.everyone;
+    // 非公開チャンネルの名前と参加状態は一覧に出す。トピックなどは閲覧できる人にだけ返す。
+    return [{
       id: r.id,
       name: r.title,
       private: !!r.restricted,
-      everyone: !!r.everyone,
-      topic: r.topic,
-      memberCount: r.everyone ? everyoneCount : r.member_count,
-      joined: !!r.joined || !!r.everyone,
-      createdAt: r.created_at,
-      createdBy: r.created_by,
-    }));
+      everyone,
+      canView,
+      topic: canView ? r.topic : "",
+      memberCount: canView ? (everyone ? everyoneCount : r.member_count) : null,
+      joined: !!r.joined || everyone,
+      ...(canView ? { createdAt: r.created_at, createdBy: r.created_by } : {}),
+    }];
+  });
   return c.json(out);
 });
 
@@ -332,11 +340,15 @@ chatRoutes.patch("/channels/:id", async (c) => {
     }
   }
   if (stmts.length) await db.batch(stmts);
+  if (b.private !== undefined && b.private !== !!ch.row.restricted) {
+    const room = await getServerByName(c.env.ChatRoom, roomName(c.env, pageId));
+    await room.recheckConnections();
+  }
   // 外部ゲストをやめたら、ゲストを全員外して招待も取り消す
   if (hadGuests && !willGuests) await closeGuestChannel(c.env, pageId, user.id);
-  await notify(c.env, { type: "pages", ids: [pageId] });
+  await notify(c.env, { type: "pages", ...(willPrivate ? {} : { ids: [pageId] }) });
   const { results } = await db.prepare("SELECT user_id FROM chat_members WHERE page_id = ?").bind(pageId).all<{ user_id: string }>();
-  if (willEveryone || b.everyone === false) await notify(c.env, { type: "chat-sync", pageId });
+  if (willEveryone || b.everyone === false) await notify(c.env, { type: "chat-sync", pageId: willPrivate ? "" : pageId });
   else await sync(c.env, results.map((r) => r.user_id), pageId);
   return c.json({ ok: true });
 });
@@ -348,8 +360,9 @@ chatRoutes.post("/channels/:id/join", async (c) => {
   const ch = await channelFor(c.env, user, pageId, "view");
   if ("error" in ch) return c.json({ error: ch.error }, ch.status);
   if (ch.row.dm) return c.json(invalid, 400);
-  await c.env.DB.prepare("INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at) VALUES (?, ?, ?)").bind(pageId, user.id, now()).run();
-  await sync(c.env, [user.id], pageId);
+  await c.env.DB.prepare(`INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at)
+    SELECT id, ?, ? FROM pages WHERE id = ? AND restricted = 0 AND dm = 0`).bind(user.id, now(), pageId).run();
+  await sync(c.env, [user.id], pageId, true);
   return c.json({ ok: true });
 });
 
@@ -366,16 +379,20 @@ chatRoutes.post("/channels/:id/leave", async (c) => {
   return c.json({ ok: true });
 });
 
-/** 参加者から外す（非公開チャンネルなら見られなくなる。作った人は作った人として見られるまま） */
+/** 参加者から外す。非公開チャンネルなら接続も切る。 */
 async function removeMember(env: Env, row: PageRow, userId: string, email: string, by: string | null = null) {
   // 外部ゲストは、参加と接続もすぐに外す（guests.ts）
   const guest = await env.DB.prepare("SELECT 1 FROM guest_channels WHERE user_id = ? AND page_id = ?").bind(userId, row.id).first();
   if (guest) return removeGuest(env, userId, [row.id], by, "removed");
   const stmts = [env.DB.prepare("DELETE FROM chat_members WHERE page_id = ? AND user_id = ?").bind(row.id, userId)];
-  if (row.restricted && row.created_by !== userId) stmts.push(env.DB.prepare("DELETE FROM page_permissions WHERE page_id = ? AND email = ?").bind(row.id, email));
+  if (row.restricted) stmts.push(env.DB.prepare("DELETE FROM page_permissions WHERE page_id = ? AND email = ?").bind(row.id, email));
   await env.DB.batch(stmts);
-  if (row.restricted) await notify(env, { type: "pages", ids: [row.id] });
-  await sync(env, [userId], row.id);
+  if (row.restricted) {
+    const room = await getServerByName(env.ChatRoom, roomName(env, row.id));
+    await room.recheckConnections(userId);
+    await notify(env, { type: "pages" });
+  }
+  await sync(env, [userId], row.id, true);
 }
 
 chatRoutes.patch("/channels/:id/me", async (c) => {
@@ -393,7 +410,8 @@ chatRoutes.patch("/channels/:id/me", async (c) => {
   // DM はもともと全部知らせるので「すべてのメッセージ」は無い。ミュートにしたら「すべて」もやめる
   const notifyAll = notify ? notify === "all" && !ch.row.dm : muted ? false : undefined;
   await c.env.DB.batch([
-    c.env.DB.prepare("INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at) VALUES (?, ?, ?)").bind(pageId, user.id, now()),
+    c.env.DB.prepare(`INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at)
+      SELECT id, ?, ? FROM pages WHERE id = ? AND restricted = 0 AND dm = 0`).bind(user.id, now(), pageId),
     c.env.DB.prepare("UPDATE chat_members SET muted = coalesce(?, muted), notify_all = coalesce(?, notify_all), starred = coalesce(?, starred) WHERE page_id = ? AND user_id = ?").bind(
       muted === undefined ? null : muted ? 1 : 0,
       notifyAll === undefined ? null : notifyAll ? 1 : 0,
@@ -430,7 +448,10 @@ chatRoutes.put("/order", async (c) => {
     if (ids.length) {
       await db.batch(
         ids.map((p, i) =>
-          db.prepare("INSERT INTO chat_members (page_id, user_id, joined_at, position) VALUES (?, ?, ?, ?) ON CONFLICT(page_id, user_id) DO UPDATE SET position = excluded.position").bind(p, user.id, at, i),
+          db.prepare(`INSERT INTO chat_members (page_id, user_id, joined_at, position)
+            SELECT id, ?, ?, ? FROM pages WHERE id = ? AND (
+              (restricted = 0 AND dm = 0) OR EXISTS (SELECT 1 FROM chat_members WHERE page_id = pages.id AND user_id = ?)
+            ) ON CONFLICT(page_id, user_id) DO UPDATE SET position = excluded.position`).bind(user.id, at, i, p, user.id),
         ),
       );
     }
@@ -467,7 +488,7 @@ chatRoutes.post("/channels/:id/members", async (c) => {
   const all = await activeUsers(c.env, [...new Set(parsed.data.userIds)]);
   // 外部ゲストは招待のリンクからだけ参加できる（ここでは足さない）
   const targets = all.filter((u) => u.role !== "guest");
-  if (ch.row.restricted) {
+  if (ch.row.restricted && targets.length) {
     // 非公開チャンネル: 招待した人に編集の権限を付ける（もっと強い権限があればそのまま）
     await db.batch(targets.map((u) => db.prepare("INSERT OR IGNORE INTO page_permissions (page_id, email, access) VALUES (?, ?, 'edit')").bind(pageId, u.email)));
   }
@@ -476,13 +497,13 @@ chatRoutes.post("/channels/:id/members", async (c) => {
   const skipped: string[] = all.filter((u) => u.role === "guest").map((u) => u.id);
   const { results: rows } = await db.prepare("SELECT * FROM users WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(targets.map((u) => u.id))).all<UserRow>();
   for (const row of rows) {
-    const { access } = await getPageAccess(c.env, toUser(row), pageId);
+    const { access } = await getPageAccess(c.env, toUser(row), pageId, { invitingToChannel: true });
     (access === "none" ? skipped : added).push(row.id);
   }
   const at = now();
   if (added.length) await db.batch(added.map((u) => db.prepare("INSERT OR IGNORE INTO chat_members (page_id, user_id, joined_at) VALUES (?, ?, ?)").bind(pageId, u, at)));
-  if (ch.row.restricted) await notify(c.env, { type: "pages", ids: [pageId] });
-  await sync(c.env, added, pageId);
+  if (ch.row.restricted) await notify(c.env, { type: "pages" });
+  await sync(c.env, added, pageId, true);
   return c.json({ added, skipped });
 });
 

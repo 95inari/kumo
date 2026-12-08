@@ -106,12 +106,12 @@ export interface Notification {
 export type HubEvent =
   | { type: "pages"; ids?: string[] }
   | { type: "database"; databaseId: string }
-  | { type: "notifications"; userId: string }
+  | { type: "notifications"; userId?: string }
   | { type: "presence"; viewers: Record<string, string[]> } // pageId -> userIds
   /** チャンネルに新しいメッセージ（サイドバーの未読表示用。本文は含めない。parent はスレッドの返信） */
   | { type: "chat"; pageId: string; seq: number; userId: string; parent?: number | null }
   /** 自分のチャットの一覧が変わった（ほかの端末で読んだ・招待された・外された など） */
-  | { type: "chat-sync"; pageId: string }
+  | { type: "chat-sync"; pageId: string; membershipChanged?: boolean }
   /** 自分あての通知（メンション・DM・スレッドの返信。画面が端末の通知やトーストで知らせる） */
   | { type: "notice"; title: string; body: string; url: string; tag: string }
   | { type: "users" };

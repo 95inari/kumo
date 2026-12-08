@@ -6,6 +6,7 @@
  */
 import { Hono, type Context } from "hono";
 import { z } from "zod";
+import { getAccessMap } from "../access";
 import { resolveAllowedRole, toUser, type UserRow } from "../auth";
 import type { AppEnv } from "../env";
 import { isTimeZone } from "../lib/time";
@@ -31,6 +32,8 @@ knowledgeAdminRoutes.get("/", async (c) => {
      LEFT JOIN pages ch ON s.kind = 'chat' AND ch.id = s.ref LEFT JOIN users u ON u.id = s.owner_id ORDER BY s.created_at`,
   ).all<KnowledgeSource & { db_title: string | null; task_db_title: string | null; chat_title: string | null; owner_name: string | null }>();
   const { results: runs } = await env.DB.prepare("SELECT * FROM knowledge_runs ORDER BY started_at DESC LIMIT 20").all();
+  const access = await getAccessMap(env, c.get("user"));
+  const hiddenSources = new Set(sources.filter((s) => s.kind === "chat" && access.get(s.ref) === "none").map((s) => s.id));
   const pending = await env.DB.prepare("SELECT count(*) AS n FROM knowledge_inbox WHERE processed_at IS NULL").first<number>("n");
   return c.json({
     settings: await knowledgeSettings(env),
@@ -38,7 +41,7 @@ knowledgeAdminRoutes.get("/", async (c) => {
     llm: llmConfigured(env),
     fake: env.KNOWLEDGE_LLM === "fake",
     pendingNotes: pending ?? 0,
-    sources: sources.map((s) => ({
+    sources: sources.filter((s) => !hiddenSources.has(s.id)).map((s) => ({
       id: s.id,
       kind: s.kind,
       ref: s.ref,
@@ -53,7 +56,7 @@ knowledgeAdminRoutes.get("/", async (c) => {
       lastRunAt: s.last_run_at,
       lastError: s.last_error,
     })),
-    runs,
+    runs: runs.filter((r) => !hiddenSources.has(r.source_id as string)),
   });
 });
 
@@ -132,6 +135,7 @@ knowledgeAdminRoutes.delete("/sources/:id", async (c) => {
 knowledgeAdminRoutes.post("/sources/:id/run", async (c) => {
   const source = await c.env.DB.prepare("SELECT * FROM knowledge_sources WHERE id = ?").bind(c.req.param("id")).first<KnowledgeSource>();
   if (!source) return c.json({ error: "not_found" }, 404);
+  if (source.kind === "chat" && "error" in (await pageFor(c.env, c.get("user"), source.ref, "view"))) return c.json({ error: "not_found" }, 404);
   const settings = await knowledgeSettings(c.env);
   return c.json(await runKnowledgeSource(c.env, source, { ...settings, origin: settings.origin || originOf(c) }, { immediate: true }));
 });

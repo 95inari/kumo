@@ -120,6 +120,9 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
             void qc.invalidateQueries({ queryKey: ["pages"] });
             void qc.invalidateQueries({ queryKey: ["page"] });
             void qc.invalidateQueries({ queryKey: ["chat-channel"] });
+            void qc.invalidateQueries({ queryKey: ["chat-browse"] });
+            void qc.invalidateQueries({ queryKey: ["chat-overview"] });
+            void qc.invalidateQueries({ queryKey: ["notifications"] });
             void qc.invalidateQueries({ queryKey: ["recents"] });
             void qc.invalidateQueries({ queryKey: ["trash"] });
             void qc.invalidateQueries({ queryKey: ["templates"] });
@@ -129,7 +132,7 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
             void qc.invalidateQueries({ queryKey: ["database-any"] });
             break;
           case "notifications":
-            if (e.userId === me.id) {
+            if (!e.userId || e.userId === me.id) {
               void qc.invalidateQueries({ queryKey: ["notifications"] });
               void qc.invalidateQueries({ queryKey: ["chat-overview"] });
               void qc.invalidateQueries({ queryKey: ["chat-activity"] });
@@ -146,6 +149,7 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
           case "chat-sync":
             // ほかの端末で読んだ・招待された・チャンネルの設定が変わった など
             void qc.invalidateQueries({ queryKey: ["chat-overview"] });
+            if (e.membershipChanged) void qc.invalidateQueries({ queryKey: ["chat-browse"] });
             void qc.invalidateQueries({ queryKey: ["chat-channel", e.pageId] });
             void qc.invalidateQueries({ queryKey: ["chat-members", e.pageId] });
             void qc.invalidateQueries({ queryKey: ["chat-threads"] });
@@ -153,6 +157,7 @@ export function AppProvider({ me, children }: { me: User; children: ReactNode })
             break;
           case "users":
             void qc.invalidateQueries({ queryKey: ["users"] });
+            void qc.invalidateQueries({ queryKey: ["chat-groups"] });
             break;
         }
       };

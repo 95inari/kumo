@@ -13,6 +13,7 @@ import { z } from "zod";
 import { getServerByName } from "partyserver";
 import type { GuestSettings } from "../shared/chat";
 import type { User } from "../shared/types";
+import { getAccessMap } from "./access";
 import type { AppEnv, Env } from "./env";
 import { memberRole, upsertUser, type UserRow } from "./auth";
 import { isDemo } from "./lib/demo-flags";
@@ -88,6 +89,7 @@ export const guestGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
 
 /** 有効な参加（期限内・非公開でゲスト可のチャンネル・ゴミ箱にない）だけを選ぶ条件 */
 const ACTIVE = `JOIN pages p ON p.id = g.page_id AND p.type = 'chat' AND p.dm = 0 AND p.restricted = 1 AND p.archived_at IS NULL
+  JOIN chat_members m ON m.page_id = g.page_id AND m.user_id = g.user_id
   JOIN chat_heads h ON h.page_id = g.page_id AND h.guests_allowed = 1`;
 
 export async function guestChannelIds(env: Env, userId: string): Promise<string[]> {
@@ -331,7 +333,7 @@ export const guestAdminRoutes = new Hono<AppEnv>();
 guestAdminRoutes.get("/", async (c) => {
   const env = c.env;
   type Row = { id: string; name: string; email: string; last_login_at: number | null; page_id: string; title: string; expires_at: number | null; joined_at: number; invited_by: string | null };
-  const [{ results: rows }, { results: invites }] = await Promise.all([
+  const [{ results: rows }, { results: invites }, access] = await Promise.all([
     env.DB.prepare(
       `SELECT u.id, u.name, u.email, u.last_login_at, g.page_id, p.title, g.expires_at, g.created_at AS joined_at, g.invited_by
        FROM guest_channels g JOIN users u ON u.id = g.user_id JOIN pages p ON p.id = g.page_id ORDER BY u.name, p.title`,
@@ -342,9 +344,11 @@ guestAdminRoutes.get("/", async (c) => {
     )
       .bind(now())
       .all<{ id: string; email: string; page_id: string; title: string; invited_by: string; created_at: number; expires_at: number }>(),
+    getAccessMap(env, c.get("user")),
   ]);
   const guests = new Map<string, { id: string; name: string; email: string; lastLoginAt: number | null; channels: { id: string; name: string; expiresAt: number | null; joinedAt: number; invitedBy: string | null }[] }>();
   for (const r of rows) {
+    if (access.get(r.page_id) === "none") continue;
     const g = guests.get(r.id) ?? { id: r.id, name: r.name, email: r.email, lastLoginAt: r.last_login_at, channels: [] };
     g.channels.push({ id: r.page_id, name: r.title, expiresAt: r.expires_at, joinedAt: r.joined_at, invitedBy: r.invited_by });
     guests.set(r.id, g);
@@ -353,7 +357,7 @@ guestAdminRoutes.get("/", async (c) => {
     settings: await guestSettings(env),
     demo: isDemo(env),
     guests: [...guests.values()],
-    invites: invites.map((i) => ({ id: i.id, email: i.email, channel: { id: i.page_id, name: i.title }, invitedBy: i.invited_by, createdAt: i.created_at, expiresAt: i.expires_at })),
+    invites: invites.filter((i) => access.get(i.page_id) !== "none").map((i) => ({ id: i.id, email: i.email, channel: { id: i.page_id, name: i.title }, invitedBy: i.invited_by, createdAt: i.created_at, expiresAt: i.expires_at })),
   });
 });
 

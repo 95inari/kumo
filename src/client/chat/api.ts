@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { api } from "../lib/api";
 import { t } from "../lib/i18n";
-import type { User } from "../../shared/types";
+import type { User, UserGroup } from "../../shared/types";
 import type { ChatActivityItem, ChatBrowseItem, ChatChannelDetail, ChatConversation, ChatOverview, ChatSavedItem, ChatThreadItem, GuestInvite, GuestSettings } from "../../shared/chat";
 import { useApp } from "../lib/app";
 
@@ -11,6 +11,7 @@ import { useApp } from "../lib/app";
 export type NotifyLevel = "all" | "default" | "off";
 
 export const ChatApi = {
+  groups: () => api<Pick<UserGroup, "id" | "name">[]>("/api/chat/groups"),
   overview: () => api<ChatOverview>("/api/chat/overview"),
   browse: () => api<ChatBrowseItem[]>("/api/chat/browse"),
   createChannel: (body: { name: string; private?: boolean; topic?: string; members?: string[] }) =>
@@ -41,9 +42,22 @@ export const ChatApi = {
   unsave: (pageId: string, seq: number) => api(`/api/chat/saved/${encodeURIComponent(pageId)}/${seq}`, { method: "DELETE" }),
 };
 
+/** @ の候補に出すグループ。メンバーの一覧は管理画面だけが取得する。 */
+export function useChatGroups() {
+  const { me } = useApp();
+  return useQuery({ queryKey: ["chat-groups"], queryFn: ChatApi.groups, staleTime: 30_000, enabled: me.role !== "guest" }).data;
+}
+
 /** サイドバー（参加しているチャンネル・DM と未読）。新しいメッセージなどで WorkspaceHub から読み直す */
 export function useChatOverview() {
   return useQuery({ queryKey: ["chat-overview"], queryFn: ChatApi.overview, staleTime: 30_000 });
+}
+
+export function useChatBrowse() {
+  const { me } = useApp();
+  const enabled = me.role !== "guest";
+  const { data, isLoading } = useQuery({ queryKey: ["chat-browse"], queryFn: ChatApi.browse, staleTime: 30_000, enabled });
+  return { data: enabled ? data : undefined, isLoading };
 }
 
 /** Kumo のサイドバーの「チャット」に出す数: 未読の DM・メンション・返信のあるスレッド */
@@ -103,13 +117,12 @@ export const GuestAdminApi = {
 
 /** 見られるチャンネルの一覧（参加していないものも）。名前の表示と # の候補に使う */
 export function useChannelList(): { id: string; name: string }[] {
-  const { me } = useApp();
   const overview = useChatOverview().data;
   // 外部ゲストは、参加しているチャンネルだけ（チャンネルを探す API は使えない）
-  const browse = useQuery({ queryKey: ["chat-browse"], queryFn: ChatApi.browse, staleTime: 5 * 60_000, enabled: me.role !== "guest" });
+  const browse = useChatBrowse();
   return useMemo(() => {
     const map = new Map<string, string>();
-    for (const c of browse.data ?? []) map.set(c.id, c.name);
+    for (const c of browse.data ?? []) if (c.canView) map.set(c.id, c.name);
     for (const c of overview?.conversations ?? []) if (!c.dm) map.set(c.id, c.name);
     return [...map.entries()].map(([id, name]) => ({ id, name })).sort(byName);
   }, [browse.data, overview]);
