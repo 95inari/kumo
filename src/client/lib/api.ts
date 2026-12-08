@@ -17,6 +17,7 @@ import type {
   Role,
   SearchResult,
   User,
+  UserGroup,
 } from "../../shared/types";
 
 export class ApiError extends Error {
@@ -167,6 +168,12 @@ export const Api = {
     addAllowed: (emails: string[], role: Role) => api<{ added: string[] }>("/api/admin/allowed", { method: "POST", json: { emails, role } }),
     setRole: (email: string, role: Role) => api(`/api/admin/allowed/${encodeURIComponent(email)}`, { method: "PATCH", json: { role } }),
     removeAllowed: (email: string) => api(`/api/admin/allowed/${encodeURIComponent(email)}`, { method: "DELETE" }),
+    userGroups: () => api<UserGroup[]>("/api/admin/groups"),
+    createUserGroup: (name: string) => api<UserGroup>("/api/admin/groups", { method: "POST", json: { name } }),
+    renameUserGroup: (id: string, name: string) => api(`/api/admin/groups/${id}`, { method: "PATCH", json: { name } }),
+    removeUserGroup: (id: string) => api(`/api/admin/groups/${id}`, { method: "DELETE" }),
+    setUserGroupMember: (id: string, userId: string, member: boolean) =>
+      api(`/api/admin/groups/${id}/members/${userId}`, { method: member ? "PUT" : "DELETE" }),
     domains: () => api<AllowedDomain[]>("/api/admin/domains"),
     addDomain: (domain: string, role: Role) => api("/api/admin/domains", { method: "POST", json: { domain, role } }),
     removeDomain: (domain: string) => api(`/api/admin/domains/${encodeURIComponent(domain)}`, { method: "DELETE" }),

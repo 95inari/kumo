@@ -8,7 +8,7 @@ import { uploadFile } from "../lib/api";
 import { asDate, asFiles, asIds, dayKey, hasTime, parseDateStr, toISODate, type DateValue, type FileValue } from "./compute";
 import { COLOR_LABELS, STATUS_GROUPS } from "./meta";
 import { MiniCalendar } from "./MiniCalendar";
-import { OptionTag, UserChip, isImageFile, safeHref } from "./PropertyValue";
+import { OptionTag, TextLink, UserChip, isImageFile, safeHref, textLinks } from "./PropertyValue";
 import { DbApi } from "./dbApi";
 import { dbKey, useDb, useRelatedDatabase } from "./useDatabase";
 import { useAutosize } from "./hooks";
@@ -145,6 +145,7 @@ function TextEditor({ row: row0, prop: prop0, onClose }: { row: DbRow; prop: DbP
   const ta = useRef<HTMLTextAreaElement>(null);
   useAutosize(ta, value);
   const multiline = prop.type === "title" || prop.type === "text";
+  const links = prop.type === "text" ? [...new Set(textLinks(value).map(({ url }) => url))] : [];
 
   // 閉じたときに保存（Esc・外側クリック・Enter）
   useEffect(() => {
@@ -183,17 +184,28 @@ function TextEditor({ row: row0, prop: prop0, onClose }: { row: DbRow; prop: DbP
   return (
     <div className="p-1.5">
       {multiline ? (
-        <textarea
-          ref={ta}
-          autoFocus
-          rows={1}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={onKeyDown}
-          onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
-          placeholder={prop.type === "title" ? t("無題") : t("テキストを入力…")}
-          className={clsx("w-full resize-none bg-transparent outline-none text-sm px-1.5 py-1 leading-6 max-h-[50vh]", prop.type === "title" && "font-medium")}
-        />
+        <>
+          <textarea
+            ref={ta}
+            autoFocus
+            rows={1}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={onKeyDown}
+            onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+            placeholder={prop.type === "title" ? t("無題") : t("テキストを入力…")}
+            className={clsx("w-full resize-none bg-transparent outline-none text-sm px-1.5 py-1 leading-6 max-h-[50vh]", prop.type === "title" && "font-medium")}
+          />
+          {links.length > 0 && (
+            <ul className="max-h-28 space-y-1 overflow-y-auto border-t border-c px-1.5 pt-1.5 text-sm">
+              {links.map((url) => (
+                <li key={url}>
+                  <TextLink url={url} className="block truncate" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       ) : (
         <div className="flex items-center gap-1">
           <input

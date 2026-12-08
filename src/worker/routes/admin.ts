@@ -8,8 +8,10 @@ import type { AccessLog, ActiveSession, BlockKind, BlockRule, SecuritySummary } 
 import { clientInfo, deviceIdFrom, findBlock, invalidateBlocks, ipMatches, isValidIpRule, logAccess, type BlockRow } from "../security";
 import { newId } from "../lib/util";
 import { primaryEnv } from "../lib/workspaces";
+import { userGroupRoutes } from "./userGroups";
 
 export const adminRoutes = new Hono<AppEnv>();
+adminRoutes.route("/groups", userGroupRoutes);
 
 const ROLES: Role[] = ["admin", "member"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -111,6 +113,7 @@ adminRoutes.delete("/allowed/:email", async (c) => {
   }
   if (u) {
     stmts.push(c.env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(u.id));
+    stmts.push(DB.prepare("DELETE FROM user_group_members WHERE user_id = ?").bind(u.id));
     // ドメイン許可でも入れなくする（再登録・再ログインで解除される）
     stmts.push(c.env.DB.prepare("UPDATE users SET disabled = 1 WHERE id = ?").bind(u.id));
   }

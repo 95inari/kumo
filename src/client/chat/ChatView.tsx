@@ -13,6 +13,7 @@ import { formatDate, t } from "../lib/i18n";
 import { Avatar, Spinner, toast } from "../components/ui";
 import { CaptureApi } from "../capture/api";
 import { openCapture } from "../capture/host";
+import { readLocal, writeLocal } from "../database/hooks";
 import { useChat, type ChatHandle } from "./useChat";
 import { MessageItem, type MessageActions } from "./MessageItem";
 import { Composer } from "./Composer";
@@ -23,6 +24,9 @@ import { PresenceAvatar } from "./presence";
 
 const GROUP_MS = 5 * 60 * 1000;
 const dayOf = (ms: number) => new Date(ms).toDateString();
+const THREAD_WIDTH_KEY = "kumo-chat-thread-width";
+const DEFAULT_THREAD_WIDTH = 400;
+const MIN_CONVERSATION_WIDTH = 260;
 
 /** 会話（チャンネル・DM）の画面。ページを読み込んでから開く */
 export function ConversationView({ id }: { id: string }) {
@@ -616,6 +620,28 @@ function ThreadPanel({
   const head = chat.byId(parent);
   const replies = chat.thread(parent);
   const ref = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const drag = useRef<{ pointerId: number; startX: number; startWidth: number; width: number } | null>(null);
+  const [preferredWidth, setPreferredWidth] = useState(() => {
+    const saved = Number(readLocal(THREAD_WIDTH_KEY));
+    return Number.isFinite(saved) && saved > 0 ? Math.round(saved) : DEFAULT_THREAD_WIDTH;
+  });
+  const [availableWidth, setAvailableWidth] = useState(0);
+  useLayoutEffect(() => {
+    const container = panel.current?.parentElement;
+    if (!container) return;
+    const measure = () => setAvailableWidth(container.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+  const maxWidth = availableWidth
+    ? Math.floor(Math.max(availableWidth / 2, Math.min(availableWidth * 0.75, availableWidth - MIN_CONVERSATION_WIDTH)))
+    : DEFAULT_THREAD_WIDTH;
+  const minWidth = Math.min(280, Math.floor(maxWidth * 0.8));
+  const clampWidth = (value: number) => Math.max(minWidth, Math.min(maxWidth, value));
+  const width = clampWidth(preferredWidth);
   const panelSel = useSelectionCapture(ref, (seq, text) => {
     const m = chat.byId(seq);
     if (m && actions.capture) actions.capture(m, text);
@@ -636,7 +662,54 @@ function ThreadPanel({
     .map(([u]) => u);
   const star = useThreadStar(chat.pageId, parent);
   return (
-    <aside className="fixed inset-0 z-40 md:static md:z-auto w-full md:w-[400px] md:max-w-[45%] shrink-0 border-l border-c flex flex-col bg-[var(--bg)]">
+    <aside
+      ref={panel}
+      className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto w-full md:w-[var(--thread-width)] shrink-0 border-l border-c flex flex-col bg-[var(--bg)]"
+      style={{ "--thread-width": `${width}px` } as React.CSSProperties}
+    >
+      <div
+        role="separator"
+        tabIndex={0}
+        aria-orientation="vertical"
+        aria-label={t("スレッドの幅")}
+        aria-valuemin={minWidth}
+        aria-valuemax={maxWidth}
+        aria-valuenow={width}
+        title={t("ドラッグで幅を変更")}
+        className="absolute inset-y-0 -left-1 z-10 hidden w-2 cursor-col-resize touch-none select-none hover:bg-[var(--accent)]/30 focus-visible:bg-[var(--accent)]/30 md:block"
+        onPointerDown={(e) => {
+          if (e.button !== 0 || drag.current) return;
+          e.preventDefault();
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { pointerId: e.pointerId, startX: e.clientX, startWidth: width, width };
+        }}
+        onPointerMove={(e) => {
+          const state = drag.current;
+          if (!state || state.pointerId !== e.pointerId) return;
+          const next = clampWidth(Math.round(state.startWidth + state.startX - e.clientX));
+          if (next === state.width) return;
+          state.width = next;
+          setPreferredWidth(next);
+        }}
+        onLostPointerCapture={(e) => {
+          const state = drag.current;
+          if (state?.pointerId !== e.pointerId) return;
+          if (state.width !== state.startWidth) writeLocal(THREAD_WIDTH_KEY, String(state.width));
+          drag.current = null;
+        }}
+        onKeyDown={(e) => {
+          const step = e.shiftKey ? 50 : 10;
+          let next: number;
+          if (e.key === "ArrowLeft") next = clampWidth(width + step);
+          else if (e.key === "ArrowRight") next = clampWidth(width - step);
+          else if (e.key === "Home") next = maxWidth;
+          else if (e.key === "End") next = minWidth;
+          else return;
+          e.preventDefault();
+          setPreferredWidth(next);
+          writeLocal(THREAD_WIDTH_KEY, String(next));
+        }}
+      />
       <div className="h-[52px] shrink-0 flex items-center gap-1 px-4 border-b border-c">
         <div className="min-w-0 flex-1">
           <div className="font-bold text-[15px]">{t("スレッド")}</div>

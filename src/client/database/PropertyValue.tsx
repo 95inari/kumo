@@ -119,6 +119,56 @@ const displayUrl = (s: string) => {
 };
 export const safeHref = (s: string) => (/^(https?:|mailto:|tel:|\/)/i.test(s) ? s : `https://${s}`);
 
+export function textLinks(text: string) {
+  const tokens = text.matchAll(/https?:\/\/[^\s<>"'`「」『』【】〈〉《》（）、。！？；：]+/gi);
+  return Array.from(tokens, (match) => {
+    let url = match[0].replace(/[.,!?;:]+$/, "");
+    for (const [open, close] of [["(", ")"], ["[", "]"]]) {
+      let excess = url.split(close).length - url.split(open).length;
+      while (excess > 0 && url.endsWith(close)) {
+        url = url.slice(0, -1);
+        excess -= 1;
+      }
+    }
+    return { index: match.index, url };
+  }).filter(({ url }) => {
+    try {
+      new URL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+export function TextLink({ url, className }: { url: string; className?: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={clsx("text-[var(--accent)] underline underline-offset-2", className)}
+      onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      {url}
+    </a>
+  );
+}
+
+function linkedText(text: string): ReactNode {
+  const links = textLinks(text);
+  if (!links.length) return text;
+  const parts: ReactNode[] = [];
+  let end = 0;
+  for (const { index, url } of links) {
+    parts.push(text.slice(end, index), <TextLink key={index} url={url} />);
+    end = index + url.length;
+  }
+  parts.push(text.slice(end));
+  return parts;
+}
+
 /** 数式結果の表示 */
 export function FValueView({ value, wrap }: { value: FValue; wrap?: boolean }) {
   if (value == null) return null;
@@ -182,7 +232,7 @@ export function PropertyValue({
             wrap || variant === "page" ? "whitespace-pre-wrap break-words" : multiline ? "whitespace-pre-wrap break-words line-clamp-10" : "truncate",
           )}
         >
-          {multiline && !wrap ? raw.trim() : raw}
+          {linkedText(multiline && !wrap ? raw.trim() : raw)}
         </span>
       );
     }

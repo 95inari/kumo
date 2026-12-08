@@ -70,6 +70,27 @@ assert(member);
 assert.equal((await request(`${mount}/api/me`, { auth: member })).data.role, "member");
 await request(`${mount}/api/admin/allowed`, { auth: member, status: 403 });
 
+const groups = `${mount}/api/admin/groups`;
+const memberId = (await request(`${mount}/api/me`, { auth: member })).data.id;
+const groupName = `Design-${id}`;
+await request(groups, { auth: member, status: 403 });
+await request(groups, { method: "POST", auth: admin, json: { name: "   " }, status: 400 });
+const group = (await request(groups, { method: "POST", auth: admin, json: { name: groupName }, status: 201 })).data;
+await request(groups, { method: "POST", auth: admin, json: { name: groupName.toLowerCase() }, status: 409 });
+assert(!(await request("/api/admin/groups", { auth: rootAuth })).data.some((item) => item.id === group.id));
+assert(!(await request(`${otherMount}/api/admin/groups`, { auth: otherAdmin })).data.some((item) => item.id === group.id));
+const memberPath = `${groups}/${group.id}/members/${memberId}`;
+await request(memberPath, { method: "PUT", auth: member, status: 403 });
+await request(`${groups}/${group.id}/members/unknown`, { method: "PUT", auth: admin, status: 404 });
+await request(memberPath, { method: "PUT", auth: admin });
+await request(memberPath, { method: "PUT", auth: admin });
+await request(`${groups}/${group.id}`, { method: "PATCH", auth: admin, json: { name: "アート" } });
+assert.deepEqual((await request(groups, { auth: admin })).data, [{ id: group.id, name: "アート", memberIds: [memberId] }]);
+await request(memberPath, { method: "DELETE", auth: admin });
+assert.deepEqual((await request(groups, { auth: admin })).data[0].memberIds, []);
+await request(`${groups}/${group.id}`, { method: "DELETE", auth: admin });
+assert.deepEqual((await request(groups, { auth: admin })).data, []);
+
 const doc = (await request(`${mount}/api/pages`, { method: "POST", auth: admin, json: { title: `設計資料 ${id}` }, status: 201 })).data;
 for (const [prefix, auth] of [["", rootAuth], [otherMount, otherAdmin]]) {
   const pages = await request(`${prefix}/api/pages`, { auth });

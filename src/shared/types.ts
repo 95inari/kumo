@@ -21,6 +21,14 @@ export interface User {
   timezone?: string | null;
 }
 
+export const USER_GROUP_NAME_LIMIT = 60;
+
+export interface UserGroup {
+  id: string;
+  name: string;
+  memberIds: string[];
+}
+
 export interface PageSummary {
   id: string;
   parentId: string | null;

@@ -66,6 +66,9 @@ export function Composer({
   const pickedChannels = useRef(initialChannels ?? new Map<string, string>());
   const ref = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const fileSlots = useRef(0);
+  const dragDepth = useRef(0);
+  const [draggingFiles, setDraggingFiles] = useState(false);
   const lastTyping = useRef(0);
 
   // 高さを文章に合わせる（最大 10 行ほど）
@@ -193,13 +196,16 @@ export function Composer({
   };
 
   const addFiles = async (list: FileList | File[]) => {
-    const arr = [...list].slice(0, CHAT_MAX_FILES - files.length);
+    if (disabled || editing) return;
+    const arr = [...list].slice(0, CHAT_MAX_FILES - fileSlots.current);
+    fileSlots.current += arr.length;
+    setUploading((n) => n + arr.length);
     for (const f of arr) {
-      setUploading((n) => n + 1);
       try {
         const r = await uploadFile(f, { channel: channelId });
         setFiles((fs) => [...fs, { url: r.url, name: r.name, size: r.size, type: r.type }]);
       } catch (e) {
+        fileSlots.current -= 1;
         toast((e as Error).message, "error");
       } finally {
         setUploading((n) => n - 1);
@@ -209,9 +215,10 @@ export function Composer({
 
   const submit = () => {
     const body = encodeMentions(text.trim(), picked.current, pickedChannels.current);
-    if ((!body && !files.length) || uploading) return;
+    if (disabled || (!body && !files.length) || uploading) return;
     if (body.length > CHAT_MAX_BODY) return toast(t("メッセージが長すぎます（{0} 字まで）", CHAT_MAX_BODY), "error");
     onSend(body, files);
+    fileSlots.current = 0;
     setText("");
     setFiles([]);
     setSuggest(null);
@@ -232,7 +239,37 @@ export function Composer({
   ];
 
   return (
-    <div className={clsx("relative rounded-lg border border-c bg-[var(--bg)] focus-within:border-[color-mix(in_srgb,var(--fg)_35%,transparent)] focus-within:shadow-sm", disabled && "opacity-60")}>
+    <div
+      className={clsx("relative rounded-lg border border-c bg-[var(--bg)] focus-within:border-[color-mix(in_srgb,var(--fg)_35%,transparent)] focus-within:shadow-sm", disabled && "opacity-60")}
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        dragDepth.current += 1;
+        if (!disabled && !editing) setDraggingFiles(true);
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = disabled || editing ? "none" : "copy";
+      }}
+      onDragLeave={() => {
+        if (!dragDepth.current) return;
+        dragDepth.current -= 1;
+        if (!dragDepth.current) setDraggingFiles(false);
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        dragDepth.current = 0;
+        setDraggingFiles(false);
+        void addFiles(e.dataTransfer.files);
+      }}
+    >
+      {draggingFiles && !disabled && !editing && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[var(--accent)] bg-[var(--bg)] px-3 text-center text-sm font-medium">
+          <Paperclip size={16} aria-hidden /> {t("ここにファイルをドロップして添付")}
+        </div>
+      )}
       {suggest && candidateCount > 0 && (
         <div className="absolute bottom-full left-2 mb-1 popover p-1 w-72 z-20">
           <div className="px-2 py-1 text-[11px] text-faint">{suggest.kind === "@" ? t("メンバー") : t("チャンネル::複数")}</div>
@@ -289,7 +326,14 @@ export function Composer({
           {files.map((f) => (
             <span key={f.url} className="inline-flex items-center gap-1 rounded border border-c px-2 py-0.5 text-xs max-w-[220px]">
               <span className="truncate">{f.name}</span>
-              <button className="text-faint hover:text-red-500" onClick={() => setFiles((fs) => fs.filter((x) => x.url !== f.url))} aria-label={t("外す")}>
+              <button
+                className="text-faint hover:text-red-500"
+                onClick={() => {
+                  fileSlots.current -= 1;
+                  setFiles((fs) => fs.filter((x) => x.url !== f.url));
+                }}
+                aria-label={t("外す")}
+              >
                 <X size={11} />
               </button>
             </span>
