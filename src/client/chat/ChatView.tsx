@@ -3,7 +3,7 @@ import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo,
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { ChevronDown, ChevronLeft, DatabaseZap, Globe, Hash, Lock, Menu as MenuIcon, Pin, Star, UserPlus, Wifi, WifiOff, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, DatabaseZap, Globe, Hash, Link2, Lock, Menu as MenuIcon, Pin, Star, UserPlus, Wifi, WifiOff, X } from "lucide-react";
 import { messageAnchor, plainBody, type ChatChannelDetail, type ChatConversation, type ChatMessage, type ChatOverview } from "../../shared/chat";
 import type { CaptureInfo } from "../../shared/capture";
 import type { User } from "../../shared/types";
@@ -21,6 +21,7 @@ import { ChatNames } from "./body";
 import { ChatApi, conversationName, useChannelList, useChatBrowse, useChatGroups, useChatOverview, useSaved, useThreadStar } from "./api";
 import { ChannelDetails, type DetailsTab } from "./dialogs";
 import { PresenceAvatar } from "./presence";
+import { ChannelBookmarks } from "./ChannelBookmarks";
 
 const GROUP_MS = 5 * 60 * 1000;
 const dayOf = (ms: number) => new Date(ms).toDateString();
@@ -339,6 +340,7 @@ function Conversation({ ch, conv, showUnjoined }: { ch: ChatChannelDetail; conv:
               {chat.status === "connected" ? <Wifi size={15} /> : <WifiOff size={15} />}
             </span>
           </div>
+          {!isDm && <ChannelBookmarks pageId={ch.id} canEdit={canWrite && !guest} />}
           {archived && (
             <div className="shrink-0 px-4 py-1.5 text-[12.5px] bg-amber-50 text-amber-900 border-b border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-900">
               {t("このチャンネルはゴミ箱にあります。読むことだけできます。")}
@@ -489,6 +491,7 @@ function Conversation({ ch, conv, showUnjoined }: { ch: ChatChannelDetail; conv:
             editing={editing}
             onEditLast={() => editLast(thread)}
             channelName={isDm ? name : `#${name}`}
+            copyLink={isDm ? undefined : appUrl(`/chat/${ch.id}?thread=${thread}`)}
             onClose={() => setThread(null)}
           />
         )}
@@ -636,6 +639,7 @@ function ThreadPanel({
   editing,
   onEditLast,
   channelName,
+  copyLink,
   onClose,
 }: {
   chat: ChatHandle;
@@ -650,6 +654,7 @@ function ThreadPanel({
   editing: number | null;
   onEditLast: () => boolean;
   channelName: string;
+  copyLink?: string;
   onClose: () => void;
 }) {
   const qc = useQueryClient();
@@ -752,6 +757,18 @@ function ThreadPanel({
           <div className="font-bold text-[15px]">{t("スレッド")}</div>
           <div className="text-[11.5px] text-soft truncate">{channelName}</div>
         </div>
+        {copyLink && head && (!head.deleted || head.replyCount > 0) && (
+          <HeaderButton title={t("スレッドのリンクをコピー")} onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(copyLink);
+              toast(t("リンクをコピーしました"));
+            } catch {
+              toast(t("リンクをコピーできませんでした"), "error");
+            }
+          }}>
+            <Link2 size={16} />
+          </HeaderButton>
+        )}
         <button
           className="btn btn-ghost p-1"
           title={star.starred ? t("お気に入りから外す") : t("お気に入りにする")}

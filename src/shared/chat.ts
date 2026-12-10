@@ -72,6 +72,7 @@ export type ChatServerMessage =
   | { t: "access"; access: Access; archived: boolean }
   | { t: "typing"; userId: string; parent: number | null }
   | { t: "pins"; messages: ChatMessage[] }
+  | { t: "bookmarks" }
   | { t: "error"; message: string; id?: string };
 
 // ===== チャット画面の API（/api/chat） =====
@@ -173,6 +174,18 @@ export interface ChatSavedItem {
 }
 
 /** 会話 1 つの情報（/api/chat/channels/:id）。会話の画面のヘッダーと詳細に使う */
+export type ChatBookmarkDraft = { name: string } & (
+  | { kind: "folder" }
+  | { kind: "thread"; folderId: string | null; root: number; reply: number | null }
+);
+
+export type ChatBookmark = ChatBookmarkDraft & { id: string };
+
+export type ChatBookmarkPosition = { folderId: string | null } & (
+  | { side: "end" }
+  | { side: "before" | "after"; anchorId: string }
+);
+
 export interface ChatChannelDetail {
   id: string;
   name: string;

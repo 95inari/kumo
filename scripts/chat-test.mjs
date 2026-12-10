@@ -146,6 +146,48 @@ assert.equal((await threadFor(A))?.starred, false, "participants keep the thread
 await call("/api/chat/threads/star", { method: "POST", cookie: V, json: { pageId: channel.id, root: first.seq, starred: false } });
 assert.equal(await threadFor(V), undefined, "a starred-only thread leaves the list");
 
+// 共有ブックマーク: メンバーが編集でき、フォルダを削除してもリンクは残る
+const bookmarksPath = `/api/chat/channels/${channel.id}/bookmarks`;
+assert.deepEqual((await call(bookmarksPath, { cookie: V })).data, []);
+const folder = { kind: "folder", name: "資料" };
+await call(bookmarksPath, { method: "POST", cookie: V, json: folder, expect: 403 });
+const folderId = (await call(bookmarksPath, { method: "POST", cookie: A, json: folder, expect: 201 })).data.id;
+await m.next((x) => x.t === "bookmarks", "shared bookmark update");
+await call(`${bookmarksPath}/${folderId}`, { method: "PATCH", cookie: M, json: { name: "会議資料", folderId: null } });
+const bookmark = { kind: "thread", name: "確認事項", root: first.seq, reply: reply.seq, folderId };
+await call(bookmarksPath, { method: "POST", cookie: M, json: { ...bookmark, root: reply.seq }, expect: 404 });
+const bookmarkId = (await call(bookmarksPath, { method: "POST", cookie: M, json: bookmark, expect: 201 })).data.id;
+const listBookmarks = async (cookie) => (await call(bookmarksPath, { cookie })).data;
+assert.deepEqual(await listBookmarks(A), [{ ...folder, id: folderId, name: "会議資料" }, { ...bookmark, id: bookmarkId }]);
+
+// バーとフォルダの並び順はチャンネルで共有し、移動先が変わった古いドロップは拒否する
+const otherFolderId = (await call(bookmarksPath, { method: "POST", cookie: A, json: { ...folder, name: "参考資料" } })).data.id;
+const otherLinkId = (await call(bookmarksPath, { method: "POST", cookie: A, json: { ...bookmark, name: "手順", folderId: null, reply: null } })).data.id;
+const orderedBookmarkIds = async (folderId) => (await listBookmarks(M))
+  .filter((item) => (item.kind === "folder" ? null : item.folderId) === folderId).map((item) => item.id);
+const placeBookmark = (id, json, expect = 200, cookie = A) => call(`${bookmarksPath}/${id}/position`, { method: "PATCH", json, cookie, expect });
+assert.deepEqual(await orderedBookmarkIds(null), [folderId, otherFolderId, otherLinkId]);
+await placeBookmark(otherFolderId, { side: "before", folderId: null, anchorId: folderId }, 403, V);
+await placeBookmark(otherFolderId, { side: "before", folderId: null, anchorId: folderId });
+await placeBookmark(otherLinkId, { side: "after", folderId: null, anchorId: otherFolderId });
+assert.deepEqual(await orderedBookmarkIds(null), [otherFolderId, otherLinkId, folderId]);
+await placeBookmark(otherFolderId, { side: "end", folderId }, 404);
+await placeBookmark(otherLinkId, { side: "end", folderId });
+assert.deepEqual(await orderedBookmarkIds(folderId), [bookmarkId, otherLinkId]);
+await placeBookmark(otherLinkId, { side: "before", folderId, anchorId: bookmarkId });
+assert.deepEqual(await orderedBookmarkIds(folderId), [otherLinkId, bookmarkId]);
+await placeBookmark(bookmarkId, { side: "after", folderId: null, anchorId: otherFolderId });
+await placeBookmark(otherLinkId, { side: "before", folderId, anchorId: bookmarkId }, 404);
+assert.deepEqual(await orderedBookmarkIds(null), [otherFolderId, bookmarkId, folderId]);
+await call(`${bookmarksPath}/${bookmarkId}`, { method: "PATCH", cookie: A, json: { name: "議事録", folderId } });
+await call(`${bookmarksPath}/${folderId}`, { method: "DELETE", cookie: A });
+assert.deepEqual(await orderedBookmarkIds(null), [otherFolderId, otherLinkId, bookmarkId]);
+assert.deepEqual((await listBookmarks(M)).find((item) => item.id === bookmarkId), { ...bookmark, id: bookmarkId, name: "議事録", folderId: null });
+await call(`${bookmarksPath}/${otherFolderId}`, { method: "DELETE", cookie: A });
+await call(`${bookmarksPath}/${otherLinkId}`, { method: "DELETE", cookie: A });
+await call(`${bookmarksPath}/${bookmarkId}`, { method: "DELETE", cookie: A });
+assert.deepEqual(await listBookmarks(M), []);
+
 // 5. リアクション（もう一度押すと外れる）・編集・削除
 m.send({ t: "react", seq: first.seq, emoji: "👍" });
 const reacted = (await a.next((x) => x.t === "msg" && x.message.seq === first.seq && x.message.reactions.length === 1, "reaction")).message;
@@ -246,6 +288,7 @@ const dmView = (await call("/api/chat/overview", { cookie: viewer.cookie })).dat
 assert.deepEqual([dmView?.dm, dmView?.unreadCount, [...dmView.members].sort()], [true, 2, [memberId, viewer.data.user.id].sort()]);
 assert(!(await call("/api/chat/overview", { cookie: A })).data.conversations.some((c) => c.id === dm.id));
 assert(!(await call("/api/chat/browse", { cookie: A })).data.some((c) => c.id === dm.id), "the channel directory does not list DMs");
+await call(`/api/chat/channels/${dm.id}/bookmarks`, { cookie: M, expect: 404 });
 assert(!(await call("/api/pages", { cookie: M })).data.pages.some((p) => p.id === dm.id), "DMs are not pages in the tree");
 assert((await call(`/api/search?q=${encodeURIComponent(dmWord)}`, { cookie: viewer.cookie })).data.some((h) => h.id === dm.id && h.dm));
 assert(!(await call(`/api/search?q=${encodeURIComponent(dmWord)}`, { cookie: A })).data.some((h) => h.id === dm.id), "admins cannot search other people's DMs");
@@ -262,6 +305,8 @@ assert.equal(await canConnect(`/parties/chat-room/${priv.id}`, outsider.cookie),
 assert.equal(await canConnect(`/parties/chat-room/${priv.id}`, A), false, "an admin must be a member of a private channel");
 await call(`/api/pages/${priv.id}`, { cookie: A, expect: 404 });
 await call(`/api/chat/channels/${priv.id}`, { cookie: A, expect: 404 });
+await call(`/api/chat/channels/${priv.id}/bookmarks`, { method: "POST", cookie: M, json: folder, expect: 201 });
+await call(`/api/chat/channels/${priv.id}/bookmarks`, { cookie: A, expect: 404 });
 await call(`/api/chat/channels/${priv.id}/members`, { cookie: outsider.cookie, expect: 404 });
 const listedPrivate = async (cookie) => (await call("/api/chat/browse", { cookie })).data.find((c) => c.id === priv.id);
 const unjoinedPrivate = { id: priv.id, name: priv.name, private: true, everyone: false, canView: false, topic: "", memberCount: null, joined: false };

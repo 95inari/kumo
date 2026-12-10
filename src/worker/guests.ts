@@ -55,6 +55,7 @@ const GUEST_ROUTES: [string, RegExp][] = [
   ["GET", /^\/api\/chat\/overview$/],
   ["GET", /^\/api\/chat\/channels\/[\w-]+$/],
   ["GET", /^\/api\/chat\/channels\/[\w-]+\/members$/],
+  ["GET", /^\/api\/chat\/channels\/[\w-]+\/bookmarks$/],
   ["PATCH", /^\/api\/chat\/channels\/[\w-]+\/me$/],
   ["PUT", /^\/api\/chat\/order$/],
   ["GET", /^\/api\/chat\/threads$/],

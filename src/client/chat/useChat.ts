@@ -1,5 +1,6 @@
 import { appPath } from "../lib/workspace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { ChatClientMessage, ChatFile, ChatMessage, ChatServerMessage } from "../../shared/chat";
 import type { Access } from "../../shared/types";
 
@@ -23,6 +24,7 @@ interface Store {
 }
 
 export function useChat(pageId: string, me: string) {
+  const qc = useQueryClient();
   const [store, setStore] = useState<Store>({ all: new Map(), hasMore: false, threads: new Set() });
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [status, setStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
@@ -87,6 +89,7 @@ export function useChat(pageId: string, me: string) {
       wsRef.current = ws;
       setStatus("connecting");
       ws.onopen = () => {
+        if (retry) void qc.invalidateQueries({ queryKey: ["chat-bookmarks", pageId] });
         retry = 0;
         setStatus("connected");
         // 切れている間に送れなかったものを送り直す
@@ -135,6 +138,9 @@ export function useChat(pageId: string, me: string) {
           case "pins":
             setPins(m.messages);
             break;
+          case "bookmarks":
+            void qc.invalidateQueries({ queryKey: ["chat-bookmarks", pageId] });
+            break;
           case "history":
             if (m.parent !== null) {
               const parent = m.parent;
@@ -173,7 +179,7 @@ export function useChat(pageId: string, me: string) {
       clearTimeout(timer);
       wsRef.current?.close();
     };
-  }, [pageId, merge, me]);
+  }, [pageId, merge, me, qc]);
 
   const top = useMemo(() => [...store.all.values()].filter((m) => m.parent === null).sort((a, b) => a.seq - b.seq), [store.all]);
 

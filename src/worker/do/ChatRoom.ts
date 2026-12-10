@@ -152,6 +152,17 @@ export class ChatRoom extends Server<Env> {
     }
   }
 
+  bookmarkTargetExists(root: number, reply: number | null): boolean {
+    this.ensure();
+    const row = this.one(reply ?? root);
+    return !!row && row.parent_seq === (reply === null ? null : root) &&
+      (!row.deleted_at || (reply === null && row.reply_count > 0));
+  }
+
+  bookmarksChanged() {
+    this.broadcastChat({ t: "bookmarks" });
+  }
+
   /** 新しい順に count 件（古い順に並べて返す） */
   private latest(before: number | null, count = CHAT_PAGE) {
     const rows = this.rows(

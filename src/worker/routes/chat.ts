@@ -14,6 +14,8 @@ import { roomName, workspaceUrl } from "../lib/workspaces";
  *   DELETE /channels/:id/members/:userId    外す
  *   POST   /dms                             DM を開く（同じ顔ぶれなら同じ DM）
  *   GET    /channels/:id                    会話 1 つの情報（ヘッダー・詳細）
+ *   GET|POST /channels/:id/bookmarks, PATCH|DELETE /channels/:id/bookmarks/:bookmarkId  共有ブックマーク
+ *   PATCH  /channels/:id/bookmarks/:bookmarkId/position    共有ブックマークの並べ替え・移動
  *   GET|POST /channels/:id/invites, DELETE /channels/:id/invites/:inviteId   外部ゲストの招待（guests.ts）
  *   GET    /threads                         参加しているスレッドと、お気に入りのスレッド
  *   POST   /threads/star                    スレッドをお気に入りにする・外す
@@ -33,6 +35,7 @@ import type { Access, User } from "../../shared/types";
 import {
   channelName,
   type ChatActivityItem,
+  type ChatBookmark,
   type ChatBrowseItem,
   type ChatChannelDetail,
   type ChatConversation,
@@ -546,6 +549,145 @@ chatRoutes.get("/channels/:id", async (c) => {
   return c.json(out);
 });
 
+// ---------- チャンネルの共有ブックマーク ----------
+const bookmarkName = z.string().trim().min(1).max(120);
+const bookmarkCreate = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("folder"), name: bookmarkName }),
+  z.object({ kind: z.literal("thread"), name: bookmarkName, folderId: id.nullable(), root: z.int().positive(), reply: z.int().positive().nullable() }),
+]);
+const bookmarkEdit = z.object({ name: bookmarkName, folderId: id.nullable() });
+const bookmarkPosition = z.discriminatedUnion("side", [
+  z.object({ side: z.literal("end"), folderId: id.nullable() }),
+  z.object({ side: z.enum(["before", "after"]), folderId: id.nullable(), anchorId: id }),
+]);
+const bookmarksPath = "/channels/:id/bookmarks";
+
+async function channelForBookmarks(c: Context<AppEnv>, write = false): Promise<string | Response> {
+  const user = c.get("user");
+  const pageId = c.req.param("id")!;
+  const ch = await channelFor(c.env, user, pageId, write ? "edit" : "view", { archived: !write });
+  if ("error" in ch) return c.json({ error: ch.error }, ch.status);
+  if (ch.row.dm) return c.json({ error: "not_found" }, 404);
+  if (write) {
+    const member = await c.env.DB.prepare(`SELECT 1 FROM chat_members WHERE page_id = ? AND user_id = ?
+      UNION ALL SELECT 1 FROM chat_heads WHERE page_id = ? AND everyone = 1`).bind(pageId, user.id, pageId).first();
+    if (!member || user.role === "guest") return c.json({ error: "forbidden" }, 403);
+  }
+  return pageId;
+}
+
+async function notifyBookmarksChanged(env: Env, pageId: string) {
+  try {
+    const room = await getServerByName(env.ChatRoom, roomName(env, pageId));
+    await room.bookmarksChanged();
+  } catch (e) {
+    console.warn("bookmarks sync failed", e);
+  }
+}
+
+chatRoutes.get(bookmarksPath, async (c) => {
+  const pageId = await channelForBookmarks(c);
+  if (typeof pageId !== "string") return pageId;
+  const { results } = await c.env.DB.prepare(`SELECT id, name, folder_id AS folderId, root_seq AS root, reply_seq AS reply
+    FROM chat_bookmarks WHERE page_id = ? ORDER BY folder_id, position, id`).bind(pageId)
+    .all<{ id: string; name: string; folderId: string | null; root: number | null; reply: number | null }>();
+  const items: ChatBookmark[] = results.map(({ id, name, folderId, root, reply }) =>
+    root === null ? { id, name, kind: "folder" } : { id, name, kind: "thread", folderId, root, reply },
+  );
+  return c.json(items);
+});
+
+chatRoutes.post(bookmarksPath, async (c) => {
+  const pageId = await channelForBookmarks(c, true);
+  if (typeof pageId !== "string") return pageId;
+  const parsed = bookmarkCreate.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json(invalid, 400);
+  const t = c.get("t");
+  const item = parsed.data;
+  if (item.kind === "thread") {
+    const room = await getServerByName(c.env.ChatRoom, roomName(c.env, pageId));
+    if (!(await room.bookmarkTargetExists(item.root, item.reply))) {
+      return c.json({ error: t("リンク先のスレッドが見つかりません。") }, 404);
+    }
+  }
+  const { folderId, root, reply } = item.kind === "thread" ? item : { folderId: null, root: null, reply: null };
+  const saved = await c.env.DB.prepare(`INSERT INTO chat_bookmarks (page_id, id, name, folder_id, root_seq, reply_seq, created_at, position)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, (
+      SELECT coalesce(max(position), 0) + 1 FROM chat_bookmarks WHERE page_id = ?1 AND folder_id IS ?4
+    ) WHERE ?4 IS NULL OR EXISTS (
+      SELECT 1 FROM chat_bookmarks WHERE page_id = ?1 AND id = ?4 AND root_seq IS NULL
+    ) RETURNING id`).bind(pageId, newId(), item.name, folderId, root, reply, now()).first<{ id: string }>();
+  if (!saved) return c.json({ error: t("フォルダが見つかりません。") }, 404);
+  await notifyBookmarksChanged(c.env, pageId);
+  return c.json(saved, 201);
+});
+
+chatRoutes.patch(`${bookmarksPath}/:bookmarkId`, async (c) => {
+  const pageId = await channelForBookmarks(c, true);
+  if (typeof pageId !== "string") return pageId;
+  const parsed = bookmarkEdit.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json(invalid, 400);
+  const t = c.get("t");
+  const { name, folderId } = parsed.data;
+  const edited = await c.env.DB.prepare(`UPDATE chat_bookmarks SET name = ?1, folder_id = ?2,
+    position = CASE WHEN folder_id IS ?2 THEN position ELSE (
+      SELECT coalesce(max(position), 0) + 1 FROM chat_bookmarks WHERE page_id = ?3 AND folder_id IS ?2
+    ) END
+    WHERE page_id = ?3 AND id = ?4 AND (?2 IS NULL OR (root_seq IS NOT NULL AND EXISTS (
+      SELECT 1 FROM chat_bookmarks WHERE page_id = ?3 AND id = ?2 AND root_seq IS NULL
+    ))) RETURNING id`).bind(name, folderId, pageId, c.req.param("bookmarkId")).first();
+  if (!edited) return c.json({ error: t("ブックマークまたはフォルダが見つかりません。") }, 404);
+  await notifyBookmarksChanged(c.env, pageId);
+  return c.json({ ok: true });
+});
+
+chatRoutes.patch(`${bookmarksPath}/:bookmarkId/position`, async (c) => {
+  const pageId = await channelForBookmarks(c, true);
+  if (typeof pageId !== "string") return pageId;
+  const parsed = bookmarkPosition.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json(invalid, 400);
+  const t = c.get("t");
+  const target = parsed.data;
+  const anchorId = target.side === "end" ? null : target.anchorId;
+
+  // 移動先の確認と並べ替えを 1 文で行い、同時に操作してもほかの項目の順序を上書きしない。
+  const moved = await c.env.DB.prepare(`WITH destination(position) AS MATERIALIZED (
+      SELECT CASE WHEN ?4 IS NULL THEN (
+        SELECT coalesce(max(position), 0) + 1 FROM chat_bookmarks WHERE page_id = ?1 AND folder_id IS ?3
+      ) ELSE (
+        SELECT position + ?5 FROM chat_bookmarks WHERE page_id = ?1 AND folder_id IS ?3 AND id = ?4 AND id <> ?2
+      ) END
+      FROM chat_bookmarks WHERE page_id = ?1 AND id = ?2 AND (?3 IS NULL OR (root_seq IS NOT NULL AND EXISTS (
+        SELECT 1 FROM chat_bookmarks WHERE page_id = ?1 AND id = ?3 AND root_seq IS NULL
+      )))
+    )
+    UPDATE chat_bookmarks
+    SET folder_id = CASE WHEN id = ?2 THEN ?3 ELSE folder_id END,
+        position = CASE WHEN id = ?2 THEN (SELECT position FROM destination) ELSE position + 1 END
+    WHERE page_id = ?1 AND (SELECT position FROM destination) IS NOT NULL
+      AND (id = ?2 OR (folder_id IS ?3 AND position >= (SELECT position FROM destination)))`)
+    .bind(pageId, c.req.param("bookmarkId"), target.folderId, anchorId, target.side === "after" ? 1 : 0).run();
+  if (!moved.meta.changes) return c.json({ error: t("ブックマークまたはフォルダが見つかりません。") }, 404);
+  await notifyBookmarksChanged(c.env, pageId);
+  return c.json({ ok: true });
+});
+
+chatRoutes.delete(`${bookmarksPath}/:bookmarkId`, async (c) => {
+  const pageId = await channelForBookmarks(c, true);
+  if (typeof pageId !== "string") return pageId;
+  const db = c.env.DB;
+  const bookmarkId = c.req.param("bookmarkId");
+  const [, removed] = await db.batch([
+    db.prepare(`WITH bar AS MATERIALIZED (
+      SELECT coalesce(max(position), 0) AS last_position FROM chat_bookmarks WHERE page_id = ?1 AND folder_id IS NULL
+    ) UPDATE chat_bookmarks SET folder_id = NULL, position = position + (SELECT last_position FROM bar)
+      WHERE page_id = ?1 AND folder_id = ?2`).bind(pageId, bookmarkId),
+    db.prepare("DELETE FROM chat_bookmarks WHERE page_id = ? AND id = ?").bind(pageId, bookmarkId),
+  ]);
+  if (removed.meta.changes) await notifyBookmarksChanged(c.env, pageId);
+  return c.json({ ok: true });
+});
+
 // ---------- 外部ゲストの招待（作り方・受け取り方は guests.ts） ----------
 /** 招待できる人か（機能がオン・非公開でゲスト可のチャンネル・招待できる人） */
 async function inviteContext(c: Context<AppEnv>, pageId: string): Promise<{ row: PageRow } | Response> {
@@ -738,6 +880,7 @@ chatRoutes.post("/threads/star", async (c) => {
       db.prepare("DELETE FROM chat_threads WHERE user_id = ? AND page_id = ? AND root_seq = ? AND joined = 0").bind(user.id, pageId, root),
       db.prepare("UPDATE chat_threads SET starred = 0 WHERE user_id = ? AND page_id = ? AND root_seq = ?").bind(user.id, pageId, root),
     ]);
+    await sync(c.env, [user.id], pageId);
     return c.json({ ok: true });
   }
   // スレッドの親（返信を選んだときも親にする）

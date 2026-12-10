@@ -3,12 +3,14 @@ import { useCallback, useMemo } from "react";
 import { api } from "../lib/api";
 import { t } from "../lib/i18n";
 import type { User, UserGroup } from "../../shared/types";
-import type { ChatActivityItem, ChatBrowseItem, ChatChannelDetail, ChatConversation, ChatOverview, ChatSavedItem, ChatThreadItem, GuestInvite, GuestSettings } from "../../shared/chat";
+import type { ChatActivityItem, ChatBookmark, ChatBookmarkDraft, ChatBookmarkPosition, ChatBrowseItem, ChatChannelDetail, ChatConversation, ChatOverview, ChatSavedItem, ChatThreadItem, GuestInvite, GuestSettings } from "../../shared/chat";
 import { useApp } from "../lib/app";
 
 /** チャット画面の API（/api/chat）。メッセージそのものは useChat（WebSocket） */
 /** チャンネルの通知の段階: すべてのメッセージ / メンションと自分のスレッドへの返信（標準）/ オフ（メンションだけ） */
 export type NotifyLevel = "all" | "default" | "off";
+
+const bookmarksPath = (pageId: string) => `/api/chat/channels/${encodeURIComponent(pageId)}/bookmarks`;
 
 export const ChatApi = {
   groups: () => api<Pick<UserGroup, "id" | "name">[]>("/api/chat/groups"),
@@ -17,6 +19,13 @@ export const ChatApi = {
   createChannel: (body: { name: string; private?: boolean; topic?: string; members?: string[] }) =>
     api<{ id: string; name: string }>("/api/chat/channels", { method: "POST", json: body }),
   channel: (id: string) => api<ChatChannelDetail>(`/api/chat/channels/${encodeURIComponent(id)}`),
+  bookmarks: (pageId: string, signal: AbortSignal) => api<ChatBookmark[]>(bookmarksPath(pageId), { signal }),
+  createBookmark: (pageId: string, json: ChatBookmarkDraft) => api<{ id: string }>(bookmarksPath(pageId), { method: "POST", json }),
+  editBookmark: (pageId: string, id: string, json: { name: string; folderId: string | null }) =>
+    api(`${bookmarksPath(pageId)}/${encodeURIComponent(id)}`, { method: "PATCH", json }),
+  moveBookmark: (pageId: string, id: string, json: ChatBookmarkPosition) =>
+    api(`${bookmarksPath(pageId)}/${encodeURIComponent(id)}/position`, { method: "PATCH", json }),
+  deleteBookmark: (pageId: string, id: string) => api(`${bookmarksPath(pageId)}/${encodeURIComponent(id)}`, { method: "DELETE" }),
   invites: (id: string) => api<GuestInvite[]>(`/api/chat/channels/${encodeURIComponent(id)}/invites`),
   createInvite: (id: string, body: { email: string; days: 7 | 30 | 90 | null }) =>
     api<{ id: string; url: string; expiresAt: number }>(`/api/chat/channels/${encodeURIComponent(id)}/invites`, { method: "POST", json: body }),
