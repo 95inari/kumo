@@ -16,6 +16,7 @@ import { newId, parseJson, sha256 } from "../lib/util";
 import { loadProperties } from "../routes/databases";
 import { searchPages } from "../routes/pages";
 import { describeColumns, fieldsSchema, readFields, recordValues } from "./records";
+import { replaceBefore } from "./text-schema";
 import { finishKnowledgeBatch, knowledgeBacklog } from "../knowledge/backlog";
 
 const id = z.string().min(1).max(128);
@@ -168,7 +169,7 @@ function workspaceServer(env: Env, user: User, origin: string, canWrite: boolean
 
   server.registerTool("replace_text", {
     description: "Edit one unique passage within a document or task's text. Fetch the current text first. If it changed or is ambiguous, no text is replaced.",
-    inputSchema: { id, requestId, before: z.string().min(1).max(4000).regex(/^[^\uFFFC]+$/u), after: z.string().max(4000) },
+    inputSchema: { id, requestId, before: replaceBefore, after: z.string().max(4000) },
     annotations: { ...write, destructiveHint: true },
   }, async ({ id, requestId, before, after }) => {
     const row = await permittedPage(env, user, id, "edit");

@@ -16,6 +16,7 @@
     "deploy": "vite build && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "test:multi": "node scripts/multi-user-test.mjs",
     "test:mcp": "node scripts/mcp-test.mjs",
+    "test:mcp-schema": "node --experimental-strip-types scripts/mcp-schema-test.mjs",
     "test:capture": "node scripts/capture-test.mjs",
     "test:chat": "node scripts/chat-test.mjs",
     "test:guest": "node scripts/guest-test.mjs",

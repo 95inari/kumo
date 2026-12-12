@@ -96,6 +96,9 @@ try {
   const reader = await connect(readerToken.token);
   const editor = await connect(editorToken.token);
   assert((await owner.listTools()).tools.some((t) => t.name === "create_page"));
+  // Some clients validate `pattern` with Go RE2, which rejects \uXXXX escapes.
+  const advertised = JSON.stringify((await owner.listTools()).tools.map((t) => t.inputSchema));
+  assert(!/"pattern":"[^"]*\\\\u/i.test(advertised), "tool schema pattern must not contain \\u escapes");
   assert((await reader.listTools()).tools.every((t) => t.annotations.readOnlyHint));
   const noteArgs = { title: "Minutes " + run, content: "# Decisions\n- Record the launch date", requestId: randomUUID() };
   const note = await call(owner, "create_page", noteArgs);
